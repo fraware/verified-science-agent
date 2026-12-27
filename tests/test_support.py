@@ -86,3 +86,13 @@ def test_cli_replay(tmp_path, study):
     assert main(["support", str(result)]) == 2
     source.write_text('{"schema":"one","schema":"two"}', encoding="utf-8")
     assert main(["support", str(source)]) == 2
+
+
+def test_scientific_table_scope_control():
+    from scripts.scitab_replay import translate
+
+    rows = [["A", "-", "70/79", "75/82"], ["B", "-", "69/78", "76/83"]]
+    assert translate(620, rows)[0] == "supports"
+    rows[-1][-1] = "74/81"
+    assert translate(620, rows)[0] == "refutes"
+    assert translate(551, [])[0].startswith("abstain")

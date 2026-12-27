@@ -1,3 +1,4 @@
+include scripts/scitab_replay.py
 include LICENSE
 include scripts/external_checks.py
 include scripts/benchmark_controls.py

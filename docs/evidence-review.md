@@ -141,3 +141,48 @@ diff -u examples/support/external.json replay-external.json
 The practical contribution here is a reviewer moving from conclusion to
 printed values to archived run identity with a portable, editable comparison.
 No head-to-head product performance or originality claim follows from this scan.
+
+## Scientific table stress test
+
+[Lu et al., SciTab](https://aclanthology.org/2023.emnlp-main.483/) provides
+outside expert labels. The public dataset at revision
+`217cfbd71ebf39ba26a0938f0d87a9fce560e0fe` has 1,224 entries. We inspected
+short ranking statements and selected every claim shorter than 95 characters
+with a whole-word match for “highest” or “lowest”, ignoring case. This is
+an exploratory, post-inspection slice. The selection rule and manual
+translations are ours. The original task labels are external.
+
+[The adapter](../scripts/scitab_replay.py) supplies hand-chosen rows and columns
+to the numeric checker. It initially emitted the predictions below before
+we examined the labels. Public data and a single operator do not provide
+independent custody. Program SHA-256 at first scoring was
+`6cbbcd65044ace901d6744f9e76f562261126bb8ea52d99a1aa3b9cf5f57713d`.
+The original prediction JSON including the final LF had SHA-256
+`89b68a050c32489c2f1415af338fa7de0e0e3ca75439a2bf0d4e849608c9458d`.
+
+| Zero-based items | Replay | Outside label |
+|---|---|---|
+| 35, 226, 237, 537, 1153 | Refutes | Refutes |
+| 133, 551 | Abstain | Not enough info |
+| 620 | Supports | Refutes |
+
+Five of six attempted judgments agree. A constant “refutes” predictor
+agrees on all six attempted cases. Neither abstention is a correct answer
+by default. The two reasons are an unresolved metric identity and an exact
+percentage outside the rank operators. This exercise found no evidence of
+superiority. It evaluates manual translations, not automatic extraction.
+Reviewers should keep both the class imbalance and repeated papers in view.
+
+Item 620 is a useful unresolved scope case. [The source table](https://arxiv.org/pdf/1905.13324#page=6)
+lists LRN at 70.11/78.83 in Base and 76.14/83.83 with ELMo.
+The largest values across both columns are the enhanced LRN values.
+In Base alone it loses. The replay used the former interpretation and the
+published label remains unchanged. This motivates separate reporting of
+predicate agreement and scope agreement. No annotation error is asserted.
+
+```bash
+git clone --filter=blob:none --no-checkout https://github.com/XinyuanLu00/SciTab.git
+python scripts/scitab_replay.py SciTab > predictions.json
+python scripts/scitab_replay.py SciTab --reveal > labeled.json
+diff -u examples/support/scitab.json labeled.json
+```
