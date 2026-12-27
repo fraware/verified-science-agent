@@ -1,0 +1,5 @@
+include LICENSE
+include scripts/external_checks.py
+include scripts/benchmark_controls.py
+include docs/evidence-review.md
+recursive-include examples/support *.json

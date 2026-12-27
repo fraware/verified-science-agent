@@ -13,7 +13,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **ScientificReport schema 1.0.0** — initial canonical artifact model
 - **Companion schemas 1.0.0** — `integration_envelope`, `decision_time_evidence_bundle`, `akta_action_context`, `scientific_outcome_link` (additive; do not mutate ScientificReport)
 
-## Unreleased
+## 0.8.0rc1 — release candidate
+
+- Replay explicit numerical claims with `vsa support`, including offline HTML
+  and JSON verification. Added a two-report sample and external controls.
+- Positive benchmark tasks now fail missing gold IDs and minima. Results
+  expose partial review coverage and optional check requests.
+- Clarified the shared development and regression fixtures. Refreshed the
+  retrospective snapshot for the package version. Report schemas are unchanged.
 
 ### Added
 

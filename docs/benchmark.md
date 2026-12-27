@@ -1,13 +1,15 @@
 # Benchmark suite
 
-66 offline tasks on the **holdout** evaluation suite measure whether the build pipeline
-produces valid, evidence-backed reports across representative scientific domains.
+The 66 offline tasks check pipeline behavior against curated examples. The
+`holdout` and `dev` directories currently contain the same 37 files byte for
+byte. The directory guard separates access paths. These results measure
+regression behavior and do not estimate generalization to unseen evidence.
 
 ## Dev / holdout split
 
 | Suite | Path | Use |
 |-------|------|-----|
-| **holdout** (default) | `benchmarks/fixtures/holdout/` | CI `acceptance`, `vsa benchmark`, advertised evaluation |
+| **holdout** (default) | `benchmarks/fixtures/holdout/` | CI `acceptance`, `vsa benchmark`, regression reporting |
 | **dev** | `benchmarks/fixtures/dev/` | Local iteration and unit / extractor tests |
 
 `vsa benchmark` and `run_benchmark()` default to `--suite holdout`. Use `--suite dev` only
@@ -106,7 +108,7 @@ Each task reports core scientific credibility metrics:
 
 Additional metrics: type coverage, validation pass, claim atomicity, gold labels, hash reproducibility.
 
-Overall score is the mean of core and auxiliary metrics. Tasks pass when overall ≥ 0.7 and validation passes (unless the task expects failure).
+Overall score is the mean of core and auxiliary metrics. Positive tasks require overall ≥ 0.7, passing validation and full satisfaction of declared gold claim IDs, minimum claim counts and minimum evidence counts. Task-specific checks still apply. Negative controls retain their expected-failure rules.
 
 ## Quality checks
 
@@ -119,3 +121,19 @@ Acceptance is offline-first: `pytest` defaults to `-m 'not live'`, and live conn
 - Live benchmark mode is network-dependent and experimental
 - Gold labels are heuristic, not curator-verified clinical truth
 - Holdout fixtures must not be copied into extractor unit tests; use `dev/` instead
+
+## Score interpretation
+
+`partial_review_tasks` lists tasks whose requested flags were not all
+observed. See each result's `missing_review_flags` and
+`optional_checks_requested`. An unrequested reproducibility check can
+contribute a neutral 1 to the legacy mean. Treat that value as a scoring
+convention, never a successful measurement. The current 15 partial cases
+are governance probes. Domain reviewers should decide whether both flags
+are jointly necessary before changing their acceptance criteria.
+
+Run `python scripts/benchmark_controls.py` from the installed checkout.
+The script compares the fixture files and runs both suites offline. It then
+sets required claim IDs to an absent ID for each passing positive case and
+checks that the gold score drops to zero. Inspect `missing_claim_control`
+for cases that still pass. The script changes candidate tasks in memory.

@@ -88,6 +88,7 @@ def cmd_validate(args: argparse.Namespace) -> int:
         result = validate_report(report, verify_hashes=not args.skip_hash_check)
         status = "PASS" if result.passed else "FAIL"
         print(f"{status}: {path} [{result.status}]")
+        print("  Scope: report checks only. Scientific entailment remains unassessed.")
         for check in result.checks:
             prefix = check.status.upper()
             print(f"  [{prefix}] {check.name}: {check.message}")
@@ -901,6 +902,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_migrate.add_argument("input", type=Path)
     p_migrate.add_argument("--out", "-o", type=Path, required=True)
     p_migrate.set_defaults(func=cmd_migrate)
+
+    from vsa.support import command as support_command
+
+    support = sub.add_parser("support", help="Replay numeric claims against transcribed evidence")
+    support.add_argument("input", help="vsa.numeric.v1 input or exported audit JSON")
+    support.add_argument("--out", help="Save the replayable JSON audit")
+    support.add_argument("--html", help="Write an offline interactive report")
+    support.add_argument("--strict", action="store_true", help="Exit 1 for any non-support")
+    support.set_defaults(func=support_command)
 
     p_bench = sub.add_parser("benchmark", help="Run benchmark task suite")
     p_bench.add_argument("--live", action="store_true")

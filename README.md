@@ -22,10 +22,10 @@ inputs, source records, claims, validation, provenance, and review status.
 
 [![CI](https://github.com/fraware/verified-science-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/fraware/verified-science-agent/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue)
-![Version](https://img.shields.io/badge/version-v0.7.2-orange)
+![Version](https://img.shields.io/badge/version-v0.8.0rc1-orange)
 ![Schema](https://img.shields.io/badge/ScientificReport-1.3.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
-![Benchmark](https://img.shields.io/badge/benchmark-50%20tasks-brightgreen)
+![Benchmark](https://img.shields.io/badge/benchmark-66%20tasks-brightgreen)
 
 <br>
 
@@ -34,6 +34,25 @@ inputs, source records, claims, validation, provenance, and review status.
 </div>
 
 ---
+
+## Replay a numerical claim
+
+A generated diffusion report describes an improvement on Moons. Its own
+table shows KL divergence rising from 0.090 to 0.093. Check that comparison
+and six others from two public AI-generated preprints, then change the
+candidate or comparison in the offline viewer.
+
+```bash
+python -m pip install -e .
+vsa support examples/support/papers.json --out audit.json --html review.html
+vsa support audit.json --out replay.json
+```
+
+Open `review.html` in your browser. The [evidence audit](docs/evidence-review.md)
+links the publications, archived results, methodology and independent controls.
+These are selected comparisons. A structural report check leaves scientific
+entailment open. The numeric checker evaluates explicit statements against
+manually transcribed values.
 
 ## Overview
 
@@ -51,7 +70,7 @@ flowchart LR
   V --> R[Render / audit / review / export]
 ```
 
-**Core rule:** retrieval → evidence · generation → claims · validation → proof
+**Core rule:** retrieval → evidence · generation → claims · validation → checks against declared rules
 
 ### Claim boundaries (non-claims)
 
@@ -80,7 +99,7 @@ Or run the full suite in one step:
 make acceptance
 ```
 
-`make acceptance` runs a demo build, all offline tests, and the 50-task evaluation suite. Live connectors are never run in this gate (`VSA_ALLOW_NETWORK` unset; `pytest -m 'not live'`). The run writes `reports/acceptance_baseline.json` listing every skipped live connector.
+`make acceptance` runs a demo build, all offline tests, and the 66-task regression suite. Live connectors are never run in this gate (`VSA_ALLOW_NETWORK` unset; `pytest -m 'not live'`). The run writes `reports/acceptance_baseline.json` listing every skipped live connector.
 
 <details>
 <summary><strong>Typical workflow</strong></summary>
@@ -138,7 +157,7 @@ Guide: [docs/decision-time-quickstart.md](docs/decision-time-quickstart.md) · O
 | **Verification** | Schema + semantic validation, rule/hybrid audit, SLSA/in-toto attestation |
 | **Review** | Human review workflow with verifiable event chains |
 | **Decision-time** | Cutoff-frozen `DecisionTimeEvidenceBundle`, verify/compare, AKTA context export (`authorization=none`), append-only outcome links |
-| **Benchmark** | 50-task evaluation suite with quality checks |
+| **Benchmark** | 66-task regression suite with quality checks |
 | **API** | REST server with optional `VSA_API_KEY` auth |
 
 ---
@@ -152,7 +171,7 @@ Guide: [docs/decision-time-quickstart.md](docs/decision-time-quickstart.md) · O
 | `vsa retrieve "question"` | Retrieve evidence from databases |
 | `vsa build input.json --out report.json` | Build a full ScientificReport |
 | `vsa extract input.json` | Extract claims (rule or LLM) |
-| `vsa benchmark` | Run 50-task benchmark suite (`--live` for network) |
+| `vsa benchmark` | Run 66-task regression suite (`--live` for network) |
 
 ### Validate and audit
 
@@ -282,7 +301,7 @@ Details: [docs/connectors.md](docs/connectors.md)
 
 ## Benchmark
 
-50 evaluation tasks covering genomics, proteins, papers, materials, and edge cases:
+66 offline regression tasks covering genomics, proteins, papers, materials, and edge cases:
 
 ```bash
 vsa benchmark

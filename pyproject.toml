@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "verified-science-agent"
-version = "0.7.2"
+version = "0.8.0rc1"
 description = "Evidence-backed scientific AI report infrastructure with validation, provenance, and reproducibility."
 readme = "README.md"
 license = { text = "MIT" }
@@ -56,7 +56,7 @@ vsa = "vsa.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-vsa = ["schemas/*.json", "prompts/*.md", "domain_packs/*/pack.yaml"]
+vsa = ["support.html", "schemas/*.json", "prompts/*.md", "domain_packs/*/pack.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
