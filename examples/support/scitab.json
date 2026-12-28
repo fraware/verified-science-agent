@@ -1,0 +1,119 @@
+{
+  "dataset_sha256": "883843572567e6e2457870c349be83dfc2392fe4d13d89317d06ccf908d21573",
+  "label_counts": {
+    "not enough info": 356,
+    "refutes": 411,
+    "supports": 457
+  },
+  "revision": "217cfbd71ebf39ba26a0938f0d87a9fce560e0fe",
+  "rows": [
+    {
+      "checks": [
+        {
+          "metric": "WER",
+          "status": "supported"
+        },
+        {
+          "metric": "DCE",
+          "status": "contradicted"
+        }
+      ],
+      "id": "0150f1a0-fe1d-4497-8489-a649003ab619",
+      "index": 35,
+      "label": "refutes",
+      "prediction": "refutes"
+    },
+    {
+      "checks": [],
+      "id": "b6f67c1c-41b9-4975-ba63-26448b6c1b08",
+      "index": 133,
+      "label": "not enough info",
+      "prediction": "abstain: unspecified metric identity"
+    },
+    {
+      "checks": [
+        {
+          "metric": "WER",
+          "status": "supported"
+        },
+        {
+          "metric": "DCE",
+          "status": "contradicted"
+        }
+      ],
+      "id": "dad6a4ed-cf24-42d0-9293-ac3ed0d9efcf",
+      "index": 226,
+      "label": "refutes",
+      "prediction": "refutes"
+    },
+    {
+      "checks": [
+        {
+          "metric": "BERT",
+          "status": "contradicted"
+        },
+        {
+          "metric": "LN+BERT",
+          "status": "contradicted"
+        }
+      ],
+      "id": "fede62ad-8591-411a-974e-a263d0e6dd91",
+      "index": 237,
+      "label": "refutes",
+      "prediction": "refutes"
+    },
+    {
+      "checks": [
+        {
+          "metric": "NYT10 F1",
+          "status": "contradicted"
+        }
+      ],
+      "id": "5b31abdf-f132-46a7-8da5-490adbe8d469",
+      "index": 537,
+      "label": "refutes",
+      "prediction": "refutes"
+    },
+    {
+      "checks": [],
+      "id": "a4701b9a-2f9b-4864-8085-d1ec451d1455",
+      "index": 551,
+      "label": "not enough info",
+      "prediction": "abstain: exact percentage, not a rank"
+    },
+    {
+      "checks": [
+        {
+          "metric": "EM",
+          "status": "supported"
+        },
+        {
+          "metric": "F1",
+          "status": "supported"
+        }
+      ],
+      "id": "8b7d76ba-3bdd-45c0-9afe-72d3024ef13d",
+      "index": 620,
+      "label": "refutes",
+      "prediction": "supports"
+    },
+    {
+      "checks": [
+        {
+          "metric": "column 1",
+          "status": "contradicted"
+        },
+        {
+          "metric": "column 2",
+          "status": "contradicted"
+        }
+      ],
+      "id": "72ae36b8-bb32-4a0d-9f55-10b95d234b1c",
+      "index": 1153,
+      "label": "refutes",
+      "prediction": "refutes"
+    }
+  ],
+  "selected": 8,
+  "total": 1224
+}

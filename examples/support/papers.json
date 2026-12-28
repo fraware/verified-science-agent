@@ -1,0 +1,170 @@
+{
+  "schema": "vsa.numeric.v1",
+  "claims": [
+    {
+      "id": "diffusion-moons",
+      "scope": "Moons",
+      "metric": "KL divergence",
+      "unit": "reported KL",
+      "source": "diffusion-moons",
+      "operator": "lower",
+      "candidate": "Improved network",
+      "reference": "Baseline"
+    },
+    {
+      "id": "diffusion-circle",
+      "scope": "Circle",
+      "metric": "KL divergence",
+      "unit": "reported KL",
+      "source": "diffusion-circle",
+      "operator": "lower",
+      "candidate": "Improved network",
+      "reference": "Baseline"
+    },
+    {
+      "id": "diffusion-dino",
+      "scope": "Dino",
+      "metric": "KL divergence",
+      "unit": "reported KL",
+      "source": "diffusion-dino",
+      "operator": "lower",
+      "candidate": "Improved network",
+      "reference": "Baseline"
+    },
+    {
+      "id": "diffusion-line",
+      "scope": "Line",
+      "metric": "KL divergence",
+      "unit": "reported KL",
+      "source": "diffusion-line",
+      "operator": "lower",
+      "candidate": "Improved network",
+      "reference": "Baseline"
+    },
+    {
+      "id": "grokking-addition",
+      "scope": "Addition",
+      "metric": "Steps to 99% validation accuracy",
+      "unit": "steps",
+      "source": "grokking-addition",
+      "operator": "minimum",
+      "candidate": "Combined 15%",
+      "reference": null
+    },
+    {
+      "id": "grokking-subtraction",
+      "scope": "Subtraction",
+      "metric": "Steps to 99% validation accuracy",
+      "unit": "steps",
+      "source": "grokking-subtraction",
+      "operator": "minimum",
+      "candidate": "Negation",
+      "reference": null
+    },
+    {
+      "id": "grokking-division",
+      "scope": "Division",
+      "metric": "Steps to 99% validation accuracy",
+      "unit": "steps",
+      "source": "grokking-division",
+      "operator": "minimum",
+      "candidate": "Negation",
+      "reference": null
+    }
+  ],
+  "evidence": [
+    {
+      "id": "diffusion-moons",
+      "scope": "Moons",
+      "metric": "KL divergence",
+      "unit": "reported KL",
+      "locator": "DualScale Diffusion · Results, Table 1",
+      "url": "https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/adaptive_dual_scale_denoising.pdf",
+      "values": {
+        "Baseline": "0.090",
+        "Improved network": "0.093"
+      }
+    },
+    {
+      "id": "diffusion-circle",
+      "scope": "Circle",
+      "metric": "KL divergence",
+      "unit": "reported KL",
+      "locator": "DualScale Diffusion · Results, Table 1",
+      "url": "https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/adaptive_dual_scale_denoising.pdf",
+      "values": {
+        "Baseline": "0.354",
+        "Improved network": "0.345"
+      }
+    },
+    {
+      "id": "diffusion-dino",
+      "scope": "Dino",
+      "metric": "KL divergence",
+      "unit": "reported KL",
+      "locator": "DualScale Diffusion · Results, Table 1",
+      "url": "https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/adaptive_dual_scale_denoising.pdf",
+      "values": {
+        "Baseline": "0.989",
+        "Improved network": "0.862"
+      }
+    },
+    {
+      "id": "diffusion-line",
+      "scope": "Line",
+      "metric": "KL divergence",
+      "unit": "reported KL",
+      "locator": "DualScale Diffusion · Results, Table 1",
+      "url": "https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/adaptive_dual_scale_denoising.pdf",
+      "values": {
+        "Baseline": "0.161",
+        "Improved network": "0.153"
+      }
+    },
+    {
+      "id": "grokking-addition",
+      "scope": "Addition",
+      "metric": "Steps to 99% validation accuracy",
+      "unit": "steps",
+      "locator": "Accelerating Mathematical Insight · Table 1, p. 7 and conclusion, p. 8",
+      "url": "https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/data_augmentation_grokking.pdf",
+      "values": {
+        "Baseline": "2363",
+        "Reversal": "1993",
+        "Negation": "1000",
+        "Combined 15%": "920",
+        "Combined 30%": "793"
+      }
+    },
+    {
+      "id": "grokking-subtraction",
+      "scope": "Subtraction",
+      "metric": "Steps to 99% validation accuracy",
+      "unit": "steps",
+      "locator": "Accelerating Mathematical Insight · Table 1, p. 7 and conclusion, p. 8",
+      "url": "https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/data_augmentation_grokking.pdf",
+      "values": {
+        "Baseline": "4720",
+        "Reversal": "5160",
+        "Negation": "1343",
+        "Combined 15%": "1057",
+        "Combined 30%": "1367"
+      }
+    },
+    {
+      "id": "grokking-division",
+      "scope": "Division",
+      "metric": "Steps to 99% validation accuracy",
+      "unit": "steps",
+      "locator": "Accelerating Mathematical Insight · Table 1, p. 7 and conclusion, p. 8",
+      "url": "https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/data_augmentation_grokking.pdf",
+      "values": {
+        "Baseline": "4200",
+        "Reversal": "4500",
+        "Negation": "1443",
+        "Combined 15%": "1767",
+        "Combined 30%": "1877"
+      }
+    }
+  ]
+}

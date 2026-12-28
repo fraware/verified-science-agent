@@ -40,7 +40,7 @@ Retrieval produces immutable `SourceRecord`s. Evidence is a *view* over source d
 | API | `src/vsa/api/` | FastAPI REST server |
 | Attestation | `src/vsa/provenance/attestation.py` | SLSA/in-toto statements |
 | Telemetry | `src/vsa/telemetry.py` | Optional OpenTelemetry spans |
-| Benchmark | `src/vsa/benchmark/` | 50-task offline evaluation suite |
+| Benchmark | `src/vsa/benchmark/` | 66-task offline regression suite |
 
 ## Hash layers
 

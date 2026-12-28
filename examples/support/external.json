@@ -1,0 +1,58 @@
+{
+  "finqa": {
+    "dev": {
+      "answer/status": {
+        "no/contradicted": 6,
+        "yes/supported": 3
+      },
+      "input_sha256": "4d1f6d9c18f1c8f595c9a81d07b14afd842f2cce0585812ca1bd30699d9743b2",
+      "selected": 9,
+      "total": 883
+    },
+    "test": {
+      "answer/status": {
+        "no/contradicted": 7,
+        "yes/supported": 12
+      },
+      "input_sha256": "9fff5ece88b2909df833ea81e38bd1002b79701bd72b91acfa38dbecd622d18a",
+      "selected": 19,
+      "total": 1147
+    }
+  },
+  "papers": {
+    "diffusion_run_0": {
+      "matches": 4,
+      "means": {
+        "Circle": "0.35409057707548985",
+        "Dino": "0.9891262038552158",
+        "Line": "0.16078266200244817",
+        "Moons": "0.08958379744366118"
+      }
+    },
+    "diffusion_run_4": {
+      "matches": 4,
+      "means": {
+        "Circle": "0.34491080184270567",
+        "Dino": "0.8622566282410796",
+        "Line": "0.15322529458283543",
+        "Moons": "0.09325452685708886"
+      }
+    },
+    "diffusion_run_5": {
+      "matches": 0,
+      "means": {
+        "Circle": "0.35016283464251463",
+        "Dino": "1.0190304905985939",
+        "Line": "0.14965661609341638",
+        "Moons": "0.09408733047710047"
+      }
+    },
+    "steps_matches": 15
+  },
+  "tabfact": {
+    "annotation_rows": 12839,
+    "entailed": 6460,
+    "refuted": 6379,
+    "tables": 1695
+  }
+}

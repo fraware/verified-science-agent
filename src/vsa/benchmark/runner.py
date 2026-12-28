@@ -278,6 +278,9 @@ def score_task(
 
     expect_pass = task.get("expect_pass", True)
     task_passed = (overall >= 0.7 and validation.passed) if expect_pass else (not validation.passed or overall < 0.5)
+    # Required gold claims and minima are obligations on positive cases.
+    if expect_pass and gold_score < 1.0:
+        task_passed = False
     if task.get("check_hash_stable") and not hash_stable:
         task_passed = False
     if task.get("check_bundle_reproducible") and bundle_reproducibility < 1.0:
@@ -309,6 +312,13 @@ def score_task(
     return {
         "task_id": task["task_id"],
         "task_categories": _task_categories(task),
+        "missing_review_flags": sorted(
+            expected_flags - {c.get("review_boundary") for c in report.get("claims", [])}
+        ),
+        "optional_checks_requested": [
+            key for key in ("check_audit_stable", "check_hash_stable", "check_bundle_reproducible")
+            if task.get(key)
+        ],
         "passed": task_passed,
         "mode": "offline" if offline else "live",
         "warnings": warnings,
@@ -394,6 +404,8 @@ def run_benchmark(
         "min_pass_rate": min_pass_rate,
         "min_evaluation_tasks": MIN_EVALUATION_TASKS,
         "category_coverage": coverage,
+        "distinct_questions": len({t["input_question"] for t in tasks}),
+        "partial_review_tasks": [r["task_id"] for r in results if r.get("missing_review_flags")],
         "category_gaps": category_gaps,
         "governance_errors": governance_errors,
         "results": results,
