@@ -21,3 +21,15 @@ python custody.py score private-batch/manifest.json first.json second.json final
 ```
 
 Record the printed batch digest externally. Use a separate copy of the blank form for each role. Set a distinct reader identifier, retain every ID in order, and fill each boolean and list of captions such as `["Table 3","Figure 1"]`. Keep the manifest and provenance crosswalk under the custodian's control. The digest binds the ordered sentence text only. Record PDF and crosswalk digests separately. The scorer rejects missing rows, altered consensus, malformed captions and reused role names. A role name does not authenticate a person.
+
+## Frozen PDF run
+
+For a private cohort add a lowercase SHA-256 field named `pdf_sha256` to each document before enrollment. Record the ordered source list, PDF digests, code revision, Poppler version, decision rule and blank manifest digest externally before opening any labels. Name each private PDF by its digest with the extension .pdf. From the study directory run the following with a custodian-controlled working area.
+
+```sh
+python custody.py prepare documents.json excluded.txt private-batch
+python prospective.py documents.json private-batch/manifest.json private-pdfs system.json
+python custody.py score private-batch/manifest.json first.json second.json final.json system.json
+```
+
+Run the middle step before unsealing any reader form. The runner receives source sentences and PDF bytes only. Extraction operates on each complete PDF. For scoring, require unique exact normalized sentence alignment within its own paper. Ambiguous or absent spans count as empty predictions. This measures coverage on supplied Results sentences, including negatives. Report unaligned output separately. Claims outside the annotated sections have no labels. The runner fails closed on changed bytes, repeated PDFs or extraction errors. Log failures before scoring and follow the registered empty-prediction rule for failed papers under independent supervision. Never remove failed documents from denominators. The attached audit metadata stays private. No submissions have yet been registered.

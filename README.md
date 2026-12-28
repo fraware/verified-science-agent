@@ -26,11 +26,15 @@ Check numerical claims against cited evidence, inspect the source and replay the
 Install with `python -m pip install -e .` and install Poppler for PDF extraction.
 
 ```bash
-vsa locate paper.pdf --out leads.json
+vsa locate paper.pdf --reading-order --max-claims 30 --out leads.json
 vsa support examples/study/papers.json --html review.html --out audit.json
 ```
 
-Inspect candidate statements and page references in `leads.json`. The offline viewer replays 15 manually specified comparisons across ten AI Scientist preprints. [Study, limitations and full SciTab replay](docs/full-study.md).
+Inspect the ranked statements, page references and matched terms in `leads.json`. Remove `--max-claims 30` for the full reading-order pass. Omit both flags to reproduce the original layout mode.
+
+On 79 development PDFs, the ranked mode recovered 65 of 221 annotated links first at the same candidate count per paper as the original mode, which recovered 13. The full pass recovered 101 at 4.6 times the review volume. [Methods and limitations](research/independent/reading.md) · [Archive uncertainty audit](research/uncertainty/README.md)
+
+The offline viewer replays 15 manually specified comparisons across ten AI Scientist preprints. [Study, limitations and full SciTab replay](docs/full-study.md).
 
 ## Replay a numerical claim
 

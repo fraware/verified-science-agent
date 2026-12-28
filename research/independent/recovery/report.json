@@ -1,0 +1,74 @@
+{
+  "sentences": {
+    "hits": 419,
+    "returned": 1596,
+    "gold": 571,
+    "precision": 0.26253,
+    "recall": 0.7338,
+    "f1": 0.38671
+  },
+  "candidates": {
+    "layout": 2561,
+    "reading": 11818,
+    "budget": 2561
+  },
+  "matched": 137,
+  "exact": 127,
+  "budget": {
+    "hits": 65,
+    "returned": 76,
+    "gold": 221,
+    "precision": 0.85526,
+    "recall": 0.29412,
+    "f1": 0.43771
+  },
+  "budget_change": {
+    "papers": 79,
+    "gained": 56,
+    "lost": 4,
+    "delta": 0.23529,
+    "interval": [
+      0.16406,
+      0.31507
+    ]
+  },
+  "strict_first": 93,
+  "by_baseline": {
+    "layout": {
+      "papers": 79,
+      "gained": 90,
+      "lost": 2,
+      "delta": 0.39819,
+      "interval": [
+        0.31783,
+        0.48341
+      ]
+    },
+    "raw": {
+      "papers": 79,
+      "gained": 74,
+      "lost": 5,
+      "delta": 0.31222,
+      "interval": [
+        0.23558,
+        0.39216
+      ]
+    }
+  },
+  "top1": {
+    "hits": 101,
+    "returned": 137,
+    "gold": 221,
+    "precision": 0.73723,
+    "recall": 0.45701,
+    "f1": 0.56425
+  },
+  "top3": {
+    "hits": 124,
+    "returned": 405,
+    "gold": 221,
+    "precision": 0.30617,
+    "recall": 0.56109,
+    "f1": 0.39617
+  }
+}
