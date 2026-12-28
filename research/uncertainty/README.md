@@ -18,6 +18,10 @@ The ratio of the third to the first is $n/\sqrt{n-1}$. It equals approximately 2
 
 For threshold times, a value at the budget might represent a default or a crossing on the last evaluation. The calculation describes capped values. It cannot infer uncensored time to success. The companion [trial file](https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/mdl_grokking_correlation/run_4/final_info_permutation_1.json) records an earlier crossing at 7,040, a 99% crossing at 7,170 and final accuracy 1.0. The three final accuracies average to 33.93% after rounding. That average and one successful trial are compatible.
 
+## Where does the formula appear?
+
+The pinned [grokking template](https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/templates/grokking/experiment.py#L403), [nanoGPT template](https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/templates/nanoGPT/experiment.py#L708) and [nanoGPT lite template](https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/templates/nanoGPT_lite/experiment.py#L706) already contain the first formula. Inheritance from shared code is a plausible explanation. Establishing causal lineage for any run needs its generation history. Counting matches as independent agent mistakes would be unjustified.
+
 ## Coverage and exclusions
 
 The pinned tree has 59 run summaries. Thirty-five contain fields in a task-level `stderrs` mapping. We compare every such entry to its corresponding trial vector. File identity is SHA-256 over unmodified source bytes. We treat two estimates as numerically equal within relative tolerance 1e-8 or absolute tolerance 1e-14. Only a unique match identifies a formula.
