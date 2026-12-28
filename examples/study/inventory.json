@@ -1,0 +1,92 @@
+{
+  "revision": "22eb79b747d6df6cef821d495b5e99996c9771ee",
+  "pdfs": {
+    "adaptive_dual_scale_denoising.pdf": {
+      "sha256": "2718e4c607b0510721893cbf460ee8b336c73b1bff077d1e6b857264ee9c0d8f",
+      "pages": 11,
+      "regions": 3,
+      "candidates": 25,
+      "with_leads": 23
+    },
+    "data_augmentation_grokking.pdf": {
+      "sha256": "881aaa8d4cb5e642385a0a8439ffc93145b17b356639999799c5552319931f26",
+      "pages": 9,
+      "regions": 6,
+      "candidates": 32,
+      "with_leads": 32
+    },
+    "dual_expert_denoiser.pdf": {
+      "sha256": "c831e596690a766111ffc89ad11714849d7981835fed1003169e66ca935a0347",
+      "pages": 11,
+      "regions": 7,
+      "candidates": 29,
+      "with_leads": 29
+    },
+    "gan_diffusion.pdf": {
+      "sha256": "6fbe1a68f53a27f35fc089515d28c325ca39c22e3e2d62f63f2b187689ee78ea",
+      "pages": 9,
+      "regions": 5,
+      "candidates": 14,
+      "with_leads": 10
+    },
+    "grid_based_noise_adaptation.pdf": {
+      "sha256": "112dbf355ae5cc181923eed09f57ddb265971a0aaf21c2bde9bc1e5fc600544e",
+      "pages": 10,
+      "regions": 4,
+      "candidates": 19,
+      "with_leads": 17
+    },
+    "layerwise_lr_grokking.pdf": {
+      "sha256": "67d6031279d8fd6e60de302b03c297f144439ed62feee7f7c43ccf9df31314e4",
+      "pages": 9,
+      "regions": 2,
+      "candidates": 34,
+      "with_leads": 29
+    },
+    "mdl_grokking_correlation.pdf": {
+      "sha256": "da81c740914cf3e8b566c73ace0fe96d3380de5a5ad0d05a23aed01c963ac6af",
+      "pages": 10,
+      "regions": 8,
+      "candidates": 21,
+      "with_leads": 16
+    },
+    "multi_style_adapter.pdf": {
+      "sha256": "252b223a14be2a7fd3748d490165f42b57f7bc9b835b431a46eb80fb6b451afa",
+      "pages": 11,
+      "regions": 8,
+      "candidates": 26,
+      "with_leads": 26
+    },
+    "rl_lr_adaptation.pdf": {
+      "sha256": "2ee8929392a8110825a13a9cacec22553f965961b458fbb76da80b66584d05f7",
+      "pages": 7,
+      "regions": 5,
+      "candidates": 9,
+      "with_leads": 8
+    },
+    "weight_initialization_grokking.pdf": {
+      "sha256": "b292ffb8d1b2defdec261cb518dffed4590c9f102bc1c19cd86642fc1f488f7e",
+      "pages": 10,
+      "regions": 5,
+      "candidates": 26,
+      "with_leads": 23
+    }
+  },
+  "manual_predicates": {
+    "diffusion-moons": "contradicted",
+    "diffusion-circle": "supported",
+    "diffusion-dino": "supported",
+    "diffusion-line": "supported",
+    "grokking-addition": "contradicted",
+    "grokking-subtraction": "contradicted",
+    "grokking-division": "supported",
+    "dual-expert-denoiser": "supported",
+    "gan-diffusion": "supported",
+    "grid-based-noise-adaptation": "supported",
+    "layerwise-lr-grokking": "supported",
+    "mdl-grokking-correlation": "contradicted",
+    "multi-style-adapter": "supported",
+    "rl-lr-adaptation": "contradicted",
+    "weight-initialization-grokking": "supported"
+  }
+}

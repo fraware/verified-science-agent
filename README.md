@@ -22,7 +22,7 @@ inputs, source records, claims, validation, provenance, and review status.
 
 [![CI](https://github.com/fraware/verified-science-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/fraware/verified-science-agent/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue)
-![Version](https://img.shields.io/badge/version-v0.8.0rc1-orange)
+![Version](https://img.shields.io/badge/version-v0.8.0-orange)
 ![Schema](https://img.shields.io/badge/ScientificReport-1.3.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Benchmark](https://img.shields.io/badge/benchmark-66%20tasks-brightgreen)
@@ -34,6 +34,17 @@ inputs, source records, claims, validation, provenance, and review status.
 </div>
 
 ---
+
+## Investigate a research PDF
+
+Install with `python -m pip install -e .` and install Poppler for PDF extraction.
+
+```bash
+vsa locate paper.pdf --out leads.json
+vsa support examples/study/papers.json --html review.html --out audit.json
+```
+
+Inspect candidate statements and page references in `leads.json`. The offline viewer replays 15 manually specified comparisons across ten AI Scientist preprints. [Study, limitations and full SciTab replay](docs/full-study.md).
 
 ## Replay a numerical claim
 

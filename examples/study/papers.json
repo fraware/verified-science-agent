@@ -1,0 +1,350 @@
+{
+  "schema": "vsa.numeric.v1",
+  "claims": [
+    {
+      "id": "diffusion-moons",
+      "scope": "Moons",
+      "metric": "KL divergence",
+      "unit": "reported KL",
+      "source": "diffusion-moons",
+      "operator": "lower",
+      "candidate": "Improved network",
+      "reference": "Baseline"
+    },
+    {
+      "id": "diffusion-circle",
+      "scope": "Circle",
+      "metric": "KL divergence",
+      "unit": "reported KL",
+      "source": "diffusion-circle",
+      "operator": "lower",
+      "candidate": "Improved network",
+      "reference": "Baseline"
+    },
+    {
+      "id": "diffusion-dino",
+      "scope": "Dino",
+      "metric": "KL divergence",
+      "unit": "reported KL",
+      "source": "diffusion-dino",
+      "operator": "lower",
+      "candidate": "Improved network",
+      "reference": "Baseline"
+    },
+    {
+      "id": "diffusion-line",
+      "scope": "Line",
+      "metric": "KL divergence",
+      "unit": "reported KL",
+      "source": "diffusion-line",
+      "operator": "lower",
+      "candidate": "Improved network",
+      "reference": "Baseline"
+    },
+    {
+      "id": "grokking-addition",
+      "scope": "Addition",
+      "metric": "Steps to 99% validation accuracy",
+      "unit": "steps",
+      "source": "grokking-addition",
+      "operator": "minimum",
+      "candidate": "Combined 15%",
+      "reference": null
+    },
+    {
+      "id": "grokking-subtraction",
+      "scope": "Subtraction",
+      "metric": "Steps to 99% validation accuracy",
+      "unit": "steps",
+      "source": "grokking-subtraction",
+      "operator": "minimum",
+      "candidate": "Negation",
+      "reference": null
+    },
+    {
+      "id": "grokking-division",
+      "scope": "Division",
+      "metric": "Steps to 99% validation accuracy",
+      "unit": "steps",
+      "source": "grokking-division",
+      "operator": "minimum",
+      "candidate": "Negation",
+      "reference": null
+    },
+    {
+      "id": "dual-expert-denoiser",
+      "scope": "Dino",
+      "metric": "KL divergence",
+      "unit": "reported KL",
+      "source": "dual-expert-denoiser",
+      "operator": "lower",
+      "candidate": "With diversity loss",
+      "reference": "Baseline"
+    },
+    {
+      "id": "gan-diffusion",
+      "scope": "Circle",
+      "metric": "Training duration",
+      "unit": "seconds",
+      "source": "gan-diffusion",
+      "operator": "higher",
+      "candidate": "Gradient penalty",
+      "reference": "Baseline"
+    },
+    {
+      "id": "grid-based-noise-adaptation",
+      "scope": "Dataset mean",
+      "metric": "Evaluation loss",
+      "unit": "MSE",
+      "source": "grid-based-noise-adaptation",
+      "operator": "minimum",
+      "candidate": "Multi-scale",
+      "reference": null
+    },
+    {
+      "id": "layerwise-lr-grokking",
+      "scope": "Modular division",
+      "metric": "Steps to 99% validation accuracy",
+      "unit": "steps",
+      "source": "layerwise-lr-grokking",
+      "operator": "lower",
+      "candidate": "Layer-wise",
+      "reference": "Baseline"
+    },
+    {
+      "id": "mdl-grokking-correlation",
+      "scope": "Permutation",
+      "metric": "Capped steps to exceed 95% validation accuracy",
+      "unit": "steps",
+      "source": "mdl-grokking-correlation",
+      "operator": "minimum",
+      "candidate": "Training budget",
+      "reference": null
+    },
+    {
+      "id": "multi-style-adapter",
+      "scope": "shakespeare_char",
+      "metric": "Inference speed",
+      "unit": "tokens/s",
+      "source": "multi-style-adapter",
+      "operator": "lower",
+      "candidate": "Adapter",
+      "reference": "Baseline"
+    },
+    {
+      "id": "rl-lr-adaptation",
+      "scope": "shakespeare_char",
+      "metric": "Best validation loss",
+      "unit": "loss",
+      "source": "rl-lr-adaptation",
+      "operator": "lower",
+      "candidate": "Q-learning",
+      "reference": "Baseline"
+    },
+    {
+      "id": "weight-initialization-grokking",
+      "scope": "Modular addition",
+      "metric": "Steps to 99% validation accuracy",
+      "unit": "steps",
+      "source": "weight-initialization-grokking",
+      "operator": "lower",
+      "candidate": "Xavier",
+      "reference": "Default"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "diffusion-moons",
+      "scope": "Moons",
+      "metric": "KL divergence",
+      "unit": "reported KL",
+      "locator": "DualScale Diffusion · Results, Table 1",
+      "url": "https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/adaptive_dual_scale_denoising.pdf",
+      "values": {
+        "Baseline": "0.090",
+        "Improved network": "0.093"
+      }
+    },
+    {
+      "id": "diffusion-circle",
+      "scope": "Circle",
+      "metric": "KL divergence",
+      "unit": "reported KL",
+      "locator": "DualScale Diffusion · Results, Table 1",
+      "url": "https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/adaptive_dual_scale_denoising.pdf",
+      "values": {
+        "Baseline": "0.354",
+        "Improved network": "0.345"
+      }
+    },
+    {
+      "id": "diffusion-dino",
+      "scope": "Dino",
+      "metric": "KL divergence",
+      "unit": "reported KL",
+      "locator": "DualScale Diffusion · Results, Table 1",
+      "url": "https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/adaptive_dual_scale_denoising.pdf",
+      "values": {
+        "Baseline": "0.989",
+        "Improved network": "0.862"
+      }
+    },
+    {
+      "id": "diffusion-line",
+      "scope": "Line",
+      "metric": "KL divergence",
+      "unit": "reported KL",
+      "locator": "DualScale Diffusion · Results, Table 1",
+      "url": "https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/adaptive_dual_scale_denoising.pdf",
+      "values": {
+        "Baseline": "0.161",
+        "Improved network": "0.153"
+      }
+    },
+    {
+      "id": "grokking-addition",
+      "scope": "Addition",
+      "metric": "Steps to 99% validation accuracy",
+      "unit": "steps",
+      "locator": "Accelerating Mathematical Insight · Table 1, p. 7 and conclusion, p. 8",
+      "url": "https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/data_augmentation_grokking.pdf",
+      "values": {
+        "Baseline": "2363",
+        "Reversal": "1993",
+        "Negation": "1000",
+        "Combined 15%": "920",
+        "Combined 30%": "793"
+      }
+    },
+    {
+      "id": "grokking-subtraction",
+      "scope": "Subtraction",
+      "metric": "Steps to 99% validation accuracy",
+      "unit": "steps",
+      "locator": "Accelerating Mathematical Insight · Table 1, p. 7 and conclusion, p. 8",
+      "url": "https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/data_augmentation_grokking.pdf",
+      "values": {
+        "Baseline": "4720",
+        "Reversal": "5160",
+        "Negation": "1343",
+        "Combined 15%": "1057",
+        "Combined 30%": "1367"
+      }
+    },
+    {
+      "id": "grokking-division",
+      "scope": "Division",
+      "metric": "Steps to 99% validation accuracy",
+      "unit": "steps",
+      "locator": "Accelerating Mathematical Insight · Table 1, p. 7 and conclusion, p. 8",
+      "url": "https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/data_augmentation_grokking.pdf",
+      "values": {
+        "Baseline": "4200",
+        "Reversal": "4500",
+        "Negation": "1443",
+        "Combined 15%": "1767",
+        "Combined 30%": "1877"
+      }
+    },
+    {
+      "id": "dual-expert-denoiser",
+      "scope": "Dino",
+      "metric": "KL divergence",
+      "unit": "reported KL",
+      "locator": "Abstract p. 1, baseline p. 7 and Table 2 p. 9",
+      "url": "https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/dual_expert_denoiser.pdf",
+      "values": {
+        "With diversity loss": "0.650",
+        "Baseline": "1.060"
+      }
+    },
+    {
+      "id": "gan-diffusion",
+      "scope": "Circle",
+      "metric": "Training duration",
+      "unit": "seconds",
+      "locator": "Section 6.2 and Tables 1–2 p. 5",
+      "url": "https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/gan_diffusion.pdf",
+      "values": {
+        "Gradient penalty": "265.29",
+        "Baseline": "52.93"
+      }
+    },
+    {
+      "id": "grid-based-noise-adaptation",
+      "scope": "Dataset mean",
+      "metric": "Evaluation loss",
+      "unit": "MSE",
+      "locator": "Table 1 and discussion p. 7",
+      "url": "https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/grid_based_noise_adaptation.pdf",
+      "values": {
+        "Multi-scale": "0.5473",
+        "Baseline": "0.6312",
+        "Single-scale": "0.5975",
+        "Multi-scale + L1": "0.5938"
+      }
+    },
+    {
+      "id": "layerwise-lr-grokking",
+      "scope": "Modular division",
+      "metric": "Steps to 99% validation accuracy",
+      "unit": "steps",
+      "locator": "Table 1 and discussion p. 6",
+      "url": "https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/layerwise_lr_grokking.pdf",
+      "values": {
+        "Layer-wise": "1923.3",
+        "Baseline": "4200.0"
+      }
+    },
+    {
+      "id": "mdl-grokking-correlation",
+      "scope": "Permutation",
+      "metric": "Capped steps to exceed 95% validation accuracy",
+      "unit": "steps",
+      "locator": "Table 2 p. 6, run_4 final_info.json. All trials failed implies budget <= each recorded step.",
+      "url": "https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/mdl_grokking_correlation.pdf",
+      "values": {
+        "Training budget": "7500",
+        "Trial 1": "7500",
+        "Trial 2": "7040",
+        "Trial 3": "7500"
+      }
+    },
+    {
+      "id": "multi-style-adapter",
+      "scope": "shakespeare_char",
+      "metric": "Inference speed",
+      "unit": "tokens/s",
+      "locator": "Results p. 6, Tables 1–2 pp. 6–7",
+      "url": "https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/multi_style_adapter.pdf",
+      "values": {
+        "Adapter": "411.93",
+        "Baseline": "666.51"
+      }
+    },
+    {
+      "id": "rl-lr-adaptation",
+      "scope": "shakespeare_char",
+      "metric": "Best validation loss",
+      "unit": "loss",
+      "locator": "Table 1 and preceding paragraph p. 4. Test one instance of consistent outperformance.",
+      "url": "https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/rl_lr_adaptation.pdf",
+      "values": {
+        "Q-learning": "1.4665",
+        "Baseline": "1.4655"
+      }
+    },
+    {
+      "id": "weight-initialization-grokking",
+      "scope": "Modular addition",
+      "metric": "Steps to 99% validation accuracy",
+      "unit": "steps",
+      "locator": "Introduction p. 2 and Table 1 p. 9",
+      "url": "https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/weight_initialization_grokking.pdf",
+      "values": {
+        "Xavier": "863",
+        "Default": "2363"
+      }
+    }
+  ]
+}

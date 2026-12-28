@@ -1,0 +1,108 @@
+{
+  "revision": "217cfbd71ebf39ba26a0938f0d87a9fce560e0fe",
+  "sha256": "883843572567e6e2457870c349be83dfc2392fe4d13d89317d06ccf908d21573",
+  "n": 1224,
+  "groups": 78,
+  "labels": [
+    "supports",
+    "refutes",
+    "not enough info"
+  ],
+  "scores": {
+    "majority": {
+      "correct": 457,
+      "macro_f1": 0.18124,
+      "confusion": [
+        [
+          457,
+          0,
+          0
+        ],
+        [
+          411,
+          0,
+          0
+        ],
+        [
+          356,
+          0,
+          0
+        ]
+      ]
+    },
+    "claim": {
+      "correct": 681,
+      "macro_f1": 0.5554,
+      "confusion": [
+        [
+          289,
+          39,
+          129
+        ],
+        [
+          127,
+          196,
+          88
+        ],
+        [
+          131,
+          29,
+          196
+        ]
+      ]
+    },
+    "paired": {
+      "correct": 701,
+      "macro_f1": 0.57299,
+      "confusion": [
+        [
+          281,
+          50,
+          126
+        ],
+        [
+          117,
+          207,
+          87
+        ],
+        [
+          115,
+          28,
+          213
+        ]
+      ]
+    },
+    "swapped": {
+      "correct": 641,
+      "macro_f1": 0.52456,
+      "confusion": [
+        [
+          206,
+          27,
+          224
+        ],
+        [
+          82,
+          169,
+          160
+        ],
+        [
+          71,
+          19,
+          266
+        ]
+      ]
+    }
+  },
+  "changed_on_swap": 267,
+  "paired_minus_control_95": {
+    "claim": [
+      -0.01522,
+      0.04302
+    ],
+    "swapped": [
+      0.00528,
+      0.0994
+    ]
+  }
+}

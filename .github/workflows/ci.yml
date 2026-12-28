@@ -140,3 +140,12 @@ jobs:
           python-version: "3.12"
       - name: Run full test suite
         run: bash scripts/acceptance.sh
+
+  publish:
+    needs: [acceptance, macos-smoke]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release v0.8.0 (#9)')
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: v0.8.0

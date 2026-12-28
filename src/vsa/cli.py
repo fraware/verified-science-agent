@@ -903,6 +903,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_migrate.add_argument("--out", "-o", type=Path, required=True)
     p_migrate.set_defaults(func=cmd_migrate)
 
+    from vsa.locate import command as locate_command
+
+    locate = sub.add_parser("locate", help="Find candidate PDF statements and evidence regions")
+    locate.add_argument("input", type=Path)
+    locate.add_argument("--out", required=True, type=Path)
+    locate.set_defaults(func=locate_command)
+
     from vsa.support import command as support_command
 
     support = sub.add_parser("support", help="Replay numeric claims against transcribed evidence")

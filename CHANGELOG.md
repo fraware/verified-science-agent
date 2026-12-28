@@ -13,7 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **ScientificReport schema 1.0.0** — initial canonical artifact model
 - **Companion schemas 1.0.0** — `integration_envelope`, `decision_time_evidence_bundle`, `akta_action_context`, `scientific_outcome_link` (additive; do not mutate ScientificReport)
 
-## 0.8.0rc1 — release candidate
+## 0.8.0
+
+- Added PDF evidence localization, ten-paper replay and grouped SciTab evaluation.
 
 - Replay explicit numerical claims with `vsa support`, including offline HTML
   and JSON verification. Added a two-report sample and external controls.

@@ -1,12 +1,21 @@
 name: Release
 
 on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
   push:
     tags:
       - "v*"
 
 jobs:
   release:
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,6 +27,12 @@ jobs:
       - name: Install
         run: pip install -e ".[dev,pdf,signing,api]"
 
+      - name: Validate version and build distributions
+        run: |
+          test "$TAG" = "v$(python -c 'from vsa.version import __version__; print(__version__)')"
+          pip install build
+          python -m build
+
       - name: Run full test suite
         run: bash scripts/acceptance.sh
 
@@ -26,15 +41,19 @@ jobs:
           vsa export reports/brca1_report.json --out-dir reports/bundle --audit-mode rule
           vsa verify-bundle reports/bundle
           vsa attest reports/brca1_report.json --out reports/attestation.json --subject-name report.json
-          cd reports/bundle && zip -r ../vsa-bundle.zip .
+          vsa support examples/study/papers.json --out reports/comparisons.json --html reports/review.html
+          (cd reports/bundle && zip -r ../vsa-bundle.zip .)
+          (cd dist && sha256sum *.whl *.tar.gz > SHA256SUMS)
 
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" \
-            --title "${GITHUB_REF_NAME}" \
-            --generate-notes \
+          gh release create "$TAG" \
+            --title "$TAG" \
+            --target "$GITHUB_SHA" --generate-notes \
+            dist/* reports/comparisons.json reports/review.html \
+            examples/study/scores.json examples/study/predictions.csv \
             reports/brca1_report.json \
             reports/brca1_report.md \
             reports/audit.json \
