@@ -1,0 +1,138 @@
+{
+  "qwen3-0.6b": {
+    "full": {
+      "papers": 32,
+      "both_mappings_correct": 0,
+      "table_label_sensitive": 38,
+      "withheld_label_sensitive": 12,
+      "A": {
+        "correct_tables": 34,
+        "correct_pairs": 3,
+        "reversed_pairs": 1,
+        "both_supported": 25,
+        "both_refuted": 3,
+        "withheld_supported": 23
+      },
+      "B": {
+        "correct_tables": 32,
+        "correct_pairs": 3,
+        "reversed_pairs": 3,
+        "both_supported": 14,
+        "both_refuted": 12,
+        "withheld_supported": 29
+      }
+    },
+    "self_contained": {
+      "papers": 23,
+      "both_mappings_correct": 0,
+      "table_label_sensitive": 27,
+      "withheld_label_sensitive": 8,
+      "A": {
+        "correct_tables": 26,
+        "correct_pairs": 3,
+        "reversed_pairs": 0,
+        "both_supported": 18,
+        "both_refuted": 2,
+        "withheld_supported": 17
+      },
+      "B": {
+        "correct_tables": 25,
+        "correct_pairs": 3,
+        "reversed_pairs": 1,
+        "both_supported": 10,
+        "both_refuted": 9,
+        "withheld_supported": 21
+      }
+    },
+    "unmarked": {
+      "papers": 16,
+      "both_mappings_correct": 0,
+      "table_label_sensitive": 18,
+      "withheld_label_sensitive": 4,
+      "A": {
+        "correct_tables": 19,
+        "correct_pairs": 3,
+        "reversed_pairs": 0,
+        "both_supported": 11,
+        "both_refuted": 2,
+        "withheld_supported": 14
+      },
+      "B": {
+        "correct_tables": 17,
+        "correct_pairs": 2,
+        "reversed_pairs": 1,
+        "both_supported": 8,
+        "both_refuted": 5,
+        "withheld_supported": 14
+      }
+    }
+  },
+  "qwen3-1.7b": {
+    "full": {
+      "papers": 32,
+      "both_mappings_correct": 0,
+      "table_label_sensitive": 58,
+      "withheld_label_sensitive": 32,
+      "A": {
+        "correct_tables": 30,
+        "correct_pairs": 1,
+        "reversed_pairs": 3,
+        "both_supported": 0,
+        "both_refuted": 28,
+        "withheld_supported": 0
+      },
+      "B": {
+        "correct_tables": 32,
+        "correct_pairs": 0,
+        "reversed_pairs": 0,
+        "both_supported": 31,
+        "both_refuted": 1,
+        "withheld_supported": 32
+      }
+    },
+    "self_contained": {
+      "papers": 23,
+      "both_mappings_correct": 0,
+      "table_label_sensitive": 43,
+      "withheld_label_sensitive": 23,
+      "A": {
+        "correct_tables": 22,
+        "correct_pairs": 1,
+        "reversed_pairs": 2,
+        "both_supported": 0,
+        "both_refuted": 20,
+        "withheld_supported": 0
+      },
+      "B": {
+        "correct_tables": 23,
+        "correct_pairs": 0,
+        "reversed_pairs": 0,
+        "both_supported": 23,
+        "both_refuted": 0,
+        "withheld_supported": 23
+      }
+    },
+    "unmarked": {
+      "papers": 16,
+      "both_mappings_correct": 0,
+      "table_label_sensitive": 30,
+      "withheld_label_sensitive": 16,
+      "A": {
+        "correct_tables": 16,
+        "correct_pairs": 1,
+        "reversed_pairs": 1,
+        "both_supported": 0,
+        "both_refuted": 14,
+        "withheld_supported": 0
+      },
+      "B": {
+        "correct_tables": 16,
+        "correct_pairs": 0,
+        "reversed_pairs": 0,
+        "both_supported": 16,
+        "both_refuted": 0,
+        "withheld_supported": 16
+      }
+    }
+  }
+}

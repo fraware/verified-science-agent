@@ -15,6 +15,8 @@ Check numerical claims against cited evidence, inspect the source and replay the
 
 ## Try a published comparison
 
+[Investigate all 15 comparisons in your browser](https://vsa-evidence-review.infinitemarshmallow8.chatgpt.site) · [See measured extraction, localization and verifier performance](research/independent/README.md)
+
 [Open the offline review](https://github.com/fraware/verified-science-agent/releases/download/v0.8.1/review.html) by downloading the HTML file and opening it in a browser. Select Permutation to compare the 7,500-step training budget with the three reported trial values. The control changes only the displayed scenario. The JSON export preserves the original claim.
 
 [Study methods and trial records](docs/full-study.md) · [Release files](https://github.com/fraware/verified-science-agent/releases/tag/v0.8.1)

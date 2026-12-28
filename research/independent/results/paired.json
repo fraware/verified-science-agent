@@ -1,0 +1,32 @@
+{
+  "exact": {
+    "papers": 79,
+    "gained": 127,
+    "lost": 0,
+    "delta": 0.57466,
+    "interval": [
+      0.47321,
+      0.67453
+    ]
+  },
+  "matched": {
+    "papers": 79,
+    "gained": 37,
+    "lost": 2,
+    "delta": 0.15837,
+    "interval": [
+      0.1039,
+      0.21801
+    ]
+  },
+  "hit": {
+    "papers": 79,
+    "gained": 20,
+    "lost": 1,
+    "delta": 0.08597,
+    "interval": [
+      0.04762,
+      0.13397
+    ]
+  }
+}

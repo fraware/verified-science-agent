@@ -1,0 +1,23 @@
+{
+  "pdf": {
+    "isolated": 102,
+    "layout_exact": 43,
+    "layout_matched": 17,
+    "layout_hit": 13,
+    "raw_exact": 170,
+    "raw_matched": 52,
+    "raw_hit": 32,
+    "cited": 67,
+    "cited_hit": 67
+  },
+  "linear": {
+    "training": 5821,
+    "excluded": 2,
+    "hits": 412,
+    "returned": 679,
+    "gold": 571,
+    "precision": 0.60677,
+    "recall": 0.72154,
+    "f1": 0.6592
+  }
+}

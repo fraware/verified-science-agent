@@ -1,0 +1,74 @@
+{
+  "sentences": {
+    "vsa": {
+      "hits": 31,
+      "returned": 244,
+      "gold": 571,
+      "precision": 0.12705,
+      "recall": 0.05429,
+      "f1": 0.07607
+    },
+    "digits": {
+      "hits": 180,
+      "returned": 1113,
+      "gold": 571,
+      "precision": 0.16173,
+      "recall": 0.31524,
+      "f1": 0.21378
+    },
+    "all_positive": {
+      "hits": 571,
+      "returned": 2933,
+      "gold": 571,
+      "precision": 0.19468,
+      "recall": 1.0,
+      "f1": 0.32591
+    }
+  },
+  "localization": {
+    "papers": 79,
+    "reserved_papers": 26,
+    "omitted": {
+      "inspected": 8,
+      "modified_evidence": 264,
+      "reserved": 151,
+      "unparsed_gold_caption": 19,
+      "no_pdf": 64
+    },
+    "queries": 221,
+    "detected": 17,
+    "caption_found": 220,
+    "top1": {
+      "hits": 13,
+      "returned": 17,
+      "gold": 221,
+      "precision": 0.76471,
+      "recall": 0.05882,
+      "f1": 0.10924
+    },
+    "conditional_top1": {
+      "hits": 13,
+      "returned": 17,
+      "gold": 17,
+      "precision": 0.76471,
+      "recall": 0.76471,
+      "f1": 0.76471
+    },
+    "top3": {
+      "hits": 16,
+      "returned": 50,
+      "gold": 221,
+      "precision": 0.32,
+      "recall": 0.0724,
+      "f1": 0.11808
+    },
+    "conditional_top3": {
+      "hits": 16,
+      "returned": 50,
+      "gold": 17,
+      "precision": 0.32,
+      "recall": 0.94118,
+      "f1": 0.47761
+    }
+  }
+}
