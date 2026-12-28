@@ -132,6 +132,8 @@ def command(args: argparse.Namespace) -> int:
         else:
             report = evaluate(doc)
         payload = json.dumps(report, sort_keys=True, indent=2) + "\n"
+        if len(payload.encode("utf-8")) > MAX_BYTES:
+            raise ValueError("expanded audit exceeds 2 MB; split the input before exporting")
         if args.out:
             Path(args.out).write_text(payload, encoding="utf-8")
         else:

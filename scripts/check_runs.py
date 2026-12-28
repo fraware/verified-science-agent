@@ -10,8 +10,8 @@ REV = "22eb79b747d6df6cef821d495b5e99996c9771ee"
 
 
 def reconcile(repo: Path) -> dict:
-    def read(name, run):
-        path = f"example_papers/{name}/run_{run}/final_info.json"
+    def read(name, run, filename="final_info.json"):
+        path = f"example_papers/{name}/run_{run}/{filename}"
         return json.loads(
             subprocess.check_output(["git", "-C", str(repo), "show", REV + ":" + path])
         )
@@ -26,6 +26,21 @@ def reconcile(repo: Path) -> dict:
     steps = {
         k: [v["final_info_dict"][f"step_val_acc_{p}"] for p in (95, 99)] for k, v in mdl.items()
     }
+    trials = [
+        read("mdl_grokking_correlation", 4, f"final_info_permutation_{i}.json") for i in range(3)
+    ]
+    individual = [[trial[f"step_val_acc_{p}"] for trial in trials] for p in (95, 99)]
+    if steps["permutation"] != individual:
+        raise ValueError("Individual trial records disagree with the run summary")
+    study = Path(__file__).resolve().parents[1] / "examples/study/papers.json"
+    evidence = {
+        e["id"]: e["values"] for e in json.loads(study.read_text(encoding="utf-8"))["evidence"]
+    }
+    values = evidence["mdl-grokking-correlation"]
+    if [int(values[f"Trial {i}"]) for i in (1, 2, 3)] != individual[0] or values[
+        "Training budget"
+    ] != "7500":
+        raise ValueError("Viewer does not match the trial records")
     rounded = {k: [round(mean(a)) for a in pair] for k, pair in steps.items()}
     if printed != rounded:
         raise ValueError("Table 2 differs from archived capped means")
@@ -35,6 +50,14 @@ def reconcile(repo: Path) -> dict:
         str(r): round(read("dual_expert_denoiser", r)["dino"]["means"]["kl_divergence"], 3)
         for r in range(6)
     }
+    if losses["shakespeare_char"] != [
+        float(evidence["rl-lr-adaptation"][key]) for key in ("Baseline", "Q-learning")
+    ]:
+        raise ValueError("Viewer does not match the validation loss means")
+    if [dual["0"], dual["4"]] != [
+        float(evidence["dual-expert-denoiser"][key]) for key in ("Baseline", "With diversity loss")
+    ]:
+        raise ValueError("Viewer does not match the diversity-loss comparison")
     return dict(
         revision=REV,
         mdl_run4_table2=rounded,

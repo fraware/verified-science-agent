@@ -134,9 +134,9 @@ def validate_report(report: dict[str, Any], *, verify_hashes: bool = True) -> Va
         for span in claim.get("source_spans") or []:
             if not isinstance(span, dict):
                 continue
-            eid = span.get("evidence_id")
-            if eid and eid not in evidence_ids:
-                dangling_refs.append(f"{cid}->span:{eid}")
+            span_eid = span.get("evidence_id")
+            if span_eid and span_eid not in evidence_ids:
+                dangling_refs.append(f"{cid}->span:{span_eid}")
             sid = span.get("source_id")
             if sid and source_records and sid not in source_records:
                 dangling_refs.append(f"{cid}->span_source:{sid}")

@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.10", "3.11", "3.12"]
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
 
     steps:
       - uses: actions/checkout@v4
@@ -103,7 +103,14 @@ jobs:
       - name: Run benchmarks (offline)
         run: |
           vsa benchmark --out reports/benchmark_summary.json
-          python -c "import json,sys; s=json.load(open('reports/benchmark_summary.json')); assert not s.get('regression'), s; assert not any(s.get('category_gaps',{}).values()), s['category_gaps']; assert s['total']>=50"
+          python -c "import json,sys; s=json.load(open('reports/benchmark_summary.json')); assert not s.get('regression'), s; assert not any(s.get('category_gaps',{}).values()), s['category_gaps']; assert s['total']>=66"
+
+      - name: Test release artifacts outside the source checkout
+        if: matrix.python-version == '3.12'
+        run: |
+          python -m pip install build
+          python -m build
+          bash scripts/test_distribution.sh
 
       - name: Upload CI artifacts
         uses: actions/upload-artifact@v4
@@ -143,9 +150,9 @@ jobs:
 
   publish:
     needs: [acceptance, macos-smoke]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release v0.8.0 (#9)')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release v0.8.1 (#')
     permissions:
       contents: write
     uses: ./.github/workflows/release.yml
     with:
-      tag: v0.8.0
+      tag: v0.8.1

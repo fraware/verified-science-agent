@@ -13,6 +13,13 @@ from vsa.http_client import make_client
 from vsa.config import anthropic_api_key, openai_api_key
 
 
+def _response_object(content: str) -> dict[str, Any]:
+    result = json.loads(content)
+    if not isinstance(result, dict):
+        raise ValueError("Provider response must be a JSON object")
+    return result
+
+
 class LLMProvider(ABC):
     name: str
     model: str
@@ -47,7 +54,7 @@ class OpenAIProvider(LLMProvider):
         resp = self.client.post("https://api.openai.com/v1/chat/completions", json=payload)
         resp.raise_for_status()
         content = resp.json()["choices"][0]["message"]["content"]
-        return json.loads(content)
+        return _response_object(content)
 
 
 class AnthropicProvider(LLMProvider):
@@ -81,7 +88,7 @@ class AnthropicProvider(LLMProvider):
         text = text.strip()
         if text.startswith("```"):
             text = text.split("\n", 1)[-1].rsplit("```", 1)[0].strip()
-        return json.loads(text)
+        return _response_object(text)
 
 
 def get_provider(name: str | None = None, model: str | None = None) -> LLMProvider:

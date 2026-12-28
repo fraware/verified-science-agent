@@ -17,6 +17,12 @@ We grouped 80 papers into 78 connected components by paper identity, repeated no
 
 Paired accuracy minus claim-only was +1.63 percentage points (95% interval −1.52 to +4.30). Against swapped inputs it was +4.90 points (+0.53 to +9.94). Percentile intervals resample 78 groups with replacement 10,000 times, seed 42, weighting observations equally within each draw. Predictions stay fixed. Training variability and alternate swaps remain outside these intervals. The gain over claim-only remains inconclusive. The [predictions](../examples/study/predictions.csv) use 0 for support, 1 for refutation and 2 for insufficient evidence. [Confusion matrices](../examples/study/scores.json) have gold rows and predicted columns.
 
+### Sensitivity to the choice of replacement table
+
+One component occupies 176 of 245 test rows in fold 0. No one-to-one swap within that fold could move each row outside its component. We repeated the substitution 100 times, sampling donor rows uniformly with replacement from other components in each test fold (seed 2317). The script reconstructs the paired model and checks every prediction against the original ledger before applying swaps.
+
+Across these repetitions the median number of changed predictions was 261 of 1,224 (range 250–274). Median agreement with the original labels was 648 (range 634–658). These are observed ranges over random draws. They describe a fixed overlap classifier, with no inference about LLM reasoning. The swaps also leave many features unchanged. [All 100 draws](../examples/study/sensitivity.json).
+
 ## Ten AI Scientist preprints
 
 [Source snapshot](https://github.com/SakanaAI/AI-Scientist/tree/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers). Across 97 pages Poppler 25.03.0 produced 235 candidate statements, 213 with at least one lead. These counts measure output volume. Precision and recall await independent annotation. The [inventory](../examples/study/inventory.json) pins every PDF. Fifteen purposively selected numerical predicates yielded ten matches and five conflicts under stated readings. Selection followed inspection. No paper-level error rate follows.
@@ -36,7 +42,7 @@ Paired accuracy minus claim-only was +1.63 percentage points (95% interval −1.
 
 ### When the mean hides a failed trial
 
-[Page 6](https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/mdl_grokking_correlation.pdf#page=6) describes failure to reach 95% within 7,500 steps. [Training code](https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/mdl_grokking_correlation/experiment.py#L337-L381) initializes both thresholds to 7,500 and records strict crossings. [Run 4](https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/mdl_grokking_correlation/run_4/final_info.json) matches all eight rounded Table 2 entries. Its permutation trials record 7,500, 7,040 and 7,500 at 95%, then 7,500, 7,170 and 7,500 at 99%. The capped means round to 7,347 and 7,390. A value at the cap is ambiguous. One early crossing refutes universal failure. Failure of the average accuracy or of reliable convergence remains compatible with these data. The matching run is inferred. No training rerun or author confirmation.
+[Page 6](https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/mdl_grokking_correlation.pdf#page=6) describes failure to reach 95% within 7,500 steps. [Training code](https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/mdl_grokking_correlation/experiment.py#L337-L381) initializes both thresholds to 7,500 and records strict crossings. [Run 4](https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/mdl_grokking_correlation/run_4/final_info.json) matches all eight rounded Table 2 entries. Its permutation trials record 7,500, 7,040 and 7,500 at 95%, then 7,500, 7,170 and 7,500 at 99%. The three individual files in the same directory, `final_info_permutation_0.json` through `final_info_permutation_2.json`, agree with the summary for both thresholds. They come from the same experiment. The capped means round to 7,347 and 7,390. A value at the cap is ambiguous. One early crossing refutes universal failure. Failure of the average accuracy or of reliable convergence remains compatible with these data. The matching run is inferred. No training rerun or author confirmation.
 
 ## Reproduce
 
@@ -48,9 +54,10 @@ git clone https://github.com/XinyuanLu00/SciTab.git
 git clone --filter=blob:none --no-checkout https://github.com/SakanaAI/AI-Scientist.git
 git -C AI-Scientist checkout 22eb79b747d6df6cef821d495b5e99996c9771ee -- 'example_papers/*.pdf'
 python scripts/scitab_full.py SciTab replay
+python scripts/swap_sensitivity.py SciTab > replay/sensitivity.json
 python scripts/paper_scan.py AI-Scientist > replay/inventory.json
 python scripts/check_runs.py AI-Scientist > replay/runs.json
-for file in scores.json predictions.csv inventory.json runs.json; do diff examples/study/$file replay/$file || exit 1; done
+for file in scores.json predictions.csv sensitivity.json inventory.json runs.json; do diff examples/study/$file replay/$file || exit 1; done
 vsa locate AI-Scientist/example_papers/mdl_grokking_correlation.pdf --out leads.json
 vsa support examples/study/papers.json --out audit.json --html review.html
 ```

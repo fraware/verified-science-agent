@@ -282,14 +282,18 @@ def cmd_review(args: argparse.Namespace) -> int:
 
 
 def cmd_build(args: argparse.Namespace) -> int:
-    report = build_from_file(
-        args.input,
-        cache_dir=args.cache_dir,
-        claim_mode=args.claim_mode,
-        llm_provider=args.llm_provider,
-        llm_model=args.llm_model,
-        domain_pack=getattr(args, "domain_pack", None),
-    )
+    try:
+        report = build_from_file(
+            args.input,
+            cache_dir=args.cache_dir,
+            claim_mode=args.claim_mode,
+            llm_provider=args.llm_provider,
+            llm_model=args.llm_model,
+            domain_pack=getattr(args, "domain_pack", None),
+        )
+    except (OSError, ValueError) as exc:
+        print(f"build: {exc}", file=sys.stderr)
+        return 2
     out = args.out
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

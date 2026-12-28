@@ -37,11 +37,12 @@ REQUIRED_CATEGORY_MINIMUMS = {
 
 
 def _benchmarks_dir() -> Path:
-    for base in (Path.cwd(), Path(__file__).resolve().parents[3]):
-        candidate = base / "benchmarks"
-        if (candidate / "tasks.json").exists():
-            return candidate
-    return Path.cwd() / "benchmarks"
+    # Resolve relative to the installed package, never an unrelated caller's cwd.
+    module = Path(__file__).resolve()
+    packaged = module.parents[1] / "_benchmark_data"
+    if (packaged / "tasks.json").is_file():
+        return packaged
+    return module.parents[3] / "benchmarks"
 
 
 def _load_offline_evidence(task: dict[str, Any], fixtures_dir: Path) -> list[dict[str, Any]] | None:
@@ -279,7 +280,12 @@ def score_task(
     expect_pass = task.get("expect_pass", True)
     task_passed = (overall >= 0.7 and validation.passed) if expect_pass else (not validation.passed or overall < 0.5)
     # Required gold claims and minima are obligations on positive cases.
-    if expect_pass and gold_score < 1.0:
+    if expect_pass and (gold_score < 1.0 or review_boundary_accuracy < 1.0):
+        task_passed = False
+    if contradiction_detection < 1.0 or audit_stable < 1.0:
+        task_passed = False
+    if fixture_report is not None and task.get("check_hash_stable"):
+        # A supplied report has no independent second build to compare.
         task_passed = False
     if task.get("check_hash_stable") and not hash_stable:
         task_passed = False
@@ -294,14 +300,14 @@ def score_task(
         task_passed = False
     if task.get("expect_metadata_warning") and "METADATA-ONLY" not in warning_text and "METADATA ONLY" not in warning_text:
         task_passed = False
-    if task.get("expect_source_substitution") and "SUBSTITUT" not in signal_text:
+    if task.get("expect_source_substitution") and "SOURCE_SUBSTITUTION" not in warning_text:
         task_passed = False
-    if task.get("expect_unavailable_source") and "UNAVAILABLE" not in signal_text:
+    if task.get("expect_unavailable_source") and "UNAVAILABLE_SOURCE" not in warning_text:
         task_passed = False
-    if task.get("expect_temporal_cutoff") and "TEMPORAL" not in signal_text and "CUTOFF" not in signal_text:
+    if task.get("expect_temporal_cutoff") and "TEMPORAL_CUTOFF" not in warning_text:
         task_passed = False
     if task.get("expect_predicted_structure_label"):
-        alphafold_ok = all(
+        alphafold_ok = "AlphaFold DB" in sources and all(
             "PREDICTED" in str(e.get("summary", "")).upper()
             for e in report.get("evidence", [])
             if e.get("source_name") == "AlphaFold DB"

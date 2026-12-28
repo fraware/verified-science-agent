@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import ssl
+from typing import Any
 
 import httpx
 
@@ -19,7 +20,8 @@ def default_verify() -> ssl.SSLContext | bool:
         return True
 
 
-def make_client(**kwargs: object) -> httpx.Client:
+def make_client(**kwargs: Any) -> httpx.Client:
+    """Forward transport options to HTTPX, preserving caller-provided defaults."""
     kwargs.setdefault("verify", default_verify())
     kwargs.setdefault("timeout", 60.0)
     return httpx.Client(**kwargs)

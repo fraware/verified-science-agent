@@ -36,7 +36,7 @@ schema (`schemas/benchmark_task.schema.json` / `src/vsa/schemas/benchmark_task.s
 | temporal_cutoff | 5 | Post-cutoff / temporal leakage signals must be visible |
 
 CI fails if any category falls below its minimum, governance schema validation fails,
-the holdout suite has fewer than 50 tasks, or pass rate drops below 100%.
+the holdout suite has fewer than 66 tasks, or pass rate drops below 100%.
 
 ## Domain-balance ledger
 
@@ -128,9 +128,15 @@ Acceptance is offline-first: `pytest` defaults to `-m 'not live'`, and live conn
 observed. See each result's `missing_review_flags` and
 `optional_checks_requested`. An unrequested reproducibility check can
 contribute a neutral 1 to the legacy mean. Treat that value as a scoring
-convention, never a successful measurement. The current 15 partial cases
-are governance probes. Domain reviewers should decide whether both flags
-are jointly necessary before changing their acceptance criteria.
+convention, never a successful measurement. Version 0.8.0 counted 15 governance probes as passing despite partial review
+coverage. Positive cases now fail for missing required flags. The three
+source-governance checks require output warnings. Explicitly unavailable,
+substituted or post-cutoff items remain in provenance and are excluded from
+automatic scientific extraction. The safe summary describes the recorded
+restriction. A separate claim requests domain review. User-supplied support
+from restricted evidence is rejected. A cutoff date alone does not establish
+a violation. These checks rely on declared metadata, separate from the
+decision-time bundle's timestamp comparison.
 
 Run `python scripts/benchmark_controls.py` from the installed checkout.
 The script compares the fixture files and runs both suites offline. It then

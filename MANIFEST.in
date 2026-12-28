@@ -4,3 +4,8 @@ include scripts/external_checks.py
 include scripts/benchmark_controls.py
 include docs/evidence-review.md
 recursive-include examples/support *.json
+include scripts/check_runs.py scripts/paper_scan.py scripts/scitab_full.py
+include docs/full-study.md docs/benchmark.md
+recursive-include examples/study *.json *.csv
+recursive-include benchmarks *.json
+include scripts/swap_sensitivity.py
