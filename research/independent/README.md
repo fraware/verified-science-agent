@@ -1,5 +1,7 @@
 # Where does evidence retrieval fail?
 
+[Reading-order results](reading.md) · [Cross-family panel](panel.md) · [Archive uncertainty](../uncertainty/README.md)
+
 [Inspect the 15 published comparisons](https://vsa-evidence-review.infinitemarshmallow8.chatgpt.site) · [Evaluation protocol](protocol.md) · [Reproduce the study](reproduction.md) · [Independent collection](custody.md)
 
 **The locator found a matching caption identifier for 220 of 221 queries. It linked the right caption first for just 13.** The gap points to a practical problem upstream of ranking. Only 17 annotated statements matched extracted candidates. Conditioning on those successes hides most of the misses.
