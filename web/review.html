@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Evidence review · Verified Science Agent</title>
+<meta name="description" content="Inspect 15 numerical comparisons from ten AI Scientist preprints. Change the comparison and replay the evidence locally.">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#182333;background:white;font:1rem/1.48 system-ui,sans-serif}
+header,main,footer{max-width:1230px;width:92%;margin:auto}
+header,section,.row,.links,.toolbar,.tick,.actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{height:74px;border-bottom:1px solid #d5dce3;justify-content:space-between}
+.brand{font-weight:680;letter-spacing:-.03em;display:flex;align-items:center;gap:.7rem}
+svg{width:28px;height:28px}
+a{color:#15499e;text-underline-offset:4px}a:hover{text-decoration-thickness:2px}
+.links,button,label,select,footer,.meta,#count,.tick,.toolbar{font-size:.875rem}
+button,select{background:white;border:1px solid #c8d1dd;border-radius:6px;color:inherit;font-family:inherit;padding:.58rem .82rem;cursor:pointer}
+button:hover,select:hover{border-color:#2357b4;background:#f4f7fc}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #7998ef;outline-offset:3px}
+#save{background:#193a73;color:white;border-color:#193a73}
+main{display:grid;grid-template-columns:28% minmax(0,1fr);gap:4%;padding:36px 0 42px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(1.7rem,3vw,2.4rem);line-height:1.16;letter-spacing:-.04em;font-weight:625;margin:14px 0}
+h2{font-size:1.16rem;font-weight:650;letter-spacing:-.025em}
+#count,footer,.meta,.tick,label{color:#526075}
+#count{margin:4px 0 16px}
+.toolbar{gap:4px;padding-bottom:14px;border-bottom:1px solid #dce1ea}
+.toolbar button{padding:6px 10px;border-color:transparent}
+.toolbar button[aria-pressed=true]{background:#e8effb;color:#153e8b;font-weight:650}
+nav{display:grid;max-height:660px;overflow:auto;gap:3px;padding:8px 4px 8px 0}
+nav button{text-align:left;padding:13px;border:1px solid transparent;display:grid;gap:3px;width:100%}
+nav button[aria-current=true]{background:#f1f5fd;border-color:#bdcfea;box-shadow:inset 3px 0 #204ba4}
+nav b{font-size:.98rem;font-weight:600}nav small{font-size:.84rem;color:#59677a}
+nav button[hidden]{display:none}
+article{min-width:0;max-width:800px}
+section{justify-content:space-between}
+#reading{color:#41526a;max-width:75ch}
+#verdict{border-radius:4px;font-size:.875rem;padding:4px 9px;background:#def4eb;color:#096043;font-weight:600}
+#verdict[data-v=contradicted]{background:#fee8df;color:#96310e}
+figure{margin:27px 0 16px;padding:19px 0;border-block:1px solid #dce1ea;font-variant-numeric:tabular-nums}
+figcaption{font-weight:620;margin-bottom:18px}
+.row{display:grid;grid-template-columns:minmax(107px,27%) 1fr 72px;margin:12px 0;font-size:.92rem}
+.track{background:#f1f4f8;border-radius:3px;height:20px;overflow:hidden}
+.bar{background:#a0b0c7;height:100%}.selected{background:#214fa5}
+.row strong{text-align:right;font-weight:600}
+.tick{justify-content:space-between;margin:10px 86px 0 calc(27% + 14px)}
+#finding{margin:16px 0 1px;font-weight:570}
+#locator{font-size:.9rem;color:#505f73;margin-bottom:9px}
+aside{margin-top:24px;padding:20px;background:#f4f7fc;border-radius:8px}
+.actions{align-items:flex-end;gap:10px;margin:12px 0}
+label{min-width:0;max-width:100%}select{display:block;color:#182333;margin-top:4px;padding-right:2rem;appearance:none;max-width:100%;background-image:linear-gradient(45deg,transparent 50%,#263d61 50%),linear-gradient(135deg,#263d61 50%,transparent 50%);background-position:calc(100% - 15px) center,calc(100% - 10px) center;background-size:5px 5px;background-repeat:no-repeat}
+select:hover{background-color:white}#trial{font-weight:600}aside .meta{margin-top:7px}
+footer{padding:20px 0 36px;border-top:1px solid #dce1ea}footer p{margin:7px 0;max-width:104ch}
+#digest{font-variant-numeric:tabular-nums;overflow-wrap:anywhere;font-size:.8rem}
+@media(max-width:850px){main{grid-template-columns:1fr;gap:24px;padding-top:20px}nav{display:flex;overflow-x:auto}nav button{flex:0 0 215px}header{height:auto;padding:16px 0;gap:10px}#count{margin-bottom:8px}.toolbar{padding-bottom:7px}.row{gap:8px;grid-template-columns:105px 1fr 62px;font-size:.875rem}.tick{margin-left:113px;margin-right:70px}aside{padding:16px}.links{gap:12px}}
+</style></head>
+<body><header><div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#193a73"/><path d="M7 9h18M7 16h13M7 23h7" stroke="white" stroke-width="3"/><circle cx="23" cy="23" r="3" fill="#9ad7ff"/></svg>Verified Science Agent</div>
+<div class="links"><a href="https://github.com/fraware/verified-science-agent/blob/main/docs/full-study.md">Methods</a><a href="https://github.com/fraware/verified-science-agent">GitHub</a><button id="save">Download audit</button></div></header>
+<main><div><h2>Evidence review</h2><p id="count"></p>
+<div class="toolbar" aria-label="Filter comparisons"><button data-filter="all">All</button><button data-filter="contradicted">Conflicts</button><button data-filter="supported">Matches</button></div>
+<nav id="list" aria-label="Comparisons"></nav></div>
+<article><section><span class="meta" id="paper"></span><span id="verdict"></span></section>
+<h1 id="question"></h1><p id="reading"></p>
+<figure><figcaption id="metric"></figcaption><div id="chart"></div><div class="tick"><span>0</span><span id="max"></span></div>
+<p id="finding"></p></figure>
+<p id="locator"></p><div class="links"><a id="pdf" target="_blank" rel="noopener">Read preprint</a><a id="archive" target="_blank" rel="noopener">Inspect archive</a><button id="copy">Copy case link</button></div>
+<aside><h2>Test another interpretation</h2><div class="actions">
+<label>Candidate<select id="candidate"></select></label><label>Comparison<select id="op"></select></label><label id="refLabel">Reference<select id="ref"></select></label><button id="reset">Reset</button></div>
+<p id="trial" aria-live="polite"></p><p class="meta">Changes affect only this scenario. The download preserves all original comparisons.</p></aside></article></main>
+<footer><p>These 15 selected comparisons test numerical statements under explicit readings. They do not measure an overall error rate. The values were transcribed from the papers or their archives. External review is pending.</p><p>Replay the downloaded file locally with <b>vsa support audit.json</b>. Tied values share first place.</p><p id="digest"></p></footer>
+<script id="data" type="application/json">__AUDIT__</script>
+<script>
+const $=id=>document.getElementById(id), audit=JSON.parse($('data').textContent);
+const {claims,evidence}=audit.input, sources=new Map(evidence.map(e=>[e.id,e]));
+const info={
+ 'diffusion':['Adaptive dual-scale denoising','Did the improved network lower KL divergence?','Lower values indicate a closer fit. This checks the printed table. The archived run assignment remains unresolved.'],
+ 'grokking':['Data augmentation','Which strategy reached 99% accuracy first?','The conclusion names a preferred strategy. Here, best means the fewest mean steps among the five printed strategies.'],
+ 'dual-expert-denoiser':['Dual-expert denoising','Does the full model lower Dino KL divergence?','The diversity-loss configuration appears in the ablation table. The first table describes a different configuration.'],
+ 'gan-diffusion':['GAN diffusion','Did the gradient penalty increase training time?','Compare the Circle rows at the printed precision. This checks the direction of change only.'],
+ 'grid-based-noise-adaptation':['Grid-based noise adaptation','Which configuration has the lowest mean loss?','Compare the reported averages across datasets, including both multi-scale variants.'],
+ 'layerwise-lr-grokking':['Layer-wise learning rates','Did division reach 99% in fewer steps?','Steps measure update count. Elapsed training time is a separate quantity.'],
+ 'mdl-grokking-correlation':['MDL and grokking','Did every trial miss the 95% threshold?','The code records 7,500 by default. Trial 2 crossed at step 7,040. The other two values equal the cap. The average of 7,347 hides that distinction.'],
+ 'multi-style-adapter':['Multi-style adapter','Did inference slow down on Shakespeare?','Compare the baseline and adapter throughput at the printed precision.'],
+ 'rl-lr-adaptation':['Learning-rate adaptation','Did Q-learning consistently lower validation loss?','Shakespeare tests one instance of a universal claim. A difference in printed means does not establish significance.'],
+ 'weight-initialization-grokking':['Weight initialization','Did Xavier initialization accelerate addition?','Compare the reported steps to 99% accuracy with the default initialization.']
+};
+const labels={lower:'Lower than',higher:'Higher than',minimum:'Lowest',maximum:'Highest'};
+const details=c=>info[c.id]||info[c.id.split('-')[0]];
+const number=s=>{const [w,f='']=s.split('.');return BigInt(w+f.padEnd(40,'0'))};
+function compute(c){
+ const v=sources.get(c.source).values,x=number(v[c.candidate]);
+ if(c.reference!==null)return c.operator==='lower'?x<number(v[c.reference]):x>number(v[c.reference]);
+ return Object.values(v).every(s=>c.operator==='minimum'?x<=number(s):x>=number(s));
+}
+function el(tag,text,cls=''){let e=document.createElement(tag);e.className=cls;e.textContent=text;return e}
+function options(id,entries,selected){$(id).replaceChildren(...entries.map(([key,label])=>new Option(label,key)));$(id).value=selected}
+let active,filter='all';
+const order=[11,...claims.map((_,i)=>i).filter(i=>i!==11)];
+const matches=i=>filter==='all'||filter===audit.results[i].status;
+const openCase=i=>{location.hash=claims[i].id;show(i)};
+function applyFilter(value){
+ filter=value;
+ document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===value)));
+ order.forEach(i=>$('case'+i).hidden=!matches(i));
+}
+function scenario(){
+ const c=claims[active],v=sources.get(c.source).values,key=$('candidate').value,op=$('op').value;
+ const rest=Object.keys(v).filter(k=>k!==key),pair=['higher','lower'].includes(op);
+ const ref=rest.includes($('ref').value)?$('ref').value:rest[0];
+ options('ref',rest.map(k=>[k,k]),ref);$('refLabel').hidden=!pair;
+ const ok=compute({...c,candidate:key,operator:op,reference:pair?ref:null});
+ $('trial').textContent=(ok?'Supported':'Contradicted')+' · '+key+(pair?' is '+labels[op].toLowerCase()+' '+ref:' has the '+labels[op].toLowerCase()+' value')+'.';
+}
+function reset(){
+ const c=claims[active], keys=Object.keys(sources.get(c.source).values);
+ options('candidate',keys.map(k=>[k,k]),c.candidate);options('op',Object.entries(labels),c.operator);
+ options('ref',keys.map(k=>[k,k]),c.reference||keys[0]);scenario()
+}
+function show(i){
+ active=i;if(!matches(i))applyFilter('all');
+ order.forEach(k=>$('case'+k).setAttribute('aria-current',String(i===k)));
+ const c=claims[i],e=sources.get(c.source),r=audit.results[i],v=e.values;
+ const [title,q,note]=details(c);
+ $('paper').textContent=title+' / '+c.scope;$('question').textContent=q;$('reading').textContent=note;
+ $('verdict').textContent=compute(c)?'Supported':'Contradicted';$('verdict').dataset.v=r.status;
+ $('metric').textContent=c.metric+' · '+c.unit;$('chart').replaceChildren();
+ const max=Math.max(...Object.values(v).map(Number));$('max').textContent=max.toLocaleString('en-US',{maximumFractionDigits:6});
+ for(const [key,val] of Object.entries(v)){
+ const row=el('div','','row'),track=el('div','','track'),bar=el('div','','bar'+(key===c.candidate?' selected':''));
+ bar.style.width=100*Number(val)/max+'%';track.append(bar);row.append(el('span',key),track,el('strong',val));$('chart').append(row)
+ }
+ const target=r.targets[0];
+ $('finding').textContent=c.id==='mdl-grokking-correlation'?'One early crossing rules out universal failure. The paper’s intended interpretation remains open.':c.candidate+' ('+v[c.candidate]+') '+(c.reference?(number(v[c.candidate])>number(v[target])?'exceeds ':'is below ')+target+' ('+v[target]+').':compute(c)?'has the lowest value.':'is outranked by '+target+' ('+v[target]+').');
+ $('locator').textContent=e.locator;$('pdf').href=e.url;
+ $('archive').href=c.id==='mdl-grokking-correlation'?e.url.replace('.pdf','/run_4/final_info.json'):e.url.replace('/blob/','/tree/').replace('.pdf','');
+ $('copy').textContent='Copy case link';reset();
+}
+for(const i of order){
+ const c=claims[i],b=el('button','');b.id='case'+i;
+ if(compute(c)!==(audit.results[i].status==='supported'))throw Error('Replay mismatch');
+ b.append(el('b',c.scope.replaceAll('_',' ')),el('small',details(c)[0]+' · '+(compute(c)?'Match':'Conflict')));b.onclick=()=>openCase(i);$('list').append(b)
+}
+$('count').textContent=claims.length+' comparisons across 10 preprints';
+$('digest').textContent='Input SHA-256 · '+audit.input_sha256;
+for(const b of document.querySelectorAll('[data-filter]'))b.onclick=()=>{applyFilter(b.dataset.filter);if(!matches(active))openCase(order.find(matches))};
+for(const id of ['candidate','ref','op'])$(id).onchange=scenario;
+$('reset').onclick=reset;
+$('copy').onclick=async()=>{const link=location.href.split('#')[0]+'#'+claims[active].id;try{await navigator.clipboard.writeText(link);$('copy').textContent='Link copied'}catch{window.prompt('Copy case link',link)}};
+$('save').onclick=()=>{const a=el('a','');a.href=URL.createObjectURL(new Blob([JSON.stringify(audit,null,2)],{type:'application/json'}));a.download='audit.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+function route(){const i=claims.findIndex(c=>c.id===location.hash.slice(1));show(i<0?order[0]:i)}
+applyFilter('all');window.onhashchange=route;route();
+</script></body></html>
