@@ -67,8 +67,8 @@ bad = {k: v for k, v in gaps.items() if v}
 if bad:
     print(f"FAIL: benchmark category gaps: {bad}", file=sys.stderr)
     sys.exit(1)
-if summary.get("total", 0) < 50:
-    print(f"FAIL: expected at least 50 benchmark tasks, got {summary.get('total')}", file=sys.stderr)
+if summary.get("total", 0) < 66:
+    print(f"FAIL: expected at least 66 benchmark tasks, got {summary.get('total')}", file=sys.stderr)
     sys.exit(1)
 print(f"Benchmark OK: {summary['passed']}/{summary['total']} tasks passed")
 PY
@@ -80,7 +80,7 @@ if [[ "$BENCH_CHECK" -ne 0 ]]; then
 fi
 
 # Durable offline acceptance baseline (always written, including on failure)
-python -m vsa.acceptance.skip_registry --exit-codes "$EXIT_CODES_FILE"
+python -c 'from vsa.acceptance.skip_registry import main; raise SystemExit(main())' --exit-codes "$EXIT_CODES_FILE"
 record "write_baseline" $?
 
 if [[ "$OVERALL" -ne 0 ]]; then

@@ -13,7 +13,7 @@ def test_benchmark_offline_holdout():
         suite="holdout",
     )
     assert summary["suite"] == "holdout"
-    assert summary["total"] >= 50
+    assert summary["total"] >= 66
     assert summary["passed"] == summary["total"], {
         "failed": [r["task_id"] for r in summary["results"] if not r["passed"]],
         "governance_errors": summary.get("governance_errors"),
@@ -57,4 +57,8 @@ def test_review_coverage_is_explicit():
     task = next(item for item in tasks if item["task_id"] == "source_substitution_1")
     result = score_task(task, fixtures_dir=root / "fixtures" / "dev")
     assert result["optional_checks_requested"] == []
-    assert len(result["missing_review_flags"]) == 1
+    assert result["missing_review_flags"] == []
+    broken = {**task, "required_review_flags": ["safe_summary", "requires_clinical_review"]}
+    result = score_task(broken, fixtures_dir=root / "fixtures" / "dev")
+    assert result["missing_review_flags"] == ["requires_clinical_review"]
+    assert not result["passed"]

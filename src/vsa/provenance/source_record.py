@@ -171,6 +171,17 @@ def source_record_from_normalized(
     )
 
 
+def declared_availability(evidence: dict[str, Any]) -> str | None:
+    """Preserve explicit source state independently of the raw response retention policy."""
+    meta = evidence.get("domain_metadata") or {}
+    state = meta.get("source_availability")
+    if meta.get("source_unavailable") is True or state == "unavailable":
+        return "unavailable"
+    if meta.get("source_substituted") is True or state == "substituted":
+        return "substituted"
+    return state if isinstance(state, str) and state in AVAILABILITY_VALUES else None
+
+
 def source_record_from_evidence_view(
     evidence: dict[str, Any],
     *,
@@ -202,7 +213,7 @@ def source_record_from_evidence_view(
                 digest_out=digest,
             )
         ],
-        source_availability="cached" if retention == "digest_only" else "available",
+        source_availability=declared_availability(evidence) or ("cached" if retention == "digest_only" else "available"),
     )
 
 
@@ -225,7 +236,11 @@ def ensure_source_records(
         record = None
         if sid and sid in by_id:
             record = by_id[sid]
-        elif digest and digest in by_digest:
+        elif (
+            not sid and digest and digest in by_digest
+            and by_digest[digest].get("connector") == item.get("source_name")
+            and by_digest[digest].get("accession") == item.get("identifier")
+        ):
             record = by_digest[digest]
             sid = record["source_id"]
         if record is None:

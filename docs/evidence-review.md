@@ -124,7 +124,7 @@ diff -u examples/support/external.json replay-external.json
 |---|---|---|
 | Internal evaluation | 66 tasks, 36 questions, 37 of 37 identical fixture files across suites | Label as regression. Separate by source document before future collection. |
 | Scoring | Changing all 46 positive cases to require an absent ID still yielded 46 passes on 4caf8f9 | Mandatory positive gold checks reduce this to zero. Preserve explicit negative controls. |
-| Review | 15 probes receive half of the review coverage score | Report missing flags. Resolve whether the flags are joint requirements with curators. |
+| Review | 15 probes lacked a required flag in 0.8.0 | Version 0.8.1 enforces both flags and checks the output warning. |
 | Attribution | A valid evidence ID and report structure do not guarantee inference | Distinguish citation presence, executable predicates and semantic review. |
 | Distribution | Older docs say 50 tasks and some historical examples use earlier schemas | Update quick start and generate current examples. Keep historical artifacts versioned. |
 | Assurance | Offline CI does not establish live service behavior | Report connector skips separately. Retain the current signature trust boundary. |

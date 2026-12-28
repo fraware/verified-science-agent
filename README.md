@@ -1,28 +1,10 @@
-<div align="center">
+# Verified Science Agent
 
-<pre>
- ######################################################################################################
-
- __     __        _  __ _          _   ____       _                          _                    _   
- \ \   / /__ _ __(_)/ _(_) ___  __| | / ___|  ___(_) ___ _ __   ___ ___     / \   __ _  ___ _ __ | |_ 
-  \ \ / / _ \ '__| | |_| |/ _ \/ _` | \___ \ / __| |/ _ \ '_ \ / __/ _ \   / _ \ / _` |/ _ \ '_ \| __|
-   \ V /  __/ |  | |  _| |  __/ (_| |  ___) | (__| |  __/ | | | (_|  __/  / ___ \ (_| |  __/ | | | |_ 
-    \_/ \___|_|  |_|_| |_|\___|\__,_| |____/ \___|_|\___|_| |_|\___\___| /_/   \_\__, |\___|_| |_|\__|
-                                                                                 |___/                
-
- ######################################################################################################
-</pre>
-
-**Evidence-backed scientific AI report infrastructure**
-
-Treat every AI-generated scientific report like a software build artifact —
-inputs, source records, claims, validation, provenance, and review status.
-
-<br>
+Check numerical claims against cited evidence, inspect the source and replay the comparison offline.
 
 [![CI](https://github.com/fraware/verified-science-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/fraware/verified-science-agent/actions/workflows/ci.yml)
-![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue)
-![Version](https://img.shields.io/badge/version-v0.8.0-orange)
+![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue)
+![Version](https://img.shields.io/badge/version-v0.8.1-orange)
 ![Schema](https://img.shields.io/badge/ScientificReport-1.3.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Benchmark](https://img.shields.io/badge/benchmark-66%20tasks-brightgreen)
@@ -31,9 +13,11 @@ inputs, source records, claims, validation, provenance, and review status.
 
 [Documentation](docs/README.md) · [Decision-time quick start](docs/decision-time-quickstart.md) · [API](docs/api.md) · [Benchmark](docs/benchmark.md) · [Signing](docs/signing.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)
 
-</div>
+## Try a published comparison
 
----
+[Open the offline review](https://github.com/fraware/verified-science-agent/releases/download/v0.8.1/review.html) by downloading the HTML file and opening it in a browser. Select Permutation to compare the 7,500-step training budget with the three reported trial values. The control changes only the displayed scenario. The JSON export preserves the original claim.
+
+[Study methods and trial records](docs/full-study.md) · [Release files](https://github.com/fraware/verified-science-agent/releases/tag/v0.8.1)
 
 ## Investigate a research PDF
 

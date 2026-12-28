@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import Any, TypedDict
 
 from vsa.claims.normalize import cited_evidence_ids, quote_hash, supporting_ids
 
@@ -171,7 +171,12 @@ def detect_retracted_papers(evidence: list[dict[str, Any]]) -> list[str]:
     return bad
 
 
-def detect_duplicate_evidence(evidence: list[dict[str, Any]]) -> dict[str, list[str]]:
+class DuplicateEvidence(TypedDict):
+    duplicate_ids: list[str]
+    duplicate_digests: list[list[str]]
+
+
+def detect_duplicate_evidence(evidence: list[dict[str, Any]]) -> DuplicateEvidence:
     """Detect duplicate evidence_ids and duplicate content digests."""
     id_counts: dict[str, int] = {}
     hash_to_ids: dict[str, list[str]] = {}

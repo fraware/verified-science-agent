@@ -14,11 +14,18 @@ from vsa.version import SCHEMA_VERSION, SUPPORTED_SCHEMA_VERSIONS
 
 
 def schema_path() -> Path:
-    return Path(resources.files("vsa.schemas") / "scientific_report.schema.json")
+    path = resources.files("vsa.schemas") / "scientific_report.schema.json"
+    if not isinstance(path, Path):
+        raise TypeError("schema_path needs a filesystem-backed package")
+    return path
 
 
 def load_schema() -> dict[str, Any]:
-    return json.loads(schema_path().read_text(encoding="utf-8"))
+    resource = resources.files("vsa.schemas") / "scientific_report.schema.json"
+    schema = json.loads(resource.read_text(encoding="utf-8"))
+    if not isinstance(schema, dict):
+        raise ValueError("Expected a JSON schema object")
+    return schema
 
 
 def get_validator() -> Draft202012Validator:

@@ -33,6 +33,9 @@ jobs:
           pip install build
           python -m build
 
+      - name: Verify installed distributions
+        run: bash scripts/test_distribution.sh
+
       - name: Run full test suite
         run: bash scripts/acceptance.sh
 

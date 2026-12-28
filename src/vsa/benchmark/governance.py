@@ -11,7 +11,7 @@ from jsonschema import Draft202012Validator
 
 VALID_SUITES = frozenset({"holdout", "dev"})
 DEFAULT_SUITE = "holdout"
-MIN_EVALUATION_TASKS = 50
+MIN_EVALUATION_TASKS = 66
 
 FLAG_KEYS = (
     "ambiguity",

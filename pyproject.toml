@@ -1,24 +1,24 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77.0.3", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "verified-science-agent"
-version = "0.8.0"
+version = "0.8.1"
 description = "Evidence-backed scientific AI report infrastructure with validation, provenance, and reproducibility."
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
 requires-python = ">=3.10"
 authors = [{ name = "Verified Science Agent Contributors" }]
 keywords = ["science", "evidence", "validation", "provenance", "genomics"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering",
 ]
 dependencies = [
@@ -52,10 +52,8 @@ dev = [
 [project.scripts]
 vsa = "vsa.cli:main"
 
-[tool.setuptools.packages.find]
-where = ["src"]
-
 [tool.setuptools.package-data]
+"vsa._benchmark_data" = ["tasks.json", "fixtures/*/*.json"]
 vsa = ["support.html", "schemas/*.json", "prompts/*.md", "domain_packs/*/pack.yaml"]
 
 [tool.pytest.ini_options]
@@ -73,7 +71,7 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
-ignore = ["E501", "UP038"]
+ignore = ["E501"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["B011"]

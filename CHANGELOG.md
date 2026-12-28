@@ -13,6 +13,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **ScientificReport schema 1.0.0** — initial canonical artifact model
 - **Companion schemas 1.0.0** — `integration_envelope`, `decision_time_evidence_bundle`, `akta_action_context`, `scientific_outcome_link` (additive; do not mutate ScientificReport)
 
+## 0.8.1
+
+- Bundle the 66-task regression suite in the wheel and include all study scripts and data in the source distribution. Test both artifacts outside the checkout.
+- Preserve declared source restrictions. Exclude restricted items from automated scientific extraction. Reject manual support using restricted evidence.
+- Require review flags and governance warnings. Enforce requested audit, contradiction and structure checks.
+- Reconcile individual permutation trial records and add 100 randomized SciTab donor draws.
+- Add Python 3.13 to CI. Reject exported audits that exceed the replay limit.
+
 ## 0.8.0
 
 - Added PDF evidence localization, ten-paper replay and grouped SciTab evaluation.

@@ -12,6 +12,7 @@ from vsa.claims.llm_extraction import extract_claims
 from vsa.claims.extraction import PROMPT_TEMPLATE_VERSION
 from vsa.claims.normalize import build_claim_evidence_graph, finalize_claims
 from vsa.connectors.cache import EvidenceCache
+from vsa.pipeline.eligibility import partition_evidence, restriction_claims
 from vsa.pipeline.retrieval import retrieve_evidence_with_meta
 from vsa.pipeline.subject_parser import parse_input
 from vsa.provenance.hashchain import now_utc_iso, stamp_report
@@ -118,8 +119,23 @@ def _build_report_impl(
         evidence, source_records, query=dict(subject)
     )
 
+    eligible, restricted = partition_evidence(evidence, source_records)
+    if restricted:
+        unavailable = any("UNAVAILABLE_SOURCE" in reasons for reasons in restricted.values())
+        if retrieval_status == "complete" and unavailable:
+            retrieval_status = "failed" if all("UNAVAILABLE_SOURCE" in restricted.get(ev["evidence_id"], []) for ev in evidence) else "partial"
+        for eid, reasons in restricted.items():
+            retrieval_warnings.append(
+                f"Retrieval {retrieval_status}. Restricted evidence {eid} ({', '.join(reasons)}). "
+                "Excluded from automatic scientific claim extraction."
+            )
+
     if input_data.get("claims"):
         claims = input_data["claims"]
+        for claim in claims:
+            refs = set(claim.get("evidence_ids", [])) | set(claim.get("supporting_evidence_ids", []))
+            if refs.intersection(restricted):
+                raise ValueError("Provided claim cites restricted evidence as support")
         claim_stack = "provided"
         inference = "human" if claim_stack == "provided" else "rule"
     else:
@@ -127,9 +143,10 @@ def _build_report_impl(
         provider = input_data.get("llm_provider", llm_provider)
         model = input_data.get("llm_model", llm_model)
         claims, claim_stack = extract_claims(
-            subject, evidence, mode=mode, provider=provider, model=model
+            subject, eligible, mode=mode if eligible else "rule", provider=provider, model=model
         )
         inference = "llm" if claim_stack.startswith("llm") else "rule"
+    claims = [*claims, *restriction_claims(restricted, claims)]
     claims = finalize_claims(claims, evidence, inference_method=inference)
     claims = demote_claim_confidence_for_threats(claims, evidence)
     contradictions = detect_contradictions({"evidence": evidence, "claims": claims})
