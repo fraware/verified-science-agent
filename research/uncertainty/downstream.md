@@ -67,6 +67,8 @@ For the page 2 pair, 3 → 4 uniquely minimizes the maximum absolute discrepancy
 
 ## Could weighting explain Table 1?
 
+[Try the offline replay and check a stronger bound allowing a different run on each dataset](table1/).
+
 [Page 7, Table 1](https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/grid_based_noise_adaptation.pdf) lists baseline KL **0.4409** and multi-scale + L1 KL **0.3473** across four datasets. These centres imply a 21.2293% reduction. Allowing half a unit in the last place in either direction gives 21.2090% to 21.2496%. We check the printed centres. The ± terms are separate from rounding precision.
 
 **Two checks rule out a common weighted average of the archived KL values.**

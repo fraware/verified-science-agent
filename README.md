@@ -13,6 +13,14 @@ Check numerical claims against cited evidence, inspect the source and replay the
 
 [Documentation](docs/README.md) · [Decision-time quick start](docs/decision-time-quickstart.md) · [API](docs/api.md) · [Benchmark](docs/benchmark.md) · [Signing](docs/signing.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)
 
+## Could dataset weights explain Table 1?
+
+[Download the offline investigation](https://raw.githubusercontent.com/fraware/verified-science-agent/main/research/uncertainty/table1/replay.html) and open the saved HTML in a browser. Choose **Best of six on each dataset**, then **Minimize at printed baseline**. The page uses embedded results and accepts all six original files for verification.
+
+One AI Scientist example reports KL divergence of 0.4409 and 0.3473. With the baseline held to its printed precision, even choosing a different run on each dataset gives a minimum of **0.391743** under shared nonnegative weights. This retrospective calculation concerns the archived summaries. Pooled predictions or other trials need separate evidence. External replication remains open.
+
+[Check the proof and replay instructions](research/uncertainty/table1/) · [Inspect all six archived runs](https://github.com/SakanaAI/AI-Scientist/tree/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/grid_based_noise_adaptation)
+
 ## Try a published comparison
 
 [Investigate all 15 comparisons in your browser](https://vsa-evidence-review.infinitemarshmallow8.chatgpt.site) · [See measured extraction, localization and verifier performance](research/independent/README.md)
