@@ -1,7 +1,5 @@
 """REST API for Verified Science Agent."""
 
-from __future__ import annotations
-
 import base64
 import os
 import tempfile
@@ -207,4 +205,7 @@ def create_app():
         ok, errors = verify_review_chain(report)
         return {"passed": ok, "errors": errors}
 
+    from vsa.api.decision import router
+
+    app.include_router(router)
     return app

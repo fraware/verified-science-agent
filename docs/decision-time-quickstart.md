@@ -6,6 +6,10 @@ Freeze evidence at a cutoff, verify the bundle, and export AKTA context. Compani
 
 Full operator detail: [operator-decision-time.md](operator-decision-time.md). Boundaries: [ADR 0001](adr/0001-vsa-akta-scientific-memory-boundaries.md).
 
+## Try the offline inspector
+
+From a current source checkout run `python -m pip install -e ".[ui,signing]"` and `streamlit run ui/app.py`. Select **Decision-time evidence** in the sidebar. The example includes one record and excludes one at the default cutoff. Paste or upload a report to change the cutoff, or upload an existing bundle to check it. Only a passing check enables the AKTA download. A trusted public key must come from an independent source. For local services see the [read-only API](api.md#decision-time-companions). These interfaces postdate v0.8.1.
+
 ## Prerequisites
 
 ```bash

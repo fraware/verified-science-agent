@@ -60,6 +60,9 @@ Codes: `MISSING_INPUT`, `VALIDATION_ERROR`, `RATE_LIMITED`, `UNAUTHORIZED`, `HTT
 | POST | `/v1/render` | Render markdown/html/json/pdf |
 | POST | `/v1/attest` | SLSA/in-toto statement (`subject_name: report.json`) |
 | POST | `/v1/export` | Export artifact bundle (temp dir paths returned) |
+| POST | `/v1/decision-time/snapshot` | Freeze the supplied evidence at a cutoff |
+| POST | `/v1/decision-time/verify` | Check the supplied bundle and optional signature |
+| POST | `/v1/decision-time/export-akta` | Verify and export evidence with authorization fixed to none |
 | POST | `/v1/review/start` | Begin human review session |
 | POST | `/v1/review/approve-claim` | Approve claim IDs |
 | POST | `/v1/review/verify` | Verify review chain hashes |
@@ -101,4 +104,18 @@ vsa review reports/brca1_report.json --reviewer reviewer@example.com --approve C
 
 ## Decision-time companions
 
-Cutoff freeze, AKTA export, and outcome links are **CLI-only** in this release (`snapshot-evidence`, `verify-decision-time-bundle`, `compare-cutoffs`, `export-akta-context`, `link-outcome`). See [decision-time-quickstart.md](decision-time-quickstart.md). The REST API does not yet expose these companions.
+These three routes are available from the source checkout after v0.8.1. Install with `python -m pip install -e ".[api,signing]"`. Run the following in the repository root with the server running locally. This example assumes API key authentication is disabled. For protected deployments add the key header from the authentication section.
+
+```sh
+set -eu
+base=http://127.0.0.1:8000/v1/decision-time
+work=$(mktemp -d)
+python -c 'import json; print(json.dumps(dict(report=json.load(open("examples/decision_time/source_report.json")),cutoff="2024-01-01T00:00:00Z")))' > "$work/request.json"
+curl -fsS -H 'Content-Type: application/json' --data-binary @"$work/request.json" "$base/snapshot" > "$work/snapshot.json"
+curl -fsS -H 'Content-Type: application/json' --data-binary @"$work/snapshot.json" "$base/verify"
+curl -fsS -H 'Content-Type: application/json' --data-binary @"$work/snapshot.json" "$base/export-akta"
+```
+
+Snapshot returns a JSON object with a single `bundle` field. Pass this object to the other two routes. Both accept optional `require_signature` and `trusted_key` fields. A base64 public key supplied out of band implies a required matching signature. The API accepts no key paths and never signs.
+
+Check `passed` in the verification response even after HTTP 200. Verification issues appear under `checks` and `errors`. Invalid requests and refused exports return HTTP 422. Export repeats verification on the submitted bundle. It returns evidence with `authorization=none` and confers no rights to act. No tool execution or live retrieval occurs. Comparison of two cutoffs, signing and outcome linking remain available through the [CLI](decision-time-quickstart.md).

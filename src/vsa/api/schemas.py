@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictBool
 
 
 class ErrorDetail(BaseModel):
@@ -77,3 +77,54 @@ class RenderResponse(BaseModel):
     format: str
     content: str | None = None
     content_b64: str | None = None
+
+
+class SnapshotRequest(BaseModel, extra="forbid"):
+    """Build an unsigned evidence snapshot from supplied records only."""
+
+    report: dict[str, Any] = Field(
+        description="Evidence-bearing source report",
+        examples=[
+            {
+                "evidence": [
+                    {
+                        "evidence_id": "E001",
+                        "retrieved_at": "2023-01-15T00:00:00Z",
+                        "raw_record_hash": "a" * 64,
+                    }
+                ]
+            }
+        ],
+    )
+    cutoff: str = Field(description="Inclusive ISO 8601 cutoff", examples=["2024-01-01T00:00:00Z"])
+    mode: Literal["retrospective", "shadow", "read_only"] = "retrospective"
+
+
+class BundleRequest(BaseModel, extra="forbid"):
+    """Supply a complete snapshot. Pinning a public key implies a required signature."""
+
+    bundle: dict[str, Any] = Field(description="The bundle returned by snapshot")
+    require_signature: StrictBool = False
+    trusted_key: str | None = Field(
+        default=None, description="Optional base64 Ed25519 public key, never a path"
+    )
+
+
+class SnapshotResponse(BaseModel):
+    bundle: dict[str, Any] = Field(
+        description="DecisionTimeEvidenceBundle including the cutoff and digests"
+    )
+
+
+class VerificationResponse(BaseModel):
+    passed: bool
+    status: str
+    checks: list[dict[str, str]]
+    errors: list[str]
+
+
+class ContextResponse(BaseModel, extra="allow"):
+    """AKTA evidence context. No execution rights are issued."""
+
+    authorization: Literal["none"]
+    context_id: str

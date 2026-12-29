@@ -22,6 +22,12 @@ st.set_page_config(page_title="Verified Science Agent", layout="wide")
 st.title("Verified Science Agent")
 st.caption("Evidence-backed scientific report infrastructure — build, validate, review, reproduce")
 
+if st.sidebar.radio("Workspace", ["Report inspector", "Decision-time evidence"]) == "Decision-time evidence":
+    from decision_panel import render_panel
+
+    render_panel()
+    st.stop()
+
 if "report" not in st.session_state:
     st.session_state.report = None
 if "build_warnings" not in st.session_state:

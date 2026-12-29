@@ -153,6 +153,21 @@ jobs:
           python-version: "3.12"
       - name: Run full test suite
         run: bash scripts/acceptance.sh
+      - name: Repeat offline holdout and compare complete task records
+        run: python scripts/check_acceptance_replay.py
+      - name: Preserve acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: offline-acceptance
+          path: |
+            reports/acceptance_baseline.json
+            reports/replay_manifest.json
+            reports/benchmark_summary.json
+            reports/benchmark_repeat.json
+            reports/brca1_report.json
+            reports/brca1_report.md
+            reports/audit.json
 
   publish:
     needs: [acceptance, macos-smoke]
