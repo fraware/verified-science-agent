@@ -7,7 +7,7 @@ import json
 import re
 import sys
 from fractions import Fraction
-from itertools import permutations
+from itertools import combinations, permutations
 from typing import Any
 
 
@@ -70,6 +70,77 @@ def audit(panel: dict[str, Any]) -> dict[str, Any]:
     )
 
 
+def aggregate(panel: dict[str, Any]) -> dict[str, Any]:
+    """Bound a common aggregation and check shared arithmetic weights exactly."""
+    if (
+        not isinstance(panel, dict)
+        or panel.get("schema") != "vsa.aggregate.v1"
+        or set(panel) != {"schema", "reference", "printed_reference", "printed_candidate", "runs"}
+    ):
+        raise ValueError("Expected vsa.aggregate.v1 with reference, printed centres and runs")
+    runs, ref = panel["runs"], panel["reference"]
+    if (
+        not isinstance(runs, dict)
+        or not 2 <= len(runs) <= 64
+        or not isinstance(ref, str)
+        or ref not in runs
+    ):
+        raise ValueError("Expected 2–64 runs including the reference")
+    base = runs[ref]
+    if (
+        not isinstance(base, dict)
+        or not 1 <= len(base) <= 32
+        or any(not isinstance(k, str) or not k.strip() or len(k) > 96 for k in [*runs, *base])
+    ):
+        raise ValueError("Expected 1–32 tasks and nonempty names of at most 96 characters")
+
+    def vector(row):
+        if not isinstance(row, dict) or row.keys() != base.keys():
+            raise ValueError("Expected identical task sets")
+        vals = [decimal(row[k]) for k in sorted(base)]
+        if min(vals) <= 0:
+            raise ValueError("Measurements must be positive")
+        return vals
+
+    def interval(s):
+        centre = decimal(s)
+        if centre <= 0:
+            raise ValueError("Printed centres must be positive")
+        half = Fraction(1, 2 * 10 ** len(s.partition(".")[2]))
+        return centre - half, centre + half
+
+    lo, hi = interval(panel["printed_reference"])
+    low, high = interval(panel["printed_candidate"])
+    observed = (100 * (1 - high / lo), 100 * (1 - low / hi))
+    x = vector(base)
+    results = {}
+    for name in sorted(runs):
+        if name == ref:
+            continue
+        points = list(zip(x, vector(runs[name]), strict=True))
+        changes = [100 * (1 - b / a) for a, b in points]
+        lower, upper = min(changes), max(changes)
+        # Intersect the convex hull with the vertical strip for the reference.
+        # Its extrema are original points or segment crossings at either edge.
+        ys = [b for a, b in points if lo <= a <= hi]
+        for (a, b), (c, d) in combinations(sorted(points), 2):
+            for edge in (lo, hi):
+                if a < edge < c:
+                    ys.append(b + (edge - a) * (d - b) / (c - a))
+        results[name] = dict(
+            reduction_bounds_pct=[str(lower), str(upper)],
+            ratio_excluded=upper < observed[0] or lower > observed[1],
+            candidate_range_at_reference=[str(min(ys)), str(max(ys))] if ys else None,
+            common_weights_feasible=bool(ys) and min(ys) <= high and max(ys) >= low,
+        )
+    return dict(
+        schema="vsa.aggregate-audit.v1",
+        reference=ref,
+        printed_reduction_pct=list(map(str, observed)),
+        candidates=results,
+    )
+
+
 def unique(items):
     result = dict(items)
     if len(result) != len(items):
@@ -83,7 +154,12 @@ def command(args: argparse.Namespace) -> int:
             raw = stream.read(1_048_577)
         if len(raw) > 1_048_576:
             raise ValueError("Input exceeds 1 MiB")
-        result = audit(json.loads(raw, object_pairs_hook=unique))
+        panel = json.loads(raw, object_pairs_hook=unique)
+        result = (
+            aggregate(panel)
+            if isinstance(panel, dict) and panel.get("schema") == "vsa.aggregate.v1"
+            else audit(panel)
+        )
         print(json.dumps(result, indent=2))
         return 0
     except (OSError, ValueError, RecursionError) as exc:
