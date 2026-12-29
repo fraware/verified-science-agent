@@ -32,7 +32,7 @@ assert "__REPORT__" not in Path("review.html").read_text()
 PY
 
 # Compare source data byte for byte, and run from each installed artifact.
-for path in research/uncertainty/table1/{replay.html,verify.py} ui/{app.py,decision_panel.py} examples/decision_time/source_report.json scripts/check_acceptance_replay.py formal/Table1.lean; do
+for path in research/uncertainty/table1/{replay.html,verify.py} ui/{app.py,decision_panel.py} examples/decision_time/source_report.json scripts/check_acceptance_replay.py formal/{Table1.lean,check.sh} research/discovery/{protocol.md,audit.py,freeze.json} scripts/release_assets.sh; do
     cmp "$root/$path" "${src[0]}$path"
 done
 vsa-table1 >wheel-certificate.json

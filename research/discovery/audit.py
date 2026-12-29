@@ -69,7 +69,7 @@ def screen(papers):
         for key, t in sorted(tables.items()):
             label(key)
             fields(t, "page printed runs")
-            if type(t["page"]) != int or t["page"] < 1:
+            if type(t["page"]) is not int or t["page"] < 1:
                 raise ValueError("invalid page")
             runs, printed = t["runs"], t["printed"]
             if (

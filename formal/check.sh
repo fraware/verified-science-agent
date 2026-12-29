@@ -9,3 +9,4 @@ lake exe cache get "${imports[@]}"
 lake env lean -t0 -DwarningAsError=true Table1.lean | tee axioms.log
 ! grep -Eq 'sorryAx|ofReduceBool|implemented_by' axioms.log || exit 1
 grep -q 'VSA.attainable' axioms.log
+grep -q "VSA.exact_radius" axioms.log

@@ -133,3 +133,13 @@ def test_privacy_safe_metrics_shape_on_verify(source_report):
     assert any(
         c["check_id"] == "privacy_safe_metrics" and c["status"] == "fail" for c in result.checks
     )
+
+
+def test_previous_release_preserves_evidence():
+    old = json.loads((EXAMPLES / "valid_pre_cutoff_081.json").read_text(encoding="utf-8"))
+    new = json.loads((EXAMPLES / "valid_pre_cutoff.json").read_text(encoding="utf-8"))
+    assert verify_decision_time_bundle(old).passed
+    assert old["producer"].pop("package_version") == "0.8.1"
+    new["producer"].pop("package_version")
+    assert old["integrity"].pop("bundle_hash") != new["integrity"].pop("bundle_hash")
+    assert old == new

@@ -25,7 +25,7 @@ The current checkout is a release candidate. The last tagged release is [v0.8.1]
 
 One AI Scientist example reports KL divergence of 0.4409 and 0.3473. With the baseline held to its printed precision, even choosing a different run on each dataset gives a minimum of **0.391743** under shared nonnegative weights. This retrospective calculation concerns the archived summaries. Pooled predictions or other trials need separate evidence. External replication remains open.
 
-[Check the proof and replay instructions](research/uncertainty/table1/) · [Inspect all six archived runs](https://github.com/SakanaAI/AI-Scientist/tree/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/grid_based_noise_adaptation)
+[Lean proof and sharp interval bound](formal/README.md) · [Check the proof and replay instructions](research/uncertainty/table1/) · [Inspect all six archived runs](https://github.com/SakanaAI/AI-Scientist/tree/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/grid_based_noise_adaptation)
 
 ## Try a published comparison
 
