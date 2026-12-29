@@ -911,6 +911,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     baselines = sub.add_parser("baselines", help="Compare reported percentage reductions across runs")
     baselines.add_argument("input", type=Path)
+    baselines.add_argument("--certificate", action="store_true", help="Emit exact weights and supporting lines for an aggregate panel")
     baselines.set_defaults(func=baselines_command)
 
     from vsa.reading import command as locate_command

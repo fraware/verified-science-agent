@@ -86,13 +86,13 @@
     }
   ],
   "producer": {
-    "package_version": "0.8.1",
+    "package_version": "0.9.0rc1",
     "model_or_checkpoint_id": "fixture",
     "validation_version": "1.3.0",
     "prompt_template_version": "claim_extraction_v1"
   },
   "integrity": {
-    "bundle_hash": "b3d4a35521545bb0c53ae7546cf2992bf3341bf49d0cdb6d407fdb02ce8ca7e9",
+    "bundle_hash": "92373b8a45322c07fb32ba57da2f90a2e886d65f488a21f879411a1bcbb58b3b",
     "source_record_hashes": {
       "E001": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     },

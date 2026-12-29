@@ -12,11 +12,14 @@ python -m pip install "$root"/dist/*.whl
 python -m pip check
 tar -xzf "$root"/dist/*.tar.gz
 src=(verified_science_agent-*/)
-for file in scripts/{scitab_full,swap_sensitivity,paper_scan,check_runs}.py docs/full-study.md; do
-    # Compare against the checkout rather than trusting a successful build.
-    cmp "$root/$file" "${src[0]}$file"
-done
-diff -r "$root/examples/study" "${src[0]}examples/study"
+# Detect omissions even when a missing file is not exercised by the CLI.
+if git -C "$root" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    git -C "$root" ls-files -z -- benchmarks docs examples formal integrations research schemas scripts src tests ui web >tracked
+    while IFS= read -r -d '' file; do
+        cmp "$root/$file" "${src[0]}$file"
+    done <tracked
+fi
+(cd "${src[0]}" && python formal/inputs.py && python -I research/discovery/audit.py --check)
 vsa benchmark --out benchmark.json
 vsa support "${src[0]}examples/study/papers.json" --out audit.json --html review.html
 vsa support audit.json --out replay.json
@@ -29,4 +32,25 @@ assert summary["passed"] == summary["total"] >= 66
 assert not summary["partial_review_tasks"]
 assert len(json.loads(Path("audit.json").read_text())["results"]) == 15
 assert "__REPORT__" not in Path("review.html").read_text()
+PY
+
+# Compare source data byte for byte, and run from each installed artifact.
+for path in research/uncertainty/table1/{replay.html,verify.py} ui/{app.py,decision_panel.py} examples/decision_time/source_report.json scripts/check_acceptance_replay.py formal/{Table1.lean,check.sh} research/discovery/{protocol.md,audit.py,freeze.json} scripts/release_assets.sh; do
+    cmp "$root/$path" "${src[0]}$path"
+done
+vsa-table1 >wheel-certificate.json
+python "${src[0]}research/uncertainty/table1/verify.py" >source-certificate.json
+cmp wheel-certificate.json source-certificate.json
+vsa baselines "${src[0]}research/uncertainty/trace/aggregate.json" >aggregate.json
+cmp aggregate.json "${src[0]}research/uncertainty/trace/bounds.json"
+python -m venv source-env
+source-env/bin/python -m pip install "$root"/dist/*.tar.gz
+source-env/bin/python -m pip check
+source-env/bin/vsa-table1 >installed-source.json
+cmp installed-source.json wheel-certificate.json
+source-env/bin/vsa benchmark --out from-source.json
+python - <<'PY'
+import json
+from pathlib import Path
+assert json.loads(Path("benchmark.json").read_bytes())["results"] == json.loads(Path("from-source.json").read_bytes())["results"]
 PY

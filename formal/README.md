@@ -1,0 +1,13 @@
+# A certificate for paired aggregates
+
+Run `bash formal/check.sh` from the repository with Python 3.10+, Git and Elan. The project pins Lean 4.19.0 and Mathlib at c44e0c8. The first run downloads build dependencies. Reproduce the upstream byte check separately with `python research/uncertainty/table1/verify.py --source /path/to/AI-Scientist`.
+
+**General facts.** An affine inequality holds on every finite binary mixture if and only if it holds on each input point. The separate finite-sum theorem accepts arbitrary nonnegative real weights summing to one. The strip theorem allows either sign of slope. The rectangle theorem proves an exact overlap test given attained lower and upper extrema. It covers zero-height and singleton cases. It does not assert that a particular algorithm always finds those extrema.
+
+**Application.** Each coordinate in Table1.lean is KL multiplied by 10¹⁸. The direction of the inequality is preserved. The applications use the original 24 decimal pairs, including the reference run. Supporting-line coefficients D and M are the positive horizontal and vertical differences of two contact points. The constant term makes the line pass through the dino reference. Each point satisfies D y ≥ M x + B. For any admissible mixture satisfying the baseline floor L, the result is at least (M L + B)/D. A two-point blend attains this bound. This proves sharpness even if the run is chosen separately per dataset. The conclusion already holds for the larger set allowing arbitrary mixtures. The strict comparison uses the upper rounding endpoint of the reported centre.
+
+**Boundary.** Lean reasons over real numbers and checked constants. Python compares the decimal source data with the generated list. Neither the PDF transcription, the archive's completeness, nor the choice of common weights is a Lean theorem. The result does not cover recomputing KL after pooling samples. To test changed data, regenerate with `python formal/inputs.py --write`, review the diff, then recheck the proof.
+
+## Distance to compatibility
+
+How far is the feasible set from the two closed rounding intervals in the maximum norm? Enlarge both intervals outward by e on each side. For m ≥ 0, d > 0 and d y ≥ m x + c, feasibility implies m(l − e) + c ≤ d(b + e), where l is the original reference floor and b the candidate ceiling. Thus e ≥ (m l + c − d b)/(d + m). The general theorem `expansion_iff` proves necessity and sufficiency given an attaining witness. For this archive `exact_radius` constructs that witness on the two-point segment. In original KL units the minimum enlargement is approximately 0.02135016622568564. Only the aggregate intervals move. This is neither a sampling uncertainty estimate nor a bound for omitted runs.

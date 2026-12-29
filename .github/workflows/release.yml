@@ -1,11 +1,6 @@
 name: Release
 
 on:
-  workflow_call:
-    inputs:
-      tag:
-        type: string
-        required: true
   push:
     tags:
       - "v*"
@@ -15,7 +10,7 @@ jobs:
     permissions:
       contents: write
     env:
-      TAG: ${{ inputs.tag || github.ref_name }}
+      TAG: ${{ github.ref_name }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -37,30 +32,19 @@ jobs:
         run: bash scripts/test_distribution.sh
 
       - name: Run full test suite
-        run: bash scripts/acceptance.sh
+        run: |
+          bash scripts/acceptance.sh
+          python scripts/check_acceptance_replay.py
 
       - name: Build release bundle
-        run: |
-          vsa export reports/brca1_report.json --out-dir reports/bundle --audit-mode rule
-          vsa verify-bundle reports/bundle
-          vsa attest reports/brca1_report.json --out reports/attestation.json --subject-name report.json
-          vsa support examples/study/papers.json --out reports/comparisons.json --html reports/review.html
-          (cd reports/bundle && zip -r ../vsa-bundle.zip .)
-          (cd dist && sha256sum *.whl *.tar.gz > SHA256SUMS)
+        run: bash scripts/release_assets.sh
 
-      - name: Create GitHub Release
+      - name: Create GitHub Release from the verified tag
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "$TAG" \
-            --title "$TAG" \
-            --target "$GITHUB_SHA" --generate-notes \
-            dist/* reports/comparisons.json reports/review.html \
-            examples/study/scores.json examples/study/predictions.csv \
-            reports/brca1_report.json \
-            reports/brca1_report.md \
-            reports/audit.json \
-            reports/attestation.json \
-            reports/benchmark_summary.json \
-            reports/vsa-bundle.zip \
-            schemas/scientific_report.schema.json
+          flags=()
+          if python -c 'from packaging.version import Version; from vsa import __version__; exit(0 if Version(__version__).is_prerelease else 1)'; then
+            flags+=(--prerelease)
+          fi
+          gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes "${flags[@]}" release-assets/*

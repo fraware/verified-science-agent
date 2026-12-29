@@ -41,3 +41,9 @@ python -m pytest -q tests/test_reading.py
 ```
 
 Use trusted text PDFs in isolation. Both modes cap input size at 32 MiB and check extracted output size after Poppler completes. The 45-second timeout does not cap memory. The JSON contains excerpts from the source. Keep private documents and their outputs under the same access controls.
+
+## Failure reconstruction
+
+Run `python research/independent/failures.py /tmp/vsa-failures` and compare summary.json with [the pinned summary](failure_summary.json). The two CSVs allow inspection by paper. Among 221 links, 65 survived at rank one, 36 correct first choices fell outside the budget, 23 targets ranked second or third, and 13 fell outside the top three among matched claims. For the other 84 links there was no matched claim. Normalized raw text contained 35 of those targets. This observation alone does not identify a parser defect.
+
+Among 2,933 sentence decisions, 1,177 were false positives and 152 were false negatives. The two tasks have different denominators. These development cases inform alignment and budget experiments and must stay outside the prospective cohort.

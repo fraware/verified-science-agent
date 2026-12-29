@@ -155,11 +155,14 @@ def command(args: argparse.Namespace) -> int:
         if len(raw) > 1_048_576:
             raise ValueError("Input exceeds 1 MiB")
         panel = json.loads(raw, object_pairs_hook=unique)
-        result = (
-            aggregate(panel)
-            if isinstance(panel, dict) and panel.get("schema") == "vsa.aggregate.v1"
-            else audit(panel)
-        )
+        if args.certificate:
+            from vsa.affine import certificates
+
+            result = certificates(panel)
+        elif isinstance(panel, dict) and panel.get("schema") == "vsa.aggregate.v1":
+            result = aggregate(panel)
+        else:
+            result = audit(panel)
         print(json.dumps(result, indent=2))
         return 0
     except (OSError, ValueError, RecursionError) as exc:
