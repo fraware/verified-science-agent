@@ -12,11 +12,14 @@ python -m pip install "$root"/dist/*.whl
 python -m pip check
 tar -xzf "$root"/dist/*.tar.gz
 src=(verified_science_agent-*/)
-for file in scripts/{scitab_full,swap_sensitivity,paper_scan,check_runs}.py docs/full-study.md; do
-    # Compare against the checkout rather than trusting a successful build.
-    cmp "$root/$file" "${src[0]}$file"
-done
-diff -r "$root/examples/study" "${src[0]}examples/study"
+# Detect omissions even when a missing file is not exercised by the CLI.
+if git -C "$root" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    git -C "$root" ls-files -z -- benchmarks docs examples formal integrations research schemas scripts src tests ui web >tracked
+    while IFS= read -r -d '' file; do
+        cmp "$root/$file" "${src[0]}$file"
+    done <tracked
+fi
+(cd "${src[0]}" && python formal/inputs.py && python -I research/discovery/audit.py --check)
 vsa benchmark --out benchmark.json
 vsa support "${src[0]}examples/study/papers.json" --out audit.json --html review.html
 vsa support audit.json --out replay.json

@@ -1,22 +1,14 @@
-include scripts/scitab_replay.py
-include LICENSE
-include scripts/external_checks.py
-include scripts/benchmark_controls.py
-include docs/evidence-review.md
-recursive-include examples/support *.json
-include scripts/check_runs.py scripts/paper_scan.py scripts/scitab_full.py
-include docs/full-study.md docs/benchmark.md
-recursive-include examples/study *.json *.csv
-recursive-include benchmarks *.json
-include scripts/swap_sensitivity.py
-include README.md CHANGELOG.md Makefile
-recursive-include research *.md *.csv *.json *.jsonl *.py *.mjs *.html *.txt
-include formal/check.sh
-recursive-include formal *.lean lean-toolchain *.md *.toml *.json
-recursive-include ui *.py
+include LICENSE README.md CHANGELOG.md SECURITY.md Makefile
+recursive-include benchmarks *.json *.md *.py
 recursive-include docs *.md
-recursive-include examples/decision_time *.json
+recursive-include examples *.json *.csv
+recursive-include formal *.lean lean-toolchain *.md *.toml *.py *.sh
+recursive-include integrations *.py
+recursive-include research *.md *.csv *.json *.jsonl *.py *.mjs *.html *.txt
+recursive-include schemas *.json
 recursive-include scripts *.sh *.py
-recursive-include tests *.py *.json *.yaml *.txt
+recursive-include tests *.py *.json *.md
+recursive-include ui *.py
+recursive-include web *.py *.html
 prune formal/.lake
 global-exclude *.pyc
