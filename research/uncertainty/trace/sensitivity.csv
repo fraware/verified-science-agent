@@ -1,0 +1,9 @@
+method,task,mean_reduction,two_sided_permutation,two_sided_sign_flip,welch,paired_t
+Xavier,x_plus_y,1500.0,0.1,0.25,0.05909,0.0622191
+Xavier,x_minus_y,2373.333333,0.1,0.25,0.0016637,0.0074339
+Xavier,x_div_y,1663.333333,0.1,0.25,0.012184,0.0588708
+Xavier,permutation,2433.333333,0.1,0.25,0.0112376,0.0112376
+Orthogonal,x_plus_y,1526.666667,0.1,0.25,0.0571713,0.0790392
+Orthogonal,x_minus_y,2726.666667,0.1,0.25,0.0005204,0.0147553
+Orthogonal,x_div_y,2556.666667,0.1,0.25,0.0006939,0.0022582
+Orthogonal,permutation,2956.666667,0.1,0.25,0.1634394,0.1634394

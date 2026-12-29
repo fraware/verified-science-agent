@@ -907,6 +907,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_migrate.add_argument("--out", "-o", type=Path, required=True)
     p_migrate.set_defaults(func=cmd_migrate)
 
+    from vsa.baselines import command as baselines_command
+
+    baselines = sub.add_parser("baselines", help="Compare reported percentage reductions across runs")
+    baselines.add_argument("input", type=Path)
+    baselines.set_defaults(func=baselines_command)
+
     from vsa.reading import command as locate_command
 
     locate = sub.add_parser("locate", help="Find candidate PDF statements and evidence regions")
