@@ -21,6 +21,18 @@ Check numerical claims against cited evidence, inspect the source and replay the
 
 [Study methods and trial records](docs/full-study.md) · [Release files](https://github.com/fraware/verified-science-agent/releases/tag/v0.8.1)
 
+## Which baseline supports a reported improvement?
+
+From a source checkout, install with `python -m pip install -e .` and compare two reported KL reductions with all 30 ordered run pairs.
+
+```sh
+vsa baselines research/uncertainty/trace/grid.json
+```
+
+The closest pair improves both measurements. Against the archive's labeled baseline, both get worse. [Check the numbers, plots and uncertainty estimates](research/uncertainty/downstream.md).
+
+To audit your own report, copy [the input file](research/uncertainty/trace/grid.json). Use decimal strings for reported percentage reductions and positive measurements. Each run must include every metric. The command ranks pairs by their largest absolute error in percentage points. It checks compatibility within half the last printed unit using exact fractions. A close match alone does not establish which reference was used.
+
 ## Investigate a research PDF
 
 Install with `python -m pip install -e .` and install Poppler for PDF extraction.

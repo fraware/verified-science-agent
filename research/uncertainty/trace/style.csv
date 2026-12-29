@@ -1,0 +1,16 @@
+group,dataset,metric,centre,printed,run,n,archived,sem,archive_match,sem_match
+baseline,shakespeare_char,best_val_loss,1.4655,0.0121,0,5,0.0004817354840395037,0.001204338710098759,0,0
+baseline,shakespeare_char,avg_inference_tokens_per_second,666.51,5.23,0,5,3.097857960862266,7.744644902155663,0,0
+baseline,enwik8,best_val_loss,1.0055,0.0073,0,1,0.0,,0,
+baseline,enwik8,avg_inference_tokens_per_second,671.99,4.89,0,1,0.0,,0,
+baseline,text8,best_val_loss,0.9800,0.0068,0,1,0.0,,0,
+baseline,text8,avg_inference_tokens_per_second,671.57,4.76,0,1,0.0,,0,
+adapter,shakespeare_char,best_val_loss,1.4917,0.0098,3,3,0.003391268757171876,0.007193967405066926,0,0
+adapter,shakespeare_char,avg_inference_tokens_per_second,411.93,3.87,3,3,0.28394073235731665,0.6023292519147996,0,0
+adapter,shakespeare_char,style_consistency_scores,0.9667,0.0192,4,3,0.01200137166371825,0.02545875386086576,0,0
+adapter,enwik8,best_val_loss,0.9488,0.0056,3,1,0.0,,0,
+adapter,enwik8,avg_inference_tokens_per_second,403.99,3.12,3,1,0.0,,0,
+adapter,enwik8,style_consistency_scores,1.0000,0.0000,4/5,1,0.0,,1,
+adapter,text8,best_val_loss,0.9145,0.0051,4,1,0.0,,0,
+adapter,text8,avg_inference_tokens_per_second,399.12,2.98,4,1,0.0,,0,
+adapter,text8,style_consistency_scores,1.0000,0.0000,4,1,0.0,,1,

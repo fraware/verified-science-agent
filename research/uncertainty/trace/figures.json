@@ -1,0 +1,25 @@
+{
+  "style_consistency_scores": {
+    "page": 8,
+    "xref": 154,
+    "pixels": 720000,
+    "rgb_sha256": "63229deec645762f8083ee21c673a69d70971557bf08bf19297c7895251f74d9",
+    "different_pixels": {
+      "original": 0,
+      "zero": 153,
+      "sem": 204
+    }
+  },
+  "inference_speed": {
+    "page": 9,
+    "xref": 156,
+    "pixels": 720000,
+    "rgb_sha256": "44e72edfa805fe815e37ed7ceb1cfb50b7d269f1dc531df95f678fe883081522",
+    "different_pixels": {
+      "original": 0,
+      "zero": 0,
+      "sem": 2946,
+      "key": 244
+    }
+  }
+}

@@ -1,5 +1,7 @@
 # What does the archived standard error measure?
 
+[Follow the uncertainty into the published figures and tables](downstream.md)
+
 **In 345 of 421 distinguishable fields, the saved value matches the population standard deviation divided by the number of trials.** These fields occur in 30 summaries across six of ten [AI Scientist examples](https://github.com/SakanaAI/AI-Scientist/tree/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers). Five examples still contribute 285 such fields after excluding all run 0 summaries. This is an exploratory archive audit. No outside replication or novelty claim accompanies it.
 
 ## One traceable example
