@@ -7,6 +7,22 @@ on:
     branches: [main, master]
 
 jobs:
+  formal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Lean toolchain manager
+        run: |
+          curl -fsSL --retry 3 https://github.com/leanprover/elan/releases/download/v4.1.2/elan-x86_64-unknown-linux-gnu.tar.gz | tar -xz
+          ./elan-init -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check real-weight theorem, concrete bound and attainment
+        run: bash formal/check.sh
+
   test:
     runs-on: ubuntu-latest
     strategy:
@@ -168,12 +184,3 @@ jobs:
             reports/brca1_report.json
             reports/brca1_report.md
             reports/audit.json
-
-  publish:
-    needs: [acceptance, macos-smoke]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release v0.8.1 (#')
-    permissions:
-      contents: write
-    uses: ./.github/workflows/release.yml
-    with:
-      tag: v0.8.1

@@ -37,3 +37,6 @@ Thumbs.db
 *.bak
 *.orig
 *.tmp
+
+formal/.lake/
+formal/axioms.log
