@@ -33,10 +33,18 @@ def test_grid(capsys):
     assert (
         len({(r["reference"], r["candidate"], r["task"]) for r in changes}) == len(changes) == 120
     )
+    truncated = {}
     for r in changes:
         x, y = Fraction(r["before"]), Fraction(r["after"])
         assert abs(float(100 * (x - y) / x) - float(r["reduction"])) < 1e-8
         assert int(r["matches_abstract"]) == 0
+        # int on a fraction truncates toward zero. Keep tenths as integers.
+        tenths = int(1000 * (x - y) / x)
+        assert tenths != 416
+        truncated.setdefault((r["reference"], r["candidate"]), {})[r["task"]] = tenths
+    assert [pair for pair, d in truncated.items() if (d["line"], d["moons"]) == (368, 225)] == [
+        ("run_3", "run_4")
+    ]
     baseline = [r for r in changes if r["reference"] == "run_0"]
     assert len(baseline) == 20
     assert max(float(r["reduction"]) for r in baseline) == pytest.approx(15.466057468)
