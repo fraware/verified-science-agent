@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <title>Which weights fit Table 1? · Verified Science Agent</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f7f8f6;
+      color: #172d32;
+      font:
+        16px/1.5 system-ui,
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    main {
+      max-width: 1070px;
+      margin: auto;
+      padding: 28px 4% 50px;
+    }
+    header,
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header {
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      border-bottom: 1px solid #c9d4d1;
+      padding-bottom: 15px;
+    }
+    a {
+      color: #00685b;
+      text-underline-offset: 3px;
+    }
+    h1 {
+      font-size: clamp(32px, 5vw, 51px);
+      line-height: 1.08;
+      letter-spacing: -0.045em;
+      margin: 28px 0 12px;
+    }
+    h2 {
+      font-size: 21px;
+      letter-spacing: -0.03em;
+      margin: 0 0 10px;
+    }
+    p {
+      margin: 9px 0 15px;
+      max-width: 81ch;
+    }
+    small,
+    .fine {
+      color: #4d6265;
+      font-size: 14px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 14px;
+      margin: 20px 0;
+    }
+    section,
+    details {
+      padding: 21px;
+      background: white;
+      border: 1px solid #d5dfd9;
+      border-radius: 12px;
+      min-width: 0;
+    }
+    select,
+    button,
+    .file {
+      font: inherit;
+      font-weight: 600;
+      background: white;
+      color: #114842;
+      border: 1px solid #9db8b1;
+      padding: 9px 13px;
+      border-radius: 7px;
+      cursor: pointer;
+      max-width: 100%;
+    }
+    select {
+      width: 100%;
+    }
+    button:hover,
+    .file:hover {
+      background: #edf5f2;
+    }
+    button.primary {
+      background: #006456;
+      color: white;
+      border-color: #006456;
+    }
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      font-size: 14px;
+    }
+    .control {
+      display: grid;
+      grid-template-columns: 65px 1fr 56px;
+      gap: 8px;
+      align-items: center;
+      margin: 15px 0;
+    }
+    input[type="range"] {
+      width: 100%;
+      margin: 0;
+      accent-color: #006456;
+    }
+    output,
+    td {
+      text-align: right;
+    }
+    strong {
+      font-weight: 680;
+    }
+    .big {
+      font-size: 30px;
+      font-weight: 650;
+      letter-spacing: -1px;
+    }
+    .warm {
+      color: #a53e23;
+    }
+    .green {
+      color: #006456;
+    }
+    .track {
+      position: relative;
+      background: #edf1ef;
+      height: 18px;
+      border-radius: 3px;
+      margin: 12px 0 3px;
+    }
+    .track span {
+      position: absolute;
+      height: 100%;
+      background: #107d6c;
+    }
+    .track i {
+      position: absolute;
+      height: 30px;
+      top: -6px;
+      border-left: 3px solid #b64424;
+    }
+    .track b {
+      position: absolute;
+      width: 3px;
+      height: 24px;
+      top: -3px;
+      background: #102e36;
+    }
+    aside {
+      background: #edf6f1;
+      border-left: 4px solid #177b69;
+      padding: 14px 18px;
+      margin: 14px 0;
+    }
+    .scroll {
+      overflow: auto;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+    td,
+    th {
+      padding: 8px 7px;
+      border-bottom: 1px solid #e6ebe7;
+      text-align: right;
+    }
+    th:first-child {
+      text-align: left;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 650;
+    }
+    details {
+      margin-top: 14px;
+    }
+    code {
+      overflow-wrap: anywhere;
+    }
+    #notice {
+      min-height: 22px;
+    }
+    #matrix td {
+      font-size: 13px;
+    }
+    #matrix input {
+      width: 95px;
+    }
+    a:focus-visible,
+    button:focus-visible,
+    select:focus-visible,
+    input:focus-visible {
+      outline: 3px solid #b44f21;
+    }
+    footer {
+      margin-top: 22px;
+    }
+    @media (max-width: 750px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      section,
+      details {
+        padding: 15px;
+      }
+      main {
+        padding-top: 16px;
+      }
+      .big {
+        font-size: 25px;
+      }
+      header {
+        font-size: 10px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <span>Verified Science Agent</span
+      ><span>Table 1 &nbsp; / &nbsp; Offline review</span>
+    </header>
+    <h1>Which weights fit Table 1?</h1>
+    <p>
+      Page 7 of the <a id="pdf">grid noise adaptation preprint</a> reports KL
+      divergence of <strong>0.4409</strong> for the baseline and
+      <strong>0.3473</strong> for the multi-scale model with L1. Lower is
+      better. Try to reproduce both numbers using the same mix of four datasets.
+    </p>
+    <div class="grid">
+      <section>
+        <h2><label for="run">Choose a comparison</label></h2>
+        <select id="run">
+          <option value="4">Run 4 · Multi-scale + L1</option>
+          <option value="1">Run 1 · 10 × 10 grid</option>
+          <option value="2">Run 2 · 20 × 20 grid</option>
+          <option value="3">Run 3 · Multi-scale grid</option>
+          <option value="5">Run 5 · Adjusted L1</option>
+          <option value="6">Best of six on each dataset</option>
+        </select>
+        <div id="weights"></div>
+        <div class="buttons">
+          <button class="primary" id="best">Minimize at printed baseline</button
+          ><button id="reset">Equal weights</button>
+        </div>
+        <p class="fine" id="mode">
+          Moving a slider changes its share relative to the other three. Both
+          models use the same normalized weights. Setting all four to zero
+          restores equal weights.
+        </p>
+      </section>
+      <section>
+        <h2>Weighted KL divergence</h2>
+        <div class="row">
+          <div>
+            Baseline
+            <div class="big" id="base"></div>
+          </div>
+          <div>
+            Candidate
+            <div class="big" id="candidate"></div>
+          </div>
+        </div>
+        <p id="verdict" aria-live="polite"></p>
+        <hr style="border: 0; border-top: 1px solid #dae2dd; margin: 20px 0" />
+        <strong>All feasible candidate values</strong><br /><small
+          >Conditional on the baseline rounding to 0.4409</small
+        >
+        <div class="track">
+          <span id="bar"></span><i style="left: 14.325%"></i><b id="marker"></b>
+        </div>
+        <div class="row fine"><span>0.29</span><span>0.69</span></div>
+        <div class="warm">▏ Published &nbsp; 0.3473</div>
+        <div class="green" id="interval"></div>
+        <div class="fine" id="dot"></div>
+      </section>
+    </div>
+    <section>
+      <h2>One inequality checks all six runs</h2>
+      <p>
+        Let <strong>x</strong> be a dataset’s baseline KL and
+        <strong>y</strong> its KL in any run. Each archived pair satisfies
+        <strong>y ≥ 1.08x − 0.085</strong>. The coefficients were chosen after
+        inspecting the data. The table below checks all 24 cases with exact
+        decimal arithmetic.
+      </p>
+      <aside id="proof"></aside>
+      <p>
+        Multiplying each inequality by a nonnegative weight and adding preserves
+        it when the weights sum to one. This remains true even if each dataset
+        uses a different run, or a mixture of runs. The best-of-six option is a
+        hypothetical stress test.
+      </p>
+      <p>
+        <strong>How close does the best mix get?</strong> Exact enumeration of
+        all 6⁴ = 1,296 assignments yields a minimum of 0.391743, rounded to six
+        places. An exact supporting line through the two active points certifies
+        this minimum independently of enumeration. The minimum uses run 3 on
+        circle (88.37%) and run 0 on dino (11.63%), with zero weight on line and
+        moons. The inequality above is a slightly looser bound that is easier to
+        check by hand.
+      </p>
+      <div class="scroll"><table id="matrix"></table></div>
+      <small
+        >Each cell shows y − 1.08x + 0.085, rounded to six places. Positive
+        values pass. Select a run number to inspect its archived JSON
+        online.</small
+      >
+    </section>
+    <details open>
+      <summary>Verify the six original files</summary>
+      <p>
+        Download each linked <code>final_info.json</code> as raw bytes. Select
+        all six together in any order. The check matches their SHA-256 digests
+        to the six embedded files and recomputes from the selected bytes. It
+        rejects edits, duplicates and partial sets. Files stay on this device.
+      </p>
+      <input
+        type="file"
+        id="files"
+        multiple
+        accept=".json"
+        style="max-width: 100%"
+      />
+      <p id="notice" role="status" class="fine"></p>
+      <div class="buttons">
+        <button id="save">Export evidence JSON</button
+        ><button id="restore">Use embedded data</button>
+      </div>
+    </details>
+    <details>
+      <summary>Method, inputs and limitations</summary>
+      <p>
+        Inputs come from <a id="source">SakanaAI/AI-Scientist at 22eb79b</a>.
+        The <a id="plot">plot legend</a> identifies runs 0 and 4. The printed
+        centres are transcribed from Table 1. Check them against the paper
+        independently. For a second implementation, run
+        <code>python verify.py --report Table1-evidence.json</code> from the
+        <a
+          href="https://github.com/fraware/verified-science-agent/tree/main/research/uncertainty/table1"
+          >review directory</a
+        >. File hashes confirm byte identity against this copy, not authorship
+        or completeness.
+      </p>
+      <p>
+        The calculator uses the convex hull of (baseline, candidate) pairs. Each
+        point in the hull represents a shared weighted average. Clipping to the
+        baseline interval leaves extrema at original points inside it or segment
+        crossings at its edges. The green range includes both endpoints. The
+        optimizer retains the unrounded floating-point weights. Sliders display
+        rounded shares. Dragging one resumes manual weights.
+      </p>
+      <p>
+        The proof uses integers scaled by 10¹⁸. The chart and optimizer use
+        floating point for illustration. Printed centres have a closed rounding
+        allowance of 0.00005. Reported ± terms describe a separate quantity.
+        Different dataset weights per model, pooled samples, unarchived trials
+        and alternative metrics are outside this check. This retrospective
+        calculation establishes no statistical significance or cause.
+      </p>
+      <div class="scroll"><table id="values"></table></div>
+    </details>
+    <footer class="fine">
+      Internal reconstruction · External review pending · No installation or
+      network needed for calculations
+    </footer>
+  </main>
+  <!-- prettier-ignore -->
+  <script type="application/json" id="archive">{"files": ["{\"circle\": {\"means\": {\"training_time\": 48.47419357299805, \"eval_loss\": 0.4392722546292083, \"inference_time\": 0.18316245079040527, \"kl_divergence\": 0.35930819035619976}}, \"dino\": {\"means\": {\"training_time\": 41.885783672332764, \"eval_loss\": 0.6636652672077383, \"inference_time\": 0.18297195434570312, \"kl_divergence\": 1.060376674621348}}, \"line\": {\"means\": {\"training_time\": 38.887343406677246, \"eval_loss\": 0.8017848281909132, \"inference_time\": 0.17120051383972168, \"kl_divergence\": 0.15692256311119815}}, \"moons\": {\"means\": {\"training_time\": 38.7231330871582, \"eval_loss\": 0.6203141152248968, \"inference_time\": 0.1772310733795166, \"kl_divergence\": 0.09455949519397541}}}", "{\"circle\": {\"means\": {\"training_time\": 72.2452929019928, \"eval_loss\": 0.3957345437668169, \"inference_time\": 0.19002866744995117, \"kl_divergence\": 0.33404137005932666, \"grid_variance\": 0.002777667250484228}}, \"dino\": {\"means\": {\"training_time\": 70.31516480445862, \"eval_loss\": 0.6458895817742019, \"inference_time\": 0.18693757057189941, \"kl_divergence\": 1.1301831225390124, \"grid_variance\": 0.0023937306832522154}}, \"line\": {\"means\": {\"training_time\": 76.5330286026001, \"eval_loss\": 0.7712131371278592, \"inference_time\": 0.18567490577697754, \"kl_divergence\": 0.18761912891235336, \"grid_variance\": 0.0035206619650125504}}, \"moons\": {\"means\": {\"training_time\": 73.73473834991455, \"eval_loss\": 0.589565737320639, \"inference_time\": 0.19662714004516602, \"kl_divergence\": 0.11135187421983446, \"grid_variance\": 0.0031416022684425116}}}", "{\"circle\": {\"means\": {\"training_time\": 61.36747455596924, \"eval_loss\": 0.3965786517123737, \"inference_time\": 0.1880967617034912, \"kl_divergence\": 0.34939379720249025, \"grid_variance\": 0.0006894692778587341}}, \"dino\": {\"means\": {\"training_time\": 61.40353488922119, \"eval_loss\": 0.6446876498439428, \"inference_time\": 0.1821444034576416, \"kl_divergence\": 1.106597165466926, \"grid_variance\": 0.0006851014331914485}}, \"line\": {\"means\": {\"training_time\": 57.40531301498413, \"eval_loss\": 0.7804632755496618, \"inference_time\": 0.17763042449951172, \"kl_divergence\": 0.1942168530689934, \"grid_variance\": 0.0011169814970344305}}, \"moons\": {\"means\": {\"training_time\": 60.078025579452515, \"eval_loss\": 0.5984103514257905, \"inference_time\": 0.19323015213012695, \"kl_divergence\": 0.09598977901828819, \"grid_variance\": 0.0008280634065158665}}}", "{\"circle\": {\"means\": {\"training_time\": 71.97255516052246, \"eval_loss\": 0.3564325174712159, \"inference_time\": 0.20382189750671387, \"kl_divergence\": 0.3037373791494471, \"coarse_grid_variance\": 0.009866484440863132, \"fine_grid_variance\": 0.0006281131645664573}}, \"dino\": {\"means\": {\"training_time\": 69.65299201011658, \"eval_loss\": 0.62442735523519, \"inference_time\": 0.1962118148803711, \"kl_divergence\": 1.194079712419011, \"coarse_grid_variance\": 0.007552552502602339, \"fine_grid_variance\": 0.000691052817273885}}, \"line\": {\"means\": {\"training_time\": 69.10427355766296, \"eval_loss\": 0.6286360190042755, \"inference_time\": 0.20228934288024902, \"kl_divergence\": 0.31122159740858746, \"coarse_grid_variance\": 0.009874102659523487, \"fine_grid_variance\": 0.001136363367550075}}, \"moons\": {\"means\": {\"training_time\": 71.32003784179688, \"eval_loss\": 0.5598345261705501, \"inference_time\": 0.1957569122314453, \"kl_divergence\": 0.13601490492887555, \"coarse_grid_variance\": 0.010428276844322681, \"fine_grid_variance\": 0.0008094563381746411}}}", "{\"circle\": {\"means\": {\"training_time\": 76.58001351356506, \"eval_loss\": 0.38757572839479615, \"inference_time\": 0.2047441005706787, \"kl_divergence\": 0.3233448326820488, \"coarse_grid_variance\": 0.010761231184005737, \"fine_grid_variance\": 2.2071786016205546e-17}}, \"dino\": {\"means\": {\"training_time\": 77.1138973236084, \"eval_loss\": 0.6413314583356423, \"inference_time\": 0.19238519668579102, \"kl_divergence\": 1.166831156285635, \"coarse_grid_variance\": 0.0075126830488443375, \"fine_grid_variance\": 7.105605021934508e-19}}, \"line\": {\"means\": {\"training_time\": 81.69518947601318, \"eval_loss\": 0.765471396086466, \"inference_time\": 0.19542980194091797, \"kl_divergence\": 0.19653485066494875, \"coarse_grid_variance\": 0.008399258367717266, \"fine_grid_variance\": 0.0}}, \"moons\": {\"means\": {\"training_time\": 81.41889429092407, \"eval_loss\": 0.585447847919391, \"inference_time\": 0.19643688201904297, \"kl_divergence\": 0.10539839714111231, \"coarse_grid_variance\": 0.01050220150500536, \"fine_grid_variance\": 1.0836047826471186e-17}}}", "{\"circle\": {\"means\": {\"training_time\": 92.74024367332458, \"eval_loss\": 0.38806242612011904, \"inference_time\": 0.20195341110229492, \"kl_divergence\": 0.32921579827236946, \"coarse_grid_variance\": 0.010841859504580498, \"fine_grid_variance\": 2.171691626529082e-08}}, \"dino\": {\"means\": {\"training_time\": 85.23258829116821, \"eval_loss\": 0.6402945486480928, \"inference_time\": 0.20032119750976562, \"kl_divergence\": 1.060445134241457, \"coarse_grid_variance\": 0.007566884160041809, \"fine_grid_variance\": 3.2478275575681045e-14}}, \"line\": {\"means\": {\"training_time\": 88.40498042106628, \"eval_loss\": 0.7682128370265522, \"inference_time\": 0.18747401237487793, \"kl_divergence\": 0.2122429373440695, \"coarse_grid_variance\": 0.00827354472130537, \"fine_grid_variance\": 1.2395727907256503e-15}}, \"moons\": {\"means\": {\"training_time\": 94.39435744285583, \"eval_loss\": 0.5868149661956845, \"inference_time\": 0.1909193992614746, \"kl_divergence\": 0.10023529524728285, \"coarse_grid_variance\": 0.01061239279806614, \"fine_grid_variance\": 1.8143602939502124e-12}}}"], "hashes": ["585c994e6954647df3d3311b9e86c5fda2723373973080bda7b3f3da3fd697f1", "4d64486294a07d577d47d3eaf5ca793a3ffbdc8738f3d0d3bcc2fe636c611cbb", "e9ef3117a6dc8a8b161ff30d7b19c5049707accfe1d4cfe1addaf64edb999c4b", "e53dade8996382b81854e315e0f6e7a82e37f68eab142a0dbf27416d9ae9731d", "d1136a62b17bbd46ff4ff8879fc1a5a2552e56f8febf8bc02a289f05a84df56d", "9a437e573729fc5ecca72dd533cd4c1862eb96806ba96d670b2d096c1e8397b9"]}</script>
+  <script>
+    "use strict";
+    const { files: embedded, hashes } = JSON.parse(
+      document.getElementById("archive").textContent,
+    );
+    const $ = (id) => document.getElementById(id),
+      rev = "22eb79b747d6df6cef821d495b5e99996c9771ee";
+    const root =
+      "https://github.com/SakanaAI/AI-Scientist/blob/" +
+      rev +
+      "/example_papers/grid_based_noise_adaptation";
+    $("pdf").href = root + ".pdf#page=7";
+    $("source").href = root.replace("/blob/", "/tree/");
+    $("plot").href = root + "/plot.py#L39-L46";
+    const tasks = ["circle", "dino", "line", "moons"],
+      S = 10n ** 18n;
+    const fixed = (s) => {
+      let [a, b] = s.split(".");
+      if (!b || b.length > 18) throw Error("Decimal format");
+      return BigInt(a + b.padEnd(18, "0"));
+    };
+    const fmt = (v) => v.toFixed(6),
+      sum = (a) => a.reduce((x, y) => x + y, 0);
+    let rows,
+      X,
+      Y,
+      w = [1, 1, 1, 1],
+      range,
+      proof,
+      token = 0;
+    $("weights").innerHTML = tasks
+      .map(
+        (t, i) =>
+          '<label class="control">' +
+          t +
+          '<input type="range" min="0" max="100" step="0.01" value="25" id="w' +
+          i +
+          '"><output id="o' +
+          i +
+          '"></output></label>',
+      )
+      .join("");
+    const sliders = tasks.map((_, i) => $("w" + i));
+    function table(id, arr) {
+      $(id).innerHTML =
+        "<thead><tr><th>Run</th>" +
+        tasks.map((t) => "<th>" + t + "</th>").join("") +
+        "</tr></thead><tbody>" +
+        arr
+          .map(
+            (r, i) =>
+              '<tr><th><a href="' +
+              root +
+              "/run_" +
+              i +
+              '/final_info.json">Run ' +
+              i +
+              "</a></th>" +
+              r.map((v) => "<td>" + v + "</td>").join("") +
+              "</tr>",
+          )
+          .join("") +
+        "</tbody>";
+    }
+    // Retain the decimal tokens from the six known JSON blobs before JSON.parse rounds them.
+    function read(raw) {
+      const parsed = raw.map((t) => {
+        const data = JSON.parse(
+          t.replace(
+            /"kl_divergence"\s*:\s*(\d+\.\d+)/g,
+            '"kl_divergence":"$1"',
+          ),
+        );
+        return tasks.map((k) => data[k].means.kl_divergence);
+      });
+      const z = parsed.map((r) => r.map(fixed));
+      const gaps = z.map((r) =>
+        r.map((v, i) => 100n * v - 108n * z[0][i] + (85n * S) / 10n),
+      );
+      if (gaps.flat().some((v) => v < 0n)) throw Error("Inequality failed");
+      const lower = 108n * 44085n - 850000n,
+        upper = 34735n * 100n;
+      if (lower <= upper) throw Error("No separation");
+      proof = {
+        integerScale: String(100n * S),
+        slack: gaps.map((r) => r.map(String)),
+        lower: Number(lower) / 1e7,
+        upper: Number(upper) / 1e7,
+      };
+      $("proof").textContent =
+        "The baseline is at least 0.44085. Every shared weighting then gives a candidate of at least " +
+        proof.lower +
+        ". The published interval ends at " +
+        proof.upper +
+        ". The gap is at least " +
+        fmt(proof.lower - proof.upper) +
+        ".";
+      table(
+        "matrix",
+        gaps.map((r) => r.map((v) => fmt(Number(v) / 1e20))),
+      );
+      table("values", parsed);
+      rows = parsed;
+      X = rows[0].map(Number);
+      choose();
+    }
+    // The pinned baseline coordinates are distinct. Every clipped edge is a two-task blend.
+    function choose() {
+      const k = Number($("run").value);
+      Y =
+        k === 6
+          ? tasks.map((_, i) => Math.min(...rows.map((r) => Number(r[i]))))
+          : rows[k].map(Number);
+      const ends = [];
+      for (let i = 0; i < 4; i++)
+        for (let j = i + 1; j < 4; j++)
+          for (const target of [0.44085, 0.44095]) {
+            const t = (target - X[i]) / (X[j] - X[i]);
+            if (t >= 0 && t <= 1)
+              ends.push({
+                y: (1 - t) * Y[i] + t * Y[j],
+                weights: tasks.map((_, n) =>
+                  n === i ? 1 - t : n === j ? t : 0,
+                ),
+              });
+          }
+      X.forEach((v, i) => {
+        if (v >= 0.44085 && v <= 0.44095)
+          ends.push({ y: Y[i], weights: tasks.map((_, j) => Number(j === i)) });
+      });
+      ends.sort((a, b) => a.y - b.y);
+      range = [ends[0], ends.at(-1)];
+      const [a, b] = range.map((r) => r.y);
+      $("bar").style.left = (a - 0.29) * 250 + "%";
+      $("bar").style.width = (b - a) * 250 + "%";
+      $("interval").textContent = "▬ Feasible   " + fmt(a) + " – " + fmt(b);
+      show();
+    }
+    function totals() {
+      const q = w.map((v) => v / sum(w));
+      return [X, Y].map((r) => sum(r.map((v, i) => v * q[i])));
+    }
+    function show() {
+      const q = w.map((v) => v / sum(w)),
+        [a, b] = totals();
+      q.forEach(
+        (v, i) => ($("o" + i).textContent = (100 * v).toFixed(1) + "%"),
+      );
+      $("base").textContent = fmt(a);
+      $("candidate").textContent = fmt(b);
+      $("verdict").textContent =
+        (Math.abs(a - 0.4409) <= 0.000050000001
+          ? "Baseline fits. "
+          : "Baseline outside rounding range. ") +
+        (Math.abs(b - 0.3473) <= 0.000050000001
+          ? "Candidate fits."
+          : "Candidate outside rounding range.");
+      $("marker").hidden = b < 0.29 || b > 0.69;
+      $("marker").style.left = (b - 0.29) * 250 + "%";
+      $("dot").textContent = $("marker").hidden
+        ? "Current candidate outside chart scale."
+        : "▏ Current candidate   " + fmt(b);
+    }
+    function setWeights(values, msg) {
+      w = values;
+      sliders.forEach((s, i) => (s.value = w[i] * 100));
+      $("mode").textContent = msg;
+      show();
+    }
+    sliders.forEach(
+      (s) =>
+        (s.oninput = () => {
+          w = sliders.map((el) => Number(el.value));
+          if (!sum(w)) {
+            sliders.forEach((el) => (el.value = 25));
+            w = [1, 1, 1, 1];
+          }
+          $("mode").textContent =
+            "Shares are normalized across the four sliders. Both models use the same weights.";
+          show();
+        }),
+    );
+    $("best").onclick = () =>
+      setWeights(
+        range[0].weights,
+        "Lowest candidate compatible with the printed baseline for this choice.",
+      );
+    $("reset").onclick = () =>
+      setWeights([0.25, 0.25, 0.25, 0.25], "Each dataset has equal weight.");
+    $("run").onchange = () => {
+      choose();
+      $("mode").textContent =
+        "Comparison changed. The previous weights are retained.";
+    };
+    function restore() {
+      token++;
+      $("files").value = "";
+      read(embedded);
+      $("notice").textContent =
+        "Using the six embedded files. External files have not been checked.";
+    }
+    $("restore").onclick = restore;
+    $("files").onchange = async () => {
+      // A later selection or reset supersedes any pending file reads.
+      const ticket = ++token,
+        files = Array.from($("files").files),
+        data = Array(6).fill(null);
+      $("notice").textContent = "Checking files…";
+      try {
+        if (files.length !== 6 || files.some((f) => f.size > 65536))
+          throw Error(
+            "Select exactly six original JSON files under 64 KiB each.",
+          );
+        if (!globalThis.crypto?.subtle)
+          throw Error("This browser does not support local digest checks.");
+        for (const f of files) {
+          const bytes = await f.arrayBuffer(),
+            digest = await crypto.subtle.digest("SHA-256", bytes);
+          const hex = Array.from(new Uint8Array(digest), (n) =>
+              n.toString(16).padStart(2, "0"),
+            ).join(""),
+            i = hashes.indexOf(hex);
+          if (i < 0 || data[i] !== null)
+            throw Error("An input differs from the archive or repeats a run.");
+          data[i] = new TextDecoder().decode(bytes);
+        }
+        if (ticket !== token) return;
+        read(data);
+        $("notice").textContent =
+          "Verified all six SHA-256 hashes. Recomputed from selected files.";
+      } catch (e) {
+        if (ticket === token) {
+          read(embedded);
+          $("notice").textContent = e.message + " Using embedded data.";
+        }
+      }
+    };
+    $("save").onclick = () => {
+      const obj = {
+        schema: "vsa.table1.v1",
+        revision: rev,
+        hashes,
+        tasks,
+        rows,
+        baseline: "0.4409",
+        candidate: "0.3473",
+        roundingHalfWidth: "0.00005",
+        selection: Number($("run").value),
+        normalizedWeights: w.map((x) => x / sum(w)),
+        weightedKL: totals(),
+        conditionalRange: range.map((point) => point.y),
+        proof,
+      };
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(
+        new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" }),
+      );
+      a.download = "Table1-evidence.json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    };
+    restore();
+  </script>
+</html>

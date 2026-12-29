@@ -105,6 +105,12 @@ jobs:
           vsa benchmark --out reports/benchmark_summary.json
           python -c "import json,sys; s=json.load(open('reports/benchmark_summary.json')); assert not s.get('regression'), s; assert not any(s.get('category_gaps',{}).values()), s['category_gaps']; assert s['total']>=66"
 
+      - name: Replay Table 1 offline in Chrome and verify exports
+        if: matrix.python-version == '3.12'
+        run: |
+          python -m pip install playwright==1.56.0
+          python research/uncertainty/table1/browser.py "$(command -v google-chrome)"
+
       - name: Test release artifacts outside the source checkout
         if: matrix.python-version == '3.12'
         run: |
