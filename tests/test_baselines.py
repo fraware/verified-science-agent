@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from vsa.baselines import audit
+from vsa.baselines import aggregate, audit
 from vsa.cli import main
 
 TRACE = Path(__file__).resolve().parents[1] / "research" / "uncertainty" / "trace"
@@ -104,3 +104,50 @@ def test_publication_ledgers():
     assert results["style_consistency_scores"]["different_pixels"]["zero"] > 0
     assert results["inference_speed"]["different_pixels"]["zero"] == 0
     assert results["inference_speed"]["different_pixels"]["key"] > 0
+
+
+def test_table_bounds(capsys):
+    path = TRACE / "aggregate.json"
+    assert main(["baselines", str(path)]) == 0
+    assert capsys.readouterr().out == (TRACE / "bounds.json").read_text()
+    report = aggregate(json.loads(path.read_bytes()))
+    assert Fraction(report["printed_reduction_pct"][0]) > Fraction("21.209")
+    candidates = report["candidates"]
+    assert len(candidates) == 5
+    minima = []
+    for row in candidates.values():
+        assert row["ratio_excluded"] and not row["common_weights_feasible"]
+        minima.append(float(Fraction(row["candidate_range_at_reference"][0])))
+    # Independent linear programs on the original six JSON files, in run order.
+    assert minima == pytest.approx(
+        [0.426641224, 0.437464698, 0.407293774, 0.421451370, 0.414265640], abs=1e-8
+    )
+
+
+def test_weight_feasibility():
+    panel = dict(
+        schema="vsa.aggregate.v1",
+        reference="a",
+        printed_reference="2.00",
+        printed_candidate="3.00",
+        runs={"a": {"x": "1", "y": "3"}, "b": {"x": "2", "y": "4"}},
+    )
+
+    def result():
+        return aggregate(panel)["candidates"]["b"]
+
+    assert result()["common_weights_feasible"]
+    panel["printed_candidate"] = "3.50"
+    assert not result()["ratio_excluded"] and not result()["common_weights_feasible"]
+    panel["runs"]["a"] = {"x": "2", "y": "2"}
+    assert result()["common_weights_feasible"]
+    panel["printed_reference"] = "2.01"
+    assert result()["candidate_range_at_reference"] is None
+    panel["runs"]["a"]["x"] = "2.005"
+    panel["printed_candidate"] = "2.00"
+    assert result()["common_weights_feasible"]  # closed rounding boundary
+    for bad in [None, 0, "0", "-1", "1e4"]:
+        with pytest.raises(ValueError):
+            aggregate({**panel, "printed_candidate": bad})
+    with pytest.raises(ValueError):
+        aggregate({**panel, "reference": "unknown"})

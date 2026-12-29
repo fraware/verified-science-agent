@@ -17,7 +17,7 @@ import pymupdf
 from replay import REV
 from scipy import stats
 
-from vsa.baselines import audit
+from vsa.baselines import aggregate, audit
 
 GRID = "grid_based_noise_adaptation"
 STYLE = "multi_style_adapter"
@@ -186,6 +186,29 @@ def grid(pages, archive, notes, out):
         }
         for i, r in enumerate(archive)
     }
+    table = pages[6].split("Table 1: Summary of results")[-1]
+    require(
+        "KL Divergence" in table and "Baseline DDPM" in table and "Multi-scale + L1 Reg" in table,
+        "Unexpected Table 1",
+    )
+
+    def kl(label):
+        cells = PM.findall(table.split(label, 1)[1])
+        return cells[1][0]
+
+    totals = dict(
+        schema="vsa.aggregate.v1",
+        reference="run_0",
+        printed_reference=kl("Baseline DDPM"),
+        printed_candidate=kl("Multi-scale + L1 Reg"),
+        runs=all_runs,
+    )
+    require(
+        (totals["printed_reference"], totals["printed_candidate"]) == ("0.4409", "0.3473"),
+        "Changed Table 1 centres",
+    )
+    for filename, data in [("aggregate", totals), ("bounds", aggregate(totals))]:
+        (out / (filename + ".json")).write_text(json.dumps(data, indent=2) + "\n")
     panel = dict(
         schema="vsa.reductions.v1",
         reductions={"line": "36.8", "moons": "22.5"},

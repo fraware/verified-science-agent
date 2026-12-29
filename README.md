@@ -31,6 +31,8 @@ vsa baselines research/uncertainty/trace/grid.json
 
 The closest pair improves both measurements. Against the archive's labeled baseline, both get worse. [Check the numbers, plots and uncertainty estimates](research/uncertainty/downstream.md).
 
+[Could dataset weighting explain the summary table?](research/uncertainty/downstream.md#could-weighting-explain-table-1) Run `vsa baselines research/uncertainty/trace/aggregate.json` to test every shared nonnegative weighting against both printed centres.
+
 To audit your own report, copy [the input file](research/uncertainty/trace/grid.json). Use decimal strings for reported percentage reductions and positive measurements. Each run must include every metric. The command ranks pairs by their largest absolute error in percentage points. It checks compatibility within half the last printed unit using exact fractions. A close match alone does not establish which reference was used.
 
 ## Investigate a research PDF

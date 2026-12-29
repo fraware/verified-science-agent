@@ -65,9 +65,32 @@ Positive means lower KL. All five alternatives to run 0 increase KL on both data
 
 For the page 2 pair, 3 → 4 uniquely minimizes the maximum absolute discrepancy across both tasks. Its worst discrepancy is 0.050510 percentage points. This falls just outside the half-unit tolerance of 0.05. The next closest pair misses by 4.367 points. As a post hoc sensitivity check, truncating toward zero to one decimal reproduces both page 2 percentages for 3 → 4, uniquely. Truncation does not reconcile the abstract with any of the 120 reductions. It also leaves the direction against run 0 unchanged. This check is separate from the CLI half-unit rule. Neither the comparator nor the formatting convention used by the authors is established. These are stored measurements. Additional unarchived runs or another comparator could change the interpretation. Compare [all 120 changes](trace/changes.csv) and [30 candidate pairs](trace/pairs.json).
 
+## Could weighting explain Table 1?
+
+[Page 7, Table 1](https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/grid_based_noise_adaptation.pdf) lists baseline KL **0.4409** and multi-scale + L1 KL **0.3473** across four datasets. These centres imply a 21.2293% reduction. Allowing half a unit in the last place in either direction gives 21.2090% to 21.2496%. We check the printed centres. The ± terms are separate from rounding precision.
+
+**Two checks rule out a common weighted average of the archived KL values.**
+
+1. For positive baseline vector x and candidate y, let m and M be the smallest and largest component ratios yᵢ/xᵢ. Then mx ≤ y ≤ Mx coordinatewise. Every shared coordinatewise nondecreasing, positively homogeneous summary F with F(x) > 0 satisfies m ≤ F(y)/F(x) ≤ M. Apply F to the inequalities and divide by F(x). Even the most favorable dataset yields only a 10.0091% reduction for run 4. Across all five alternatives the maximum is 15.4661%. This excludes the table ratio even for a shared median or maximum.
+2. For shared nonnegative weights summing to one, attainable pairs of centres form the convex hull of the four dataset points (xᵢ, yᵢ). Restrict the first coordinate to [0.44085, 0.44095]. The second coordinate reaches its extrema at original points inside this strip or where a segment crosses its boundary. Testing all pairs includes every edge. Every additional crossing is itself attainable. Convexity fills the interval. Its intersection with [0.34725, 0.34735] is necessary and sufficient under this closed rounding convention.
+
+| Candidate against run 0 | Lowest attainable KL | Highest attainable KL |
+|---|---:|---:|
+| Run 1 | 0.426641 | 0.483942 |
+| Run 2 | 0.437465 | 0.481051 |
+| Run 3 | 0.407294 | 0.588774 |
+| Run 4, matching label | 0.421451 | 0.501576 |
+| Run 5 | 0.414266 | 0.478900 |
+
+Replay with `vsa baselines research/uncertainty/trace/aggregate.json`. The [input](trace/aggregate.json) uses decimal strings. The [output](trace/bounds.json) preserves exact fractions. A null range means no weights reproduce the reference. A passing ratio check alone is inconclusive. The feasibility flag tests both centres together, including ties at the rounding boundary.
+
+The result assumes archived measurements as given and the same aggregation for both models. It leaves open recomputation from pooled samples, model-specific weights, other trials and undocumented transformations. It does not estimate statistical significance or establish how the table was generated.
+
+The [experiment notes, line 71](https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/grid_based_noise_adaptation/notes.txt#L71) describe a 36.8% decrease on line and a 9.8% increase on moons against run 3. The second direction conflicts with the archived values. An [intermediate draft](https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/grid_based_noise_adaptation/20240805_104019_grid_based_noise_adaptation_aider.txt#L2621) explicitly associates both reductions with the baseline. The final PDF uses different wording. Treat the draft as revision history only.
+
 ## Scope and reproducibility
 
-We screened all ten PDFs for numerical ± expressions and parsed the ten plotting scripts for literal `stderrs` keys. Only the Multi-Style Adapter script contained that literal. The [inventory](trace/inventory.csv) counts 62 printed occurrences, including repeats. We examined 35 table cells in detail plus the KL contrasts. Remaining occurrences are outside that cell audit. A literal search misses dynamic lookup. None of the ten folders includes the raw all_results.npy trajectories needed to recompute the learning curves. The pinned [baseline](https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/launch_scientist.py#L173-L185) and [experiment feedback](https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/ai_scientist/perform_experiments.py#L62-L67) paths pass means to their respective summaries. Other information paths remain possible.
+We screened all ten PDFs for numerical ± expressions and parsed the ten plotting scripts for literal `stderrs` keys. Only the Multi-Style Adapter script contained that literal. The [inventory](trace/inventory.csv) counts 62 printed occurrences, including repeats. We examined 35 uncertainty cells and two further KL centres plus the KL contrasts. Remaining occurrences are outside that cell audit. A literal search misses dynamic lookup. None of the ten folders includes the raw all_results.npy trajectories needed to recompute the learning curves. The pinned [baseline](https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/launch_scientist.py#L173-L185) and [experiment feedback](https://github.com/SakanaAI/AI-Scientist/blob/22eb79b747d6df6cef821d495b5e99996c9771ee/ai_scientist/perform_experiments.py#L62-L67) paths pass means to their respective summaries. Other information paths remain possible.
 
 From a source checkout with Python 3.12 and Git, use a separate environment. The rendering stack is pinned because pixel identity is sensitive to fonts and library versions. The scripts use data from Git objects, parse Python as text or syntax and never execute archived code or deserialize pickles.
 
