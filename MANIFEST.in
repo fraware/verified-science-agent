@@ -9,3 +9,14 @@ include docs/full-study.md docs/benchmark.md
 recursive-include examples/study *.json *.csv
 recursive-include benchmarks *.json
 include scripts/swap_sensitivity.py
+include README.md CHANGELOG.md Makefile
+recursive-include research *.md *.csv *.json *.jsonl *.py *.mjs *.html *.txt
+include formal/check.sh
+recursive-include formal *.lean lean-toolchain *.md *.toml *.json
+recursive-include ui *.py
+recursive-include docs *.md
+recursive-include examples/decision_time *.json
+recursive-include scripts *.sh *.py
+recursive-include tests *.py *.json *.yaml *.txt
+prune formal/.lake
+global-exclude *.pyc

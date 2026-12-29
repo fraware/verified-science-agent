@@ -126,7 +126,7 @@ def B : ℝ := (D-M)*1060376674621348000
 def L : ℝ := 440850000000000000
 def U : ℝ := 440950000000000000
 def top : ℝ := 347350000000000000
-def optimum : ℝ := (M*L+B)/D
+noncomputable def optimum : ℝ := (M*L+B)/D
 
 set_option maxHeartbeats 2000000 in
 theorem archive_line : ∀ p ∈ archive, supports D M B p := by
@@ -163,6 +163,44 @@ theorem all_real_weights {ι : Type} (I : Finset ι) (w : ι → ℝ) (p : ι �
   apply le_of_mul_le_mul_left _ (show 0 < D by norm_num [D])
   linarith only [h,eq,mul_le_mul_of_nonneg_left baseline (show 0 ≤ M by norm_num [M])]
 
+/-- Uniform enlargement of the two rounding intervals, in scaled coordinates. -/
+def Expanded (s : List Point) (l u a b e : ℝ) : Prop :=
+  ∃ p, Mix s p ∧ InStrip (l-e) (u+e) p ∧ a-e ≤ p.2 ∧ p.2 ≤ b+e
+
+/-- Dual lower bound on enlargement for any nonnegative supporting slope.
+    A contact at the enlarged lower x and upper y constraints proves sharpness. -/
+theorem expansion_iff {s : List Point} {d m c l u a b r : ℝ}
+    (hd : 0 < d) (hm : 0 ≤ m) (bound : ∀ p ∈ s, supports d m c p)
+    (tight : m*l+c-d*b = (d+m)*r) (witness : Expanded s l u a b r) (e : ℝ) :
+    Expanded s l u a b e ↔ r ≤ e := by
+  constructor
+  · rintro ⟨p,hp,inside,_,upper⟩
+    have line := (affine_iff s d m c).mpr bound p hp
+    unfold supports at line
+    apply le_of_mul_le_mul_left _ (add_pos_of_pos_of_nonneg hd hm)
+    linarith only [tight, line, mul_le_mul_of_nonneg_left inside.1 hm,
+      mul_le_mul_of_nonneg_left upper hd.le]
+  · intro h
+    obtain ⟨p,hp,⟨hl,hu⟩,ha,hb⟩ := witness
+    exact ⟨p,hp,⟨by linarith, by linarith⟩,by linarith,by linarith⟩
+
+noncomputable def radius : ℝ := (M*L+B-D*top)/(D+M)
+def bottom : ℝ := 347250000000000000
+
+theorem exact_radius (e : ℝ) :
+    Expanded archive L U bottom top e ↔ radius ≤ e := by
+  apply expansion_iff (by norm_num [D] : 0 < D) (by norm_num [M] : 0 ≤ M) archive_line
+  · norm_num [radius,D,M,L,B,top]
+  · let a : Point := (359308190356199760,303737379149447100)
+    let c : Point := (1060376674621348000,1060376674621348000)
+    let t : ℝ := (L-radius-a.1)/D
+    have ha : Mix archive a := .atom (by simp [archive,a])
+    have hc : Mix archive c := .atom (by simp [archive,c])
+    refine ⟨blend t a c,.join ha hc ?_ ?_,?_,?_,?_⟩
+    all_goals norm_num [InStrip,blend,a,c,t,radius,D,M,L,U,B,top,bottom]
+
+#print axioms expansion_iff
+#print axioms exact_radius
 #print axioms affine_iff
 #print axioms rectangle_iff
 #print axioms all_real_weights

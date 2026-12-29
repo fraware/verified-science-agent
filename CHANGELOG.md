@@ -13,6 +13,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **ScientificReport schema 1.0.0** — initial canonical artifact model
 - **Companion schemas 1.0.0** — `integration_envelope`, `decision_time_evidence_bundle`, `akta_action_context`, `scientific_outcome_link` (additive; do not mutate ScientificReport)
 
+## 0.9.0rc1 · unreleased
+
+- Add reading-order PDF localization, comparator search and shared-weight feasibility checks.
+- Include the offline Table 1 replay and exact verifier, supporting proofs and reproducible research materials.
+- Expose decision-time evidence snapshots, verification and read-only export in FastAPI and Streamlit.
+- Compare complete benchmark records across runs and test both distributions outside the checkout.
+- Keep ScientificReport at 1.3.0. External scientific replication and release review remain open.
+
 ## 0.8.1
 
 - Bundle the 66-task regression suite in the wheel and include all study scripts and data in the source distribution. Test both artifacts outside the checkout.

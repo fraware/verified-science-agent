@@ -1,6 +1,6 @@
 """Package and schema version constants."""
 
-__version__ = "0.8.1"
+__version__ = "0.9.0rc1"
 SCHEMA_VERSION = "1.3.0"
 SUPPORTED_SCHEMA_VERSIONS = ("1.0.0", "1.1.0", "1.2.0", "1.3.0")
 VALIDATION_VERSION = "1.3.0"

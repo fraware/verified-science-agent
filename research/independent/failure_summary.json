@@ -1,0 +1,39 @@
+{
+  "queries": {
+    "correct_first_lost_at_budget": {
+      "count": 36,
+      "papers": 27
+    },
+    "correct_first_retained": {
+      "count": 65,
+      "papers": 40
+    },
+    "target_outside_top_three": {
+      "count": 13,
+      "papers": 10
+    },
+    "target_second_or_third": {
+      "count": 23,
+      "papers": 15
+    },
+    "unmatched_raw_absent": {
+      "count": 49,
+      "papers": 27
+    },
+    "unmatched_raw_present": {
+      "count": 35,
+      "papers": 30
+    }
+  },
+  "sentence_errors": {
+    "false_negative": {
+      "count": 152,
+      "papers": 128
+    },
+    "false_positive": {
+      "count": 1177,
+      "papers": 356
+    }
+  },
+  "records_sha256": "191503217ceefc83b030f83aa8340224a4ae0ca04bf8317e7dd9e8017d240ad3"
+}

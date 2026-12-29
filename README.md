@@ -4,7 +4,7 @@ Check numerical claims against cited evidence, inspect the source and replay the
 
 [![CI](https://github.com/fraware/verified-science-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/fraware/verified-science-agent/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue)
-![Version](https://img.shields.io/badge/version-v0.8.1-orange)
+![Version](https://img.shields.io/badge/version-v0.9.0rc1-orange)
 ![Schema](https://img.shields.io/badge/ScientificReport-1.3.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Benchmark](https://img.shields.io/badge/benchmark-66%20tasks-brightgreen)
@@ -12,6 +12,12 @@ Check numerical claims against cited evidence, inspect the source and replay the
 <br>
 
 [Documentation](docs/README.md) · [Decision-time quick start](docs/decision-time-quickstart.md) · [API](docs/api.md) · [Benchmark](docs/benchmark.md) · [Signing](docs/signing.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)
+
+## Release candidate · 0.9.0rc1
+
+The current checkout is a release candidate. The last tagged release is [v0.8.1](https://github.com/fraware/verified-science-agent/releases/tag/v0.8.1). For candidate features install from this checkout with `python -m pip install .`. Run `vsa-table1` to check the archived certificate from an installed wheel, or `vsa-table1 --report Table1-evidence.json` to verify a browser export. The source distribution includes the research code, example bundles, inspector, and Lean project.
+
+[Open the live investigation](https://vsa-evidence-review.infinitemarshmallow8.chatgpt.site/table1.html) · [Review the release candidate](docs/candidate.md)
 
 ## Could dataset weights explain Table 1?
 

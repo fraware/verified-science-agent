@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "verified-science-agent"
-version = "0.8.1"
+version = "0.9.0rc1"
 description = "Evidence-backed scientific AI report infrastructure with validation, provenance, and reproducibility."
 readme = "README.md"
 license = "MIT"
@@ -51,8 +51,10 @@ dev = [
 
 [project.scripts]
 vsa = "vsa.cli:main"
+vsa-table1 = "vsa.table1:main"
 
 [tool.setuptools.package-data]
+"vsa._table1" = ["replay.html", "README.md"]
 "vsa._benchmark_data" = ["tasks.json", "fixtures/*/*.json"]
 vsa = ["support.html", "schemas/*.json", "prompts/*.md", "domain_packs/*/pack.yaml"]
 

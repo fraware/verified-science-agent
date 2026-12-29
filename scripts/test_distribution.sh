@@ -30,3 +30,24 @@ assert not summary["partial_review_tasks"]
 assert len(json.loads(Path("audit.json").read_text())["results"]) == 15
 assert "__REPORT__" not in Path("review.html").read_text()
 PY
+
+# Compare source data byte for byte, and run from each installed artifact.
+for path in research/uncertainty/table1/{replay.html,verify.py} ui/{app.py,decision_panel.py} examples/decision_time/source_report.json scripts/check_acceptance_replay.py formal/Table1.lean; do
+    cmp "$root/$path" "${src[0]}$path"
+done
+vsa-table1 >wheel-certificate.json
+python "${src[0]}research/uncertainty/table1/verify.py" >source-certificate.json
+cmp wheel-certificate.json source-certificate.json
+vsa baselines "${src[0]}research/uncertainty/trace/aggregate.json" >aggregate.json
+cmp aggregate.json "${src[0]}research/uncertainty/trace/bounds.json"
+python -m venv source-env
+source-env/bin/python -m pip install "$root"/dist/*.tar.gz
+source-env/bin/python -m pip check
+source-env/bin/vsa-table1 >installed-source.json
+cmp installed-source.json wheel-certificate.json
+source-env/bin/vsa benchmark --out from-source.json
+python - <<'PY'
+import json
+from pathlib import Path
+assert json.loads(Path("benchmark.json").read_bytes())["results"] == json.loads(Path("from-source.json").read_bytes())["results"]
+PY

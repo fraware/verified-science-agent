@@ -1,0 +1,8 @@
+{
+  "research/discovery/audit.py": "b9274939d73b148d19a05e3f0a0d53e7aba2ee3db784406296183286e0b89f74",
+  "research/discovery/protocol.md": "b3d7d1874336a9eec51e982f0e37c9669e19143c58d4e7573549ec2078de3bb3",
+  "src/vsa/__init__.py": "415203a73d6dcfbed1e3785da12fe58cfa89fc4627e5ff73d37640a32e5cf127",
+  "src/vsa/version.py": "6b9d8e026122a91090ee5f6de640836a97283a1cd16c337c640bc4f2a1dff476",
+  "src/vsa/affine.py": "a3e5ba18d2d61cf45ff8c281f64f058443f95c90350f67f35bcef798572d8238",
+  "src/vsa/baselines.py": "0ec37d42cfd2c47d0f90a0ff2056cd14bf724057bd62fbad64a37719d1add17c"
+}

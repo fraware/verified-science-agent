@@ -64,7 +64,7 @@ def certificates(panel):
         if max(xs) < left or min(xs) > right:
             return dict(feasible=False, reference_hull=[str(min(xs)), str(max(xs))])
         # Only the lowest and highest point per task can affect a vertical extremum.
-        grouped = {t: [] for t in base}
+        grouped = {t: [] for t in sorted(base)}
         for p in points:
             grouped[p[3]].append(p)
         lower = endpoint([min(ps) for ps in grouped.values()], left, right, 1)
