@@ -167,6 +167,8 @@ vsa verify-decision-time-bundle reports/decision_time_bundle.json
 vsa export-akta-context --bundle reports/decision_time_bundle.json --out reports/akta_context.json
 ```
 
+In a source checkout, [open the offline inspector](docs/decision-time-quickstart.md#try-the-offline-inspector) or [use the read-only API](docs/api.md#decision-time-companions). Both verify the submitted bundle before exporting evidence.
+
 Guide: [docs/decision-time-quickstart.md](docs/decision-time-quickstart.md) · Operator detail: [docs/operator-decision-time.md](docs/operator-decision-time.md)
 
 ---
