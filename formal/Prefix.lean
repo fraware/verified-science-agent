@@ -240,3 +240,119 @@ theorem tailSpec (o : Order s A n) (eq : s.card = n) (lo : 4 ≤ n) (hi : n < 20
       rw [card_eq_zero.mp (show u.card = 0 by omega)]
       exact v.1 _ _ (empty_subset _) (Pairs.first o (by omega : 0 < n/2) g)
 
+
+def stage (s : Panel) (A : ℕ → Panel) (f : Test) : ℕ → ℕ → Log → Result
+  | 0, _, _ => ([],none)
+  | k+1, m, u =>
+    if m = s.card/2 then
+      if s.card % 2 = 0 then finishRun A f s.card else tailRun A f s.card
+    else
+      let a := A (2*m+2) \ A (2*m)
+      push a (if f a then stage s A f k (m+1) (a::u) else scan s f k 1 u (some a))
+
+theorem covered (o : Order s A s.card) (m : ℕ) (u : Log)
+    (log : ∀ i < m, A (2*i+2) \ A (2*i) ∈ u) :
+    ∀ x ∈ A (2*m), ∃ b ∈ u, x ∈ b := by
+  induction m with
+  | zero =>
+    rw [show A (2*0) = ∅ from card_eq_zero.mp (o.size 0 (Nat.zero_le _))]
+    simp
+  | succ m ih =>
+    intro x hx
+    by_cases h : x ∈ A (2*m)
+    · exact ih (fun i l => log i (by omega)) x h
+    exact ⟨_,log m (by omega),mem_sdiff.mpr ⟨by rwa [show 2*m+2 = 2*(m+1) by omega],h⟩⟩
+
+set_option maxHeartbeats 600000 in
+theorem stageSpec (o : Order s A s.card) (lo : 4 ≤ s.card) (hi : s.card < 20)
+    (v : Valid s 1 (prop f)) (k m : ℕ) (u : Log)
+    (le : m ≤ s.card/2) (eq : k+m = s.card+1) (h : history u (prop f))
+    (log : ∀ i < m, A (2*i+2) \ A (2*i) ∈ u) : Good s f k (stage s A f k m u) := by
+  induction k generalizing m u with
+  | zero => omega
+  | succ k ih =>
+    rw [stage]
+    split
+    next full =>
+      subst m
+      have g : Paired A (s.card/2) (prop f) := fun i l => h.2 _ (log i l)
+      split
+      next even =>
+        rw [show k+1 = s.card/2+1 by omega]
+        apply finishSpec o rfl lo hi v
+        rw [show count s.card = s.card/2 by simp [count,extra,even]]
+        refine ⟨g,?_⟩
+        rw [show 2*(s.card/2) = s.card by omega,sdiff_self]
+        exact v.1 _ _ (empty_subset _) (Pairs.first o (by omega : 0 < s.card/2) g)
+      next odd =>
+        rw [show k+1 = s.card/2+2 by omega]
+        exact tailSpec o rfl lo hi (by omega) v g
+    next morePairs =>
+      let a := A (2*m+2) \ A (2*m)
+      have sub : a ⊆ s := sdiff_subset.trans (o.sub _)
+      have sz : a.card = 2 := by
+        unfold a
+        rw [card_sdiff (show A (2*m) ⊆ A (2*m+2) from o.mono (by omega)),
+          o.size _ (by omega),o.size _ (by omega)]
+        omega
+      apply paidStep sub
+      split
+      next yes =>
+        apply ih (m+1) (a::u) (by omega) (by omega) (saved h yes)
+        intro i l
+        by_cases e : i = m
+        · subst i; exact List.mem_cons_self
+        exact List.mem_cons_of_mem _ (log i (by omega))
+      next no =>
+        apply scanSpec k 1 (some a) h (by omega) (by omega) (Or.inl (by omega))
+          _ (fun safe => ⟨sub,no,fun t st l => safe t st (by omega)⟩)
+        apply le_trans (b := ((s \ A (2*m)).powersetCard 1).card)
+        · apply card_le_card
+          intro t ht
+          obtain ⟨ts,te,avoid⟩ := active.mp ht
+          obtain ⟨x,rfl⟩ := card_eq_one.mp te
+          refine mem_powersetCard.mpr ⟨singleton_subset_iff.mpr (mem_sdiff.mpr
+            ⟨singleton_subset_iff.mp ts,?_⟩),card_singleton _⟩
+          intro hx
+          obtain ⟨b,hb,xb⟩ := covered o m u log x hx
+          exact avoid b hb (singleton_subset_iff.mpr xb)
+        rw [card_powersetCard,Nat.choose_one_right,card_sdiff (o.sub _),o.size _ (by omega)]
+        omega
+
+theorem ordered (s : Panel) : Order s (takeSet s) s.card := by
+  refine ⟨?_,?_,fun _ h => (takeSpec h).2⟩
+  · intro i j ij x hx
+    exact List.mem_toFinset.mpr (List.take_subset_take_left _ ij (List.mem_toFinset.mp hx))
+  intro i x hx
+  exact (mem_sort _).mp (List.mem_of_mem_take (List.mem_toFinset.mp hx))
+
+/-- The unified entry point. Query count and legality refer to the returned log. -/
+def search (s : Panel) (r : ℕ) (f : Test) : Result :=
+  if r = 1 ∧ 4 ≤ s.card then
+    if s.card < 20 then stage s (takeSet s) f (s.card+1) 0 []
+    else blocks s f (s.card/4) s.card s []
+  else direct s r f
+
+theorem searchSpec {r : ℕ} (big : 2 ≤ s.card) (pos : 0 < r) (v : Valid s r (prop f)) :
+    Good s f (width s.card r+1) (search s r f) := by
+  unfold search
+  split
+  next small =>
+    obtain ⟨rfl,lo⟩ := small
+    rw [width,min_eq_left (by omega : 1 ≤ s.card/2),Nat.choose_one_right]
+    split
+    next hi => exact stageSpec (ordered s) lo hi v _ _ _ (by omega) (by omega)
+      ⟨v.1,by simp⟩ (by simp)
+    next hi => exact largePairs v (by omega)
+  next h => exact directSpec v big (by omega)
+end VSA.Prefix
+#print axioms VSA.Prefix.searchSpec
+
+-- Exercise all finite plan choices and both consecutive size boundaries.
+#guard (List.range 19).all fun i =>
+  let n := i+2
+  let s := Finset.range n
+  let f := fun a : VSA.Adaptive.Panel => decide (a.card ≤ 1)
+  let z := VSA.Prefix.search s 1 f
+  z.1.length ≤ n+1 && z.2.map Finset.card == some 2
+
