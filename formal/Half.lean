@@ -24,10 +24,11 @@ theorem realizes (f : Paint) (b : Panel) : ∃ u v, line f b = affine u v := by
   constructor
   · rintro ⟨h,ok⟩
     refine ⟨if ∃ i ∈ a, f i = true then 1 else 0,fun j hj => ?_⟩
+    dsimp only
     rw [if_neg (ok _ hj),if_neg (ok _ hj)]
-    split
-    next yes => simp [yes,show ∃ i ∈ a, f i = true from ⟨j,hj,yes⟩]
-    next no =>
+    by_cases yes : f j = true
+    · simp [yes,show ∃ i ∈ a, f i = true from ⟨j,hj,yes⟩]
+    · have no := yes
       have ne : ¬∃ i ∈ a, f i = true := by
         rintro ⟨i,hi,e⟩
         exact no ((h j hj i hi).trans e)
@@ -37,6 +38,7 @@ theorem realizes (f : Paint) (b : Panel) : ∃ u v, line f b = affine u v := by
     intro m
     have := h i hi
     simp [m] at this
+    linarith
   refine ⟨fun i hi j hj => ?_,good⟩
   have l := h i hi
   have r := h j hj
@@ -66,12 +68,13 @@ theorem leafBound {x : ℕ → Cell} {s U : Panel} (big : 2 ≤ (s.image x).card
           (mem_singleton_self _) (mem_singleton_self _)
       apply (pure c).2.1
       refine ⟨fun j hj k hk => ?_,by simp⟩
-      exact congrArg _ (card_le_one.mp le hj hk)
+      exact congrArg _ (card_le_one.mp le _ hj _ hk)
   have eq : keys x s = (s.image x).image Prod.fst := by simp [keys,image_image,Function.comp_def]
   apply le_trans _ (card_le_card (image_mono (f := x) sub))
   rw [eq]
-  by_contra! no
-  have inj := (card_image_iff.mp (le_antisymm card_image_le (Nat.le_of_lt_succ no)))
+  by_cases lt : ((s.image x).image Prod.fst).card < (s.image x).card
+  · exact lt
+  have inj := card_image_iff.mp (le_antisymm card_image_le (le_of_not_gt lt))
   let c : Paint := fun k => decide (∃ i ∈ s, (x i).1 = k ∧ (x i).2 = true)
   have flat (i) (hi : i ∈ s) : (shade c ∘ x) i = false := by
     have e : c (x i).1 = (x i).2 := by
@@ -141,8 +144,8 @@ theorem adversary (s : Panel) (T : Tree) (l : legal s T) (x : ℕ → Cell) (U :
         rintro _ ⟨c,b,free,rfl⟩
         have good : line (shade c ∘ x) b a := by
           refine ⟨fun i hi j hj => ?_,fun i hi => free i (mem_union_right _ hi)⟩
-          exact congrArg (shade c) (card_le_one.mp small (mem_image_of_mem x hi)
-            (mem_image_of_mem x hj))
+          exact congrArg (shade c) (card_le_one.mp small _ (mem_image_of_mem x hi)
+            _ (mem_image_of_mem x hj))
         have g := ok _ ⟨c,b,fun i hi => free i (mem_union_left _ hi),rfl⟩
         rwa [play,if_pos good] at g)
       rw [image_union] at h
@@ -172,7 +175,7 @@ theorem adversary (s : Panel) (T : Tree) (l : legal s T) (x : ℕ → Cell) (U :
       exact mem_insert_of_mem (mem_image.mpr ⟨t,mt,by simp [y,F,fuse,e]⟩)
     have bound := (card_le_card sub).trans (card_insert_le _ _)
     have size : (U.image y).card ≤ (U.image x).card := by
-      rw [show U.image y = (U.image x).image F by rw [image_image]; rfl]
+      rw [show U.image y = (U.image x).image F by rw [image_image]]
       exact card_image_le
     omega
 
