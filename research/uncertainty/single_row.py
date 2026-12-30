@@ -74,4 +74,3 @@ def solve(n, d):
 if __name__ == "__main__":
     print(json.dumps({f"{n},{d}": solve(n, d) for n in range(2, 5)
                       for d in range(1, n)}, indent=2))
-

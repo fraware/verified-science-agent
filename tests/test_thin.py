@@ -30,7 +30,7 @@ def test_exact_marginals():
         assert p * count + (1 - p) * guessed[t] == 720 * p
 
 
-@pytest.mark.parametrize("n,r", [(6, 2), (8, 3), (10, 4)])
+@pytest.mark.parametrize("n,r", [(24, 1), (6, 2), (8, 3), (10, 4)])
 def test_promised_worlds(n, r):
     rng = Random(n)
     low, width = thin["limits"](n, r)
@@ -62,4 +62,3 @@ def test_sampling_boundaries():
         search(6, 2, Fraction(1, 5), rng, lambda t: True, expected=True)
     with pytest.raises(ValueError):
         search(6, 2, Fraction(1), rng, lambda t: True)
-

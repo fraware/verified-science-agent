@@ -1,6 +1,6 @@
 name = "VSA"
 version = "0.9.0"
-defaultTargets = ["Table1", "Compatibility", "Median", "Row", "Projection", "Regions", "Minimum", "Divergence", "Adaptive", "Width", "Low", "Pairs", "Exact", "Affine", "Faces", "Subdivision", "Search", "Game", "Mix", "Promises", "Polyhedra", "Distribution", "Risk", "Sample", "Outputs", "Halfspace", "Grouped"]
+defaultTargets = ["Table1", "Compatibility", "Median", "Row", "Projection", "Regions", "Minimum", "Divergence", "Adaptive", "Width", "Low", "Pairs", "Exact", "Affine", "Faces", "Subdivision", "Search", "Game", "Mix", "Promises", "Polyhedra", "Distribution", "Risk", "Sample", "Outputs", "Unique", "Direct", "Binary", "Thin", "Balance", "Cert", "Half", "Halfspace", "Grouped"]
 
 [[require]]
 name = "mathlib"
@@ -87,3 +87,24 @@ name = "Halfspace"
 
 [[lean_lib]]
 name = "Outputs"
+
+[[lean_lib]]
+name = "Unique"
+
+[[lean_lib]]
+name = "Direct"
+
+[[lean_lib]]
+name = "Binary"
+
+[[lean_lib]]
+name = "Thin"
+
+[[lean_lib]]
+name = "Balance"
+
+[[lean_lib]]
+name = "Cert"
+
+[[lean_lib]]
+name = "Half"

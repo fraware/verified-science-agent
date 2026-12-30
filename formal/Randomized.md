@@ -1,5 +1,7 @@
 # Executable minimum-conflict search and its randomized cost
 
+For the newer results on uniqueness, direct execution, exact low-rank randomization and one-row systems, see [Sharp.md](Sharp.md).
+
 This extends [the deterministic width theorem](Width.md). The oracle returns one bit for a subset of a fixed n-label panel. Passing is downward closed. Every failing panel contains a failure of size at most r+1. A solution is any smallest failing subset, possibly empty, or a feasible verdict. A query never returns a witness. Let W = C(n,min(r,⌊n/2⌋)). Unless stated otherwise n ≥ 2 and r ≥ 1.
 
 ## Executing a deterministic tree
@@ -58,7 +60,7 @@ This determines the least depth for any rational error tolerance by finite decis
 2. With feasibility allowed, a cap b<min(n,r+1) makes exact search impossible. A single hidden (b+1)-failure cannot be distinguished from feasibility.
 3. At b=r+1 and n≥2(r+1), the exact cost is C(n,r+1). The feasible path must test every allowed maximum-size panel. The strict live-layer inequality pays for descending after a failure.
 
-`Game.decision` handles every finite menu cap with independent switches for promised failure and uniqueness of the **minimum-cardinality answer**. The uniqueness switch permits the feasible outcome unless the failure switch is also set. This gives a finite exact algorithm, with no claimed universal closed formula under uniqueness.
+`Game.decision` handles every finite menu cap with independent switches for promised failure and uniqueness of the **minimum-cardinality answer**. The uniqueness switch permits the feasible outcome unless the failure switch is also set. The unrestricted uniqueness case is resolved in [Unique.lean](Unique.lean).
 
 ## Affine inequalities
 

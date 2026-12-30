@@ -140,4 +140,3 @@ def frontier(game):
 if __name__ == "__main__":
     print(json.dumps({f"{n},{r}": frontier(Game(n, r))
                       for n in range(2, 5) for r in range(1, n)}, default=str, indent=2))
-

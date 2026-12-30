@@ -2,7 +2,7 @@
 
 The caller supplies randomness independent of the oracle. The search assumes
 downward closure and a failure of size at most r+1 in every failed panel.
-The two-mode theorem below applies to r >= 2 and n >= 2*r.
+See formal/Sharp.md for the two sample-size thresholds.
 """
 from fractions import Fraction
 from itertools import combinations
@@ -14,8 +14,10 @@ Panel = frozenset[int]
 
 
 def limits(n: int, r: int) -> tuple[int, int]:
+    if r == 1 and n >= 2:
+        return 4 * (n - 1).bit_length(), n
     if not 2 <= r <= n // 2:
-        raise ValueError("use 2 <= r <= n//2")
+        raise ValueError("use 1 <= r <= n//2")
     width = comb(n, r)
     return width - comb(n - r - 1, r), width
 
@@ -51,7 +53,35 @@ def run(n: int, r: int, core: Panel, selected: list[Panel], guess: Panel | None,
     full = frozenset(range(n))
     saved = []
     best = guess
-    if guess is None:
+    if r == 1 and guess is None:
+        # Cover the selected singletons in pairs. A failure supplies the
+        # incumbent. If all pass, only the no-singleton case needs recovery.
+        labels = [next(iter(t)) for t in selected]
+        for j in range(0, len(labels), 2):
+            block = frozenset(labels[j:j + 2])
+            if not ask(block):
+                best = block
+                break
+            saved.append(block)
+        else:
+            if ask(full):
+                return None, used
+            lo, hi = 1, n
+            while hi - lo > 1:
+                mid = (lo + hi) // 2
+                if ask(frozenset(range(mid))):
+                    lo = mid
+                else:
+                    hi = mid
+            options = list(range(lo))
+            while len(options) > 1:
+                mid = len(options) // 2
+                if ask(frozenset([lo, *options[:mid]])):
+                    options = options[mid:]
+                else:
+                    options = options[:mid]
+            return frozenset([lo, options[0]]), used
+    elif guess is None:
         for i in sorted(full - core):
             a = core | {i}
             if not ask(a):
@@ -112,4 +142,3 @@ def search(n: int, r: int, p: Fraction, rng: Random,
     insured = coin(p, rng)
     core, chosen, rest = draw(n, r, k - int(insured), rng)
     return run(n, r, core, chosen, None if insured else rest[0], oracle)
-
