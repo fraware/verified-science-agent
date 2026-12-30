@@ -133,6 +133,134 @@ theorem shrink (a b : Panel) (L m : ℕ) (sub : a ⊆ b) (bs : b ⊆ s)
     exact bad (v.1 t c (fun j hj => (Finset.mem_insert.mp (ht hj)).resolve_left
       (fun e => n (e ▸ hj))) h.2.1)
 
+abbrev Family := Finset Panel
+def Pass (D : Family) (p : Oracle) := ∀ t ∈ D, p t
+
+/-- Scan in order of increasing cardinality. A failed minimum-layer
+query is accompanied by all smaller successful answers. -/
+theorem scan (D : Family) (valid : ∀ t ∈ D, t ⊆ s)
+    (yes : Win s (fun p => w p ∧ Pass D p) k)
+    (no : ∀ t ∈ D, Win s (fun p => w p ∧ ¬p t ∧
+      ∀ u ∈ D, u.card < t.card → p u) k) : Win s w (k+D.card) := by
+  induction D using Finset.strongInductionOn generalizing w with
+  | _ D ih =>
+    rcases D.eq_empty_or_nonempty with e|ne
+    · subst D
+      exact grow yes (by simp) fun _ h => ⟨h,by simp [Pass]⟩
+    obtain ⟨t,ht,least⟩ := Finset.exists_min_image D Finset.card ne
+    rw [← Finset.card_erase_add_one ht]
+    apply query t (valid t ht)
+    · apply ih (D.erase t) (Finset.erase_ssubset ht)
+        (fun u hu => valid u (Finset.mem_of_mem_erase hu))
+      · apply grow yes (le_refl _)
+        rintro p ⟨⟨h,pt⟩,rest⟩
+        refine ⟨h,?_⟩
+        intro u hu
+        by_cases e : u = t
+        · exact e.symm ▸ pt
+        exact rest u (Finset.mem_erase.mpr ⟨e,hu⟩)
+      intro u hu
+      apply grow (no u (Finset.mem_of_mem_erase hu)) (le_refl _)
+      rintro p ⟨⟨h,pt⟩,bad,pass⟩
+      refine ⟨h,bad,?_⟩
+      intro v hv lt
+      by_cases e : v = t
+      · exact e.symm ▸ pt
+      exact pass v (Finset.mem_erase.mpr ⟨e,hv⟩) lt
+    · apply grow (no t ht) (Nat.le_add_right _ _)
+      exact fun _ h => ⟨h.1,h.2,fun u hu lt => (lt.not_ge (least u hu)).elim⟩
+
+def small (s : Panel) (r : ℕ) := s.powerset.filter fun u => u.card < r
+def star (s : Panel) (r i : ℕ) := (s.powersetCard r).filter fun u => i ∈ u
+
+theorem cover {i : ℕ} (hi : i ∈ s) (rs : r ≤ s.card) (v : Valid s r p)
+    (good : Pass (star s r i) p) : Pass (small s r) p := by
+  intro u hu
+  obtain ⟨us,lt⟩ := Finset.mem_filter.mp hu
+  let a := insert i u
+  have sub : a ⊆ s := Finset.insert_subset hi (Finset.mem_powerset.mp us)
+  have le : a.card ≤ r := (Finset.card_insert_le i u).trans lt
+  obtain ⟨t,ht,eq⟩ := Finset.exists_subset_card_eq
+    (show r - a.card ≤ (s \ a).card by rw [Finset.card_sdiff sub]; omega)
+  have d : Disjoint a t := Finset.disjoint_left.mpr
+    fun _ h h' => (Finset.mem_sdiff.mp (ht h')).2 h
+  apply v.1 u (a ∪ t) ((Finset.subset_insert _ _).trans Finset.subset_union_left)
+  apply good
+  refine Finset.mem_filter.mpr ⟨Finset.mem_powersetCard.mpr
+    ⟨Finset.union_subset sub (ht.trans Finset.sdiff_subset),?_⟩,?_⟩
+  · rw [Finset.card_union_of_disjoint d,eq]; omega
+  exact Finset.mem_union.mpr (Or.inl (Finset.mem_insert_self _ _))
+
+theorem fallback (t : Panel) (ts : t ⊆ s) (sz : t.card = r)
+    (inv : ∀ p, w p → ¬p t) : Win s w (small s r).card := by
+  rw [← Nat.zero_add (small s r).card]
+  apply scan _ (fun u h => Finset.mem_powerset.mp (Finset.mem_filter.mp h).1)
+  · apply done (some t)
+    exact fun p h => ⟨ts,inv p h.1,fun u hu lt => h.2 u
+      (Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr hu,lt.trans_eq sz⟩)⟩
+  intro u hu
+  obtain ⟨us,lt⟩ := Finset.mem_filter.mp hu
+  apply done (some u)
+  exact fun _ h => ⟨Finset.mem_powerset.mp us,h.2.1,fun a ha l => h.2.2 a
+    (Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr ha,l.trans lt⟩) l⟩
+
+/-- Sequential allocation with early exit. A failing query spends the
+unused suffix on its continuation, never on a second whole scan. -/
+theorem phase (D : Family) (valid : ∀ t ∈ D, t ⊆ s) (c : D.card ≤ n)
+    (yes : Win s (fun p => w p ∧ Pass D p) (n-D.card))
+    (no : ∀ t ∈ D, Win s (fun p => w p ∧ ¬p t) (n-D.card)) :
+    Win s w n := by
+  apply grow (scan D valid yes ?_) (by omega) (fun _ h => h)
+  exact fun t ht => grow (no t ht) (le_refl _) fun _ h => ⟨h.1,h.2.1⟩
+
+theorem layers (i : ℕ) (hi : i ∈ s) (rs : r ≤ s.card)
+    (paid : Family) (sub : paid ⊆ s.powersetCard r)
+    (early : (star s r i).card + (small s r).card ≤ n)
+    (late : (s.powersetCard r).card - paid.card + k ≤ n)
+    (valid : ∀ p, w p → Valid s r p ∧ Pass paid p)
+    (next : Win s (fun p => w p ∧ Safe s r p) k) : Win s w n := by
+  let A := star s r i \ paid
+  let B := (s.powersetCard r \ paid) \ A
+  have al : A ⊆ star s r i := Finset.sdiff_subset
+  have asub : A ⊆ s.powersetCard r \ paid := Finset.sdiff_subset_sdiff
+    (Finset.filter_subset _ _) (Finset.Subset.refl _)
+  have ac := Finset.card_le_card al
+  have bc : B.card = (s.powersetCard r).card - paid.card - A.card := by
+    rw [← Finset.card_sdiff sub,← Finset.card_sdiff asub]
+  apply phase A (fun _ h => (Finset.mem_powersetCard.mp
+    (Finset.mem_filter.mp (al h)).1).1) (by omega)
+  · have pass : ∀ p, w p ∧ Pass A p → Pass (small s r) p := by
+      intro p h
+      apply cover hi rs (valid p h.1).1
+      intro t ht
+      by_cases e : t ∈ paid
+      · exact (valid p h.1).2 t e
+      exact h.2 t (Finset.mem_sdiff.mpr ⟨ht,e⟩)
+    have mem : B ⊆ s.powersetCard r := Finset.sdiff_subset.trans Finset.sdiff_subset
+    apply phase B (fun _ h => (Finset.mem_powersetCard.mp (mem h)).1) (by omega)
+    · apply grow next (by omega)
+      rintro p ⟨h,g⟩
+      refine ⟨h.1,?_⟩
+      intro t ht le
+      rcases le.eq_or_lt with e|lt
+      · by_cases a : t ∈ paid
+        · exact (valid p h.1).2 t a
+        by_cases b : t ∈ A
+        · exact h.2 t b
+        exact g t (Finset.mem_sdiff.mpr ⟨Finset.mem_sdiff.mpr
+          ⟨Finset.mem_powersetCard.mpr ⟨ht,e⟩,a⟩,b⟩)
+      exact pass p h t (Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr ht,lt⟩)
+    intro t ht
+    obtain ⟨ts,eq⟩ := Finset.mem_powersetCard.mp (mem ht)
+    apply done (some t)
+    exact fun p h => ⟨ts,h.2,fun u hu lt => pass p h.1 u
+      (Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr hu,lt.trans_eq eq⟩)⟩
+  intro t ht
+  obtain ⟨ts,eq⟩ := Finset.mem_powersetCard.mp (Finset.mem_filter.mp (al ht)).1
+  exact grow (fallback (w := fun p => w p ∧ ¬p t) t ts eq (fun _ h => h.2))
+    (by omega) fun _ h => h
+
 end
 end VSA.Adaptive
 #print axioms VSA.Adaptive.shrink
+#print axioms VSA.Adaptive.layers
