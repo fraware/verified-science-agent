@@ -342,3 +342,26 @@ theorem adaptive {s : Finset ℕ} {r : ℕ} (hr : 0 < r) (big : r < s.card) (T :
 
 end VSA.Smallest
 #print axioms VSA.Smallest.adaptive
+
+namespace VSA.Smallest
+
+/-- A rank-bounded hidden edge would survive in the query indexed by
+its intersection with the known vertices. -/
+theorem traceCover (P : Finset ℕ → Prop) (s v : Finset ℕ) (E : Finset (Finset ℕ))
+    (k : ℕ) (down : ∀ a b, a ⊆ b → P b → P a)
+    (test : ∀ t ⊆ v, t.card ≤ k → (∀ e ∈ E, ¬ e ⊆ t) → P (t ∪ (s \ v)))
+    (u : Finset ℕ) (hu : u ⊆ s) (size : u.card ≤ k) (bad : ¬ P u) :
+    ∃ e ∈ E, e ⊆ u := by
+  by_contra! h
+  have good := test (u ∩ v) Finset.inter_subset_right
+    ((Finset.card_le_card Finset.inter_subset_left).trans size)
+    (fun e he sub => h e he (sub.trans Finset.inter_subset_left))
+  apply bad
+  apply down _ _ _ good
+  intro i hi
+  by_cases hv : i ∈ v
+  · exact Finset.mem_union.mpr (Or.inl (Finset.mem_inter.mpr ⟨hi,hv⟩))
+  exact Finset.mem_union.mpr (Or.inr (Finset.mem_sdiff.mpr ⟨hu hi,hv⟩))
+
+end VSA.Smallest
+#print axioms VSA.Smallest.traceCover

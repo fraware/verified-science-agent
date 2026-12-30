@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "research/uncertain
 try:
     from divergence import audit, _log
     from projection import Projection, Row
-    from search import discover, smallest, tight_regime
+    from search import discover, smallest, sparse, tight_regime
     from signed import minimize
 finally:
     sys.path.pop(0)
@@ -39,6 +39,7 @@ def test_search():
         assert out is None if not edges else out in edges and len(out) == min(map(len, edges))
         good = [s for s in sets if fits(s)]
         assert discover(range(4), fits) == (edges, {s for s in good if not any(s < t for t in good)})
+        assert sparse(range(4), fits, d+1) == edges
     assert len(seen) == 168
 
 
@@ -138,3 +139,14 @@ def test_exact_regime():
                 return not edge <= s
             assert smallest(range(n), single, r) == edge
             assert len(calls) <= comb(n, r)+1
+
+
+def test_sparse_budget():
+    edges = [frozenset((i, i+1)) for i in range(0, 40, 2)]
+    calls = 0
+    def fits(s):
+        nonlocal calls
+        calls += 1
+        return not any(e <= s for e in edges)
+    assert sparse(range(1024), fits, 2) == set(edges)
+    assert calls <= sum(comb(40, k) for k in range(3)) + 20*(2+2*11)

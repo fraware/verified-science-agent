@@ -107,3 +107,33 @@ def tight_regime(n, r):
     return (blocks*r >= (r+1)*(1+(n-1).bit_length())+1 and
             blocks + comb(n-1, r-1) + sum(comb(n, k) for k in range(r))
             <= comb(n, r)+1)
+
+
+def sparse(panel, fits, rank):
+    """Learn just the conflicts with a promised maximum cardinality.
+
+    Keep labels outside discovered edges together. A passed trace remains
+    valid as the outside set shrinks. The rank promise is essential.
+    """
+    if type(rank) is not int or rank < 0:
+        raise ValueError("Invalid rank")
+    panel = frozenset(panel)
+    seen, passed, edges = set(), set(), set()
+    while True:
+        outside = panel - seen
+        for trace in (frozenset(t) for i in range(min(rank, len(seen))+1)
+                      for t in combinations(sorted(seen), i)):
+            if trace in passed or any(e <= trace for e in edges):
+                continue
+            query = trace | outside
+            if fits(query):
+                passed.add(trace)
+            else:
+                edge = isolate(query, fits)
+                if len(edge) > rank:
+                    raise ValueError("Conflict exceeds promised bound")
+                edges.add(edge)
+                seen.update(edge)
+                break
+        else:
+            return frozenset(edges)

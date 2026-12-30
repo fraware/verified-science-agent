@@ -1,0 +1,236 @@
+[
+  {
+    "solver": "highs",
+    "n": 64,
+    "d": 4,
+    "seed": 0,
+    "exact": true,
+    "size": 4,
+    "contains": true,
+    "ms": [
+      0.9065,
+      10.9011
+    ]
+  },
+  {
+    "solver": "highs",
+    "n": 64,
+    "d": 4,
+    "seed": 1,
+    "exact": true,
+    "size": 4,
+    "contains": true,
+    "ms": [
+      3.7995,
+      38.6808
+    ]
+  },
+  {
+    "solver": "highs",
+    "n": 64,
+    "d": 4,
+    "seed": 2,
+    "exact": true,
+    "size": 4,
+    "contains": true,
+    "ms": [
+      0.524,
+      5.5115
+    ]
+  },
+  {
+    "solver": "highs",
+    "n": 256,
+    "d": 8,
+    "seed": 0,
+    "exact": true,
+    "size": 8,
+    "contains": true,
+    "ms": [
+      1.458,
+      86.2286
+    ]
+  },
+  {
+    "solver": "highs",
+    "n": 256,
+    "d": 8,
+    "seed": 1,
+    "exact": true,
+    "size": 8,
+    "contains": true,
+    "ms": [
+      1.5473,
+      43.5025
+    ]
+  },
+  {
+    "solver": "highs",
+    "n": 256,
+    "d": 8,
+    "seed": 2,
+    "exact": true,
+    "size": 8,
+    "contains": true,
+    "ms": [
+      1.3734,
+      49.5882
+    ]
+  },
+  {
+    "solver": "highs",
+    "n": 1024,
+    "d": 16,
+    "seed": 0,
+    "exact": true,
+    "size": 16,
+    "contains": true,
+    "ms": [
+      21.7197,
+      1062.9023
+    ]
+  },
+  {
+    "solver": "highs",
+    "n": 1024,
+    "d": 16,
+    "seed": 1,
+    "exact": true,
+    "size": 16,
+    "contains": true,
+    "ms": [
+      9.8001,
+      1777.686
+    ]
+  },
+  {
+    "solver": "highs",
+    "n": 1024,
+    "d": 16,
+    "seed": 2,
+    "exact": true,
+    "size": 16,
+    "contains": true,
+    "ms": [
+      8.0132,
+      687.3516
+    ]
+  },
+  {
+    "solver": "scip",
+    "n": 64,
+    "d": 4,
+    "seed": 0,
+    "exact": true,
+    "size": 4,
+    "contains": true,
+    "ms": [
+      0.8406,
+      19.7892
+    ]
+  },
+  {
+    "solver": "scip",
+    "n": 64,
+    "d": 4,
+    "seed": 1,
+    "exact": true,
+    "size": 4,
+    "contains": true,
+    "ms": [
+      1.0207,
+      19.1609
+    ]
+  },
+  {
+    "solver": "scip",
+    "n": 64,
+    "d": 4,
+    "seed": 2,
+    "exact": true,
+    "size": 4,
+    "contains": true,
+    "ms": [
+      0.8885,
+      13.514
+    ]
+  },
+  {
+    "solver": "scip",
+    "n": 256,
+    "d": 8,
+    "seed": 0,
+    "exact": true,
+    "size": 8,
+    "contains": true,
+    "ms": [
+      6.0762,
+      130.2931
+    ]
+  },
+  {
+    "solver": "scip",
+    "n": 256,
+    "d": 8,
+    "seed": 1,
+    "exact": true,
+    "size": 8,
+    "contains": true,
+    "ms": [
+      6.4489,
+      145.3928
+    ]
+  },
+  {
+    "solver": "scip",
+    "n": 256,
+    "d": 8,
+    "seed": 2,
+    "exact": true,
+    "size": 8,
+    "contains": true,
+    "ms": [
+      6.2054,
+      151.8198
+    ]
+  },
+  {
+    "solver": "scip",
+    "n": 1024,
+    "d": 16,
+    "seed": 0,
+    "exact": true,
+    "size": 16,
+    "contains": true,
+    "ms": [
+      91.0952,
+      7058.2331
+    ]
+  },
+  {
+    "solver": "scip",
+    "n": 1024,
+    "d": 16,
+    "seed": 1,
+    "exact": true,
+    "size": 16,
+    "contains": true,
+    "ms": [
+      109.721,
+      13610.7007
+    ]
+  },
+  {
+    "solver": "scip",
+    "n": 1024,
+    "d": 16,
+    "seed": 2,
+    "exact": true,
+    "size": 16,
+    "contains": true,
+    "ms": [
+      66.2467,
+      6997.9492
+    ]
+  }
+]
