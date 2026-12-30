@@ -88,3 +88,24 @@ end VSA.Bounds
 #print axioms VSA.Bounds.term
 #print axioms VSA.Bounds.enforce
 #print axioms VSA.Bounds.positiveSpan
+
+namespace VSA.Bounds
+/-- Replacing the lighter endpoint by the midpoint preserves the mixture
+after transferring twice its mass to that midpoint. -/
+theorem bisect {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) :
+    0 ≤ 2*a ∧ 0 ≤ b-a ∧ 2*a+(b-a) = a+b ∧
+    ∀ x y : ℝ, a*x+b*y = (2*a)*((x+y)/2)+(b-a)*y := by
+  refine ⟨by linarith,by linarith,by ring,?_⟩
+  intro x y
+  ring
+
+theorem interval {I : Type} [Fintype I] (l x u : I → ℝ)
+    (h : ∀ i, l i ≤ x i ∧ x i ≤ u i) {a b : ℝ}
+    (outside : (∑ i, u i) < a ∨ b < ∑ i, l i) :
+    ¬ (a ≤ ∑ i, x i) ∨ ¬ ((∑ i, x i) ≤ b) := by
+  rcases outside with below|above
+  · exact Or.inl (not_le.mpr ((Finset.sum_le_sum fun i _ => (h i).2).trans_lt below))
+  exact Or.inr (not_le.mpr (above.trans_le (Finset.sum_le_sum fun i _ => (h i).1)))
+end VSA.Bounds
+#print axioms VSA.Bounds.bisect
+#print axioms VSA.Bounds.interval

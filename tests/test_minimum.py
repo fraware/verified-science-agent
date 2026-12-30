@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "research/uncertain
 try:
     from divergence import audit, _log
     from projection import Projection, Row
-    from search import discover, smallest
+    from search import discover, smallest, tight_regime
     from signed import minimize
 finally:
     sys.path.pop(0)
@@ -114,3 +114,27 @@ def test_logs_and_pool():
     assert audit(pairs, (0, 0), cells=1)[0] == "unknown"
     assert audit(pairs[:1], (0, Q(1, 4)))[0] == "excluded"
     assert audit(pairs, (1, 2))[0] == "excluded"
+
+
+def test_exact_regime():
+    for r in (1, 2, 3):
+        n = 48
+        assert tight_regime(n, r)
+        for hidden in [None, frozenset(range(r)), frozenset(range(n-r, n))]:
+            calls = []
+            def threshold(s):
+                calls.append(s)
+                return len(s) <= r and s != hidden
+            out = smallest(range(n), threshold, r)
+            assert len(calls) <= comb(n, r)+1
+            if hidden is None:
+                assert len(calls) == comb(n, r)+1 and len(out) == r+1
+            else:
+                assert out == hidden
+        for edge in [frozenset(), frozenset(range(r+1)), frozenset(range(0, 2*r+1, 2))]:
+            calls = []
+            def single(s):
+                calls.append(s)
+                return not edge <= s
+            assert smallest(range(n), single, r) == edge
+            assert len(calls) <= comb(n, r)+1

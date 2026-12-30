@@ -251,3 +251,37 @@ theorem fallback {queries blocks star smaller total : ℕ}
 end VSA.Smallest
 #print axioms VSA.Smallest.exactLower
 #print axioms VSA.Smallest.account
+
+namespace VSA.Smallest
+
+/-- Helly with an open strict sublevel set supplies 'basis'. Strict
+convexity supplies uniqueness. A maximal panel is determined by its basis. -/
+theorem dualSize {X : Type} (s : Finset ℕ) (r : ℕ) (panels : Finset (Finset ℕ))
+    (ok : Finset ℕ → X → Prop) (cost : X → ℝ)
+    (down : ∀ a b x, a ⊆ b → ok b x → ok a x)
+    (maximal : ∀ a ∈ panels, ∀ b ∈ panels, ∀ x, ok a x → ok b x → a = b)
+    (unique : ∀ a x y, ok a x → ok a y →
+      (∀ z, ok a z → cost x ≤ cost z) →
+      (∀ z, ok a z → cost y ≤ cost z) → x = y)
+    (basis : ∀ a ∈ panels, ∃ t ⊆ a, t ⊆ s ∧ t.card ≤ r ∧
+      ∃ x, ok a x ∧ ∀ z, ok t z → cost x ≤ cost z) :
+    panels.card ≤ (s.powerset.filter fun t => t.card ≤ r).card := by
+  classical
+  choose f hf using basis
+  let g : ↥panels → Finset ℕ := fun a => f a.val a.property
+  have mem (a : ↥panels) : g a ∈ (s.powerset.filter fun t => t.card ≤ r) :=
+    Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (hf a.val a.property).2.1,
+      (hf a.val a.property).2.2.1⟩
+  let F : ↥panels → ↥(s.powerset.filter fun t => t.card ≤ r) := fun a => ⟨g a,mem a⟩
+  rw [← Fintype.card_coe,← Fintype.card_coe]
+  apply Fintype.card_le_of_injective F
+  intro a b eq
+  have e : f a.val a.property = f b.val b.property := congrArg Subtype.val eq
+  obtain ⟨sa,_,_,x,hx,mx⟩ := hf a.val a.property
+  obtain ⟨sb,_,_,y,hy,my⟩ := hf b.val b.property
+  rw [e] at sa mx
+  have xy := unique _ x y (down _ _ _ sa hx) (down _ _ _ sb hy) mx my
+  exact Subtype.ext (maximal _ a.property _ b.property x hx (xy.symm ▸ hy))
+
+end VSA.Smallest
+#print axioms VSA.Smallest.dualSize

@@ -64,13 +64,39 @@ def scip(rows):
     return result, split-start, perf_counter()-split
 
 
+def cycles(rows):
+    """Exact minimum for this family of functional difference graphs."""
+    graph = {i: (j, b, k) for k, (i, j, b) in enumerate(rows)}
+    if len(graph) != len(rows):
+        raise ValueError("This comparator needs outdegree at most one")
+    done, conflicts = set(), []
+    for start in graph:
+        v, path, seen = start, [], {}
+        while v in graph and v not in done and v not in seen:
+            seen[v] = len(path)
+            v, _, k = graph[v]
+            path.append(k)
+        if v in seen:
+            cycle = path[seen[v]:]
+            if sum(rows[k][2] for k in cycle) < 0:
+                conflicts.append(frozenset(cycle))
+        done.update(seen)
+    return min(conflicts, key=len, default=None)
+
+
 def replay():
     results = []
     for n in (64, 256, 1024):
         for lengths in [(3,), (2, 5, 11)]:
             times = {'highs': [], 'scip': []}
+            graph_ms = []
             for seed in range(3):
                 rows, edges = instance(n, lengths, seed)
+                start = perf_counter()
+                minimum = cycles(rows)
+                graph_ms.append(round((perf_counter()-start)*1000, 4))
+                if minimum not in edges or len(minimum) != min(lengths):
+                    raise RuntimeError("Graph oracle mismatch")
                 def fits(s):
                     return not any(e <= s for e in edges)
                 for name, run in [('highs', highs), ('scip', scip)]:
@@ -78,6 +104,8 @@ def replay():
                     if result not in edges or any(not fits(result-{i}) for i in result):
                         raise RuntimeError((name, seed, result))
                     times[name].append([len(result), round(lp*1000, 4), round(iis*1000, 4)])
+            results.append(dict(n=n, blocks=lengths, solver='functional graph',
+                                minimum=min(lengths), runs_ms=graph_ms))
             for name, runs in times.items():
                 results.append(dict(n=n, blocks=lengths, solver=name, runs=runs,
                                     median_ms=[median(col) for col in list(zip(*runs))[1:]]))
@@ -85,7 +113,7 @@ def replay():
 
 
 if __name__ == '__main__':
-    for run in (highs, scip):
+    for run in (highs, scip, cycles):
         run(instance(32, [3], 0)[0])
     print(json.dumps(dict(highs=hp.Highs().version(), pyscipopt=sc.__version__,
                           platform=platform.machine(), python=platform.python_version(),
