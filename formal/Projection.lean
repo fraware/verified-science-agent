@@ -340,3 +340,17 @@ def sample : List (Row ℚ) :=
 end VSA.Compiler
 #print axioms VSA.Compiler.dropIff
 #print axioms VSA.Compiler.correct
+
+namespace VSA.Compiler
+/-- A two-variable instance exercising crossed labels, correlated shifts,
+zero coefficients and two rounds of generated cuts. -/
+def two : List (Row (ℚ × ℚ)) :=
+  [⟨{0}, fun i => if i = 0 then -1 else 0, fun p => p.1⟩,
+   ⟨{1}, fun i => if i = 1 then -1 else 0, fun p => p.2⟩,
+   ⟨{2}, fun _ => 1, fun _ => -1⟩]
+
+#guard accepts (compile 2 two) {0,1,2} (0,0) == false
+#guard accepts (compile 2 two) {0,1,2} (1/3,2/3) == true
+#guard accepts (compile 2 two) {0,2} (0,0) == true
+#guard accepts (compile 2 two) {0,1,2} (1/3,1/2) == false
+end VSA.Compiler

@@ -203,3 +203,72 @@ end VSA.Aggregation
 #print axioms VSA.Aggregation.pooled
 #print axioms VSA.Aggregation.squareBand
 #print axioms VSA.Aggregation.worst
+
+namespace VSA.Regions
+variable {I P J : Type} {s : Finset I} {R : Finset I → P → Prop}
+
+/-- Exact separation criterion. Rule selection decomposes by support even
+if the allowed tests are restricted, for example to affine halfspaces. -/
+theorem localCover (uses : J → Finset I) (ok : J → P → Prop)
+    (down : ∀ u ⊆ s, ∀ t ⊆ u, ∀ p, R u p → R t p) :
+    Represents R s uses ok ↔
+      (∀ j, uses j ⊆ s → ∀ p, R (uses j) p → ok j p) ∧
+      (∀ u ⊆ s, ∀ p, Minimal R u p → ∃ j, uses j = u ∧ ¬ ok j p) := by
+  classical
+  constructor
+  · intro h
+    exact ⟨fun j sub p r => (h _ sub p).mp r j (by rfl),
+      fun _ sub _ b => forced h sub b⟩
+  rintro ⟨valid,cover⟩ u hu p
+  constructor
+  · exact fun h j hj => valid j (hj.trans hu) p (down u hu _ hj p h)
+  intro h
+  by_contra hn
+  let bad := u.powerset.filter fun v => ¬ R v p
+  have mem (v) : v ∈ bad ↔ v ⊆ u ∧ ¬ R v p := by simp [bad]
+  obtain ⟨v,hv,b⟩ := bad.exists_min_image Finset.card ⟨u,(mem u).mpr ⟨by rfl,hn⟩⟩
+  obtain ⟨sub,fail⟩ := (mem v).mp hv
+  have small : Minimal R v p := by
+    refine ⟨fail,?_⟩
+    intro w hw
+    by_contra e
+    exact not_le_of_gt (Finset.card_lt_card hw) (b w ((mem w).mpr ⟨hw.1.trans sub,e⟩))
+  obtain ⟨j,eq,no⟩ := cover _ (sub.trans hu) _ small
+  exact no (h j (by rw [eq]; exact sub))
+
+/-- Robustness against any number of correlated factors. Each cut must have
+nonnegative worst-case slack. No distributional or independence assumption. -/
+theorem robustIff {K : Type} [Fintype K] (uses : J → Finset I)
+    (b : J → ℝ) (v : J → K → ℝ) (T : Finset I → (K → ℝ) → Prop)
+    (rep : Represents T s uses (fun j z => 0 ≤ b j + ∑ i, v j i * z i)) :
+    (∀ z : K → ℝ, (∀ i, -1 ≤ z i ∧ z i ≤ 1) → T s z) ↔
+      ∀ j, uses j ⊆ s → (∑ i, |v j i|) ≤ b j := by
+  constructor
+  · exact fun h j sub => (Aggregation.worst _ _).mp
+      (fun z hz => (rep s (by rfl) z).mp (h z hz) j sub)
+  · exact fun h z hz => (rep s (by rfl) z).mpr
+      (fun j sub => (Aggregation.worst _ _).mpr (h j sub) z hz)
+
+end VSA.Regions
+#print axioms VSA.Regions.localCover
+#print axioms VSA.Regions.robustIff
+
+namespace VSA.Aggregation
+theorem pooledWeights {K : Type} [Fintype K] (w a b : K → ℝ) (l h : ℝ)
+    (hw : ∀ i, 0 ≤ w i) (unit : ∑ i, w i = 1) (pos : ∀ i, 0 < b i) :
+    (l ≤ (∑ i, w i * a i)/(∑ i, w i * b i) ∧
+      (∑ i, w i * a i)/(∑ i, w i * b i) ≤ h) ↔
+    (0 ≤ ∑ i, w i * (a i - l*b i)) ∧ (0 ≤ ∑ i, w i * (h*b i - a i)) := by
+  have somePos : ∃ i, 0 < w i := by
+    by_contra! h
+    have e := Finset.sum_nonpos (s := Finset.univ) (fun i _ => h i)
+    linarith
+  obtain ⟨k,hk⟩ := somePos
+  have d : 0 < ∑ i, w i * b i :=
+    Finset.sum_pos' (fun i _ => mul_nonneg (hw i) (pos i).le)
+      ⟨k,Finset.mem_univ _,mul_pos hk (pos k)⟩
+  rw [pooled d]
+  simp only [mul_sub,Finset.sum_sub_distrib,sub_nonneg,Finset.mul_sum]
+  simp only [mul_left_comm]
+end VSA.Aggregation
+#print axioms VSA.Aggregation.pooledWeights
