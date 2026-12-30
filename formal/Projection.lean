@@ -1,3 +1,4 @@
+import Mathlib.Data.Real.Basic
 import Mathlib.Analysis.Convex.Radon
 import Mathlib.Tactic.Linarith
 
@@ -69,6 +70,7 @@ theorem eliminate [Fintype J] (a : J → ℝ) (C : J → Cut ι B)
           mul_le_mul_of_nonpos_left (h k sk) signs.1.le]
       next => exact le_rfl
 
+omit [DecidableEq ι] in
 /-- A retained row can replace a removed one only where it is active.
 The implication can be restricted to a designated parameter domain. -/
 theorem prune {K : Type} (C : J → Cut ι B) (D : K → Cut ι B) (p : B)
@@ -83,6 +85,7 @@ theorem prune {K : Type} (C : J → Cut ι B) (D : K → Cut ι B) (p : B)
   · intro h j hj
     exact cover j fun k hk => h k (hk.trans hj)
 
+omit [DecidableEq ι] in
 /-- Exact minimum cardinality by scanning violated supports. -/
 theorem minimum {C : J → Cut ι B} {s : Finset ι} {p : B} {j : J}
     (inside : (C j).uses ⊆ s) (bad : (C j).rhs p < 0)
@@ -175,6 +178,27 @@ theorem cell {R : Finset ι → B → Prop} {C : J → Cut ι B}
     exact ⟨fun h => neg.not_ge (h j (by rw [eq])),
       fun t ht k hk => ok k ⟨hk.trans ht.1,fun rev => ht.2 (rev.trans hk)⟩⟩
 
+
+omit [DecidableEq ι] in
+/-- Exact, local test for whether pruning preserves every subset query.
+A proof on the full panel alone does not suffice. -/
+theorem pruneIff {K : Type} (C : J → Cut ι B) (D : K → Cut ι B) (p : B)
+    (keep : ∀ k, ∃ j, D k = C j) :
+    (∀ s, Holds C s p ↔ Holds D s p) ↔
+    ∀ j, Holds D (C j).uses p → 0 ≤ (C j).rhs p := by
+  constructor
+  · intro h j hj
+    exact (h _).mpr hj j (by rfl)
+  · intro cover s
+    exact prune C D p keep cover s
+
+/-- On the nonnegative orthant, smaller normalized coefficients yield a
+stronger inequality with the same unit threshold. -/
+theorem orthantDominance {K : Type} [Fintype K] (a b p : K → ℝ)
+    (ab : ∀ k, a k ≤ b k) (hp : ∀ k, 0 ≤ p k)
+    (h : 1 ≤ ∑ k, a k * p k) : 1 ≤ ∑ k, b k * p k :=
+  h.trans (Finset.sum_le_sum fun k _ => mul_le_mul_of_nonneg_right (ab k) (hp k))
+
 end VSA.Projection
 #print axioms VSA.Projection.eliminate
 #print axioms VSA.Projection.prune
@@ -182,3 +206,5 @@ end VSA.Projection
 #print axioms VSA.Projection.certifiedIff
 #print axioms VSA.Projection.scan
 #print axioms VSA.Projection.cell
+#print axioms VSA.Projection.pruneIff
+#print axioms VSA.Projection.orthantDominance

@@ -243,6 +243,7 @@ variable {V : Type} [AddCommGroup V] [Module ℝ V] [FiniteDimensional ℝ V]
 def Deletions (A : Set V) (F : ι → Set V) (s : Finset ι) (w : s → V) :=
   ∀ i, w i ∈ A ∧ ∀ j : s, j ≠ i → w i ∈ F j
 
+omit [FiniteDimensional ℝ V] in
 /-- All choices of deletion witnesses are independent, even when minimizers
 are nonunique. Radon dependence would construct a joint witness. -/
 theorem deletionIndependent (conv : ∀ j ∈ s, Convex ℝ (F j))
@@ -255,7 +256,7 @@ theorem deletionIndependent (conv : ∀ j ∈ s, Convex ℝ (F j))
   refine ⟨p,fun j hj => ?_⟩
   let i : s := ⟨j,hj⟩
   have side (J : Set s) (hi : i ∈ J) : convexHull ℝ (w '' Jᶜ) ⊆ F j := by
-    rw [convexHull_subset_iff (conv j hj)]
+    rw [Convex.convexHull_subset_iff (conv j hj)]
     rintro _ ⟨l,hl,rfl⟩
     exact (hw l).2 i (fun e => hl (e ▸ hi))
   by_cases e : i ∈ I
@@ -263,6 +264,7 @@ theorem deletionIndependent (conv : ∀ j ∈ s, Convex ℝ (F j))
   · apply side Iᶜ e
     rwa [compl_compl]
 
+omit [AddCommGroup V] [Module ℝ V] [FiniteDimensional ℝ V] in
 theorem deletionExists (ne : A.Nonempty) (inside : ∀ j ∈ s, F j ⊆ A)
     (bad : Conflict F s) : ∃ w, Deletions A F s w := by
   classical
