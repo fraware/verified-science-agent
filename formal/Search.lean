@@ -35,7 +35,12 @@ def enumerate : List Panel → List Test
 def smalls (s : Panel) (r : ℕ) :=
   (panels s).filter fun a => decide (a.card ≤ r+1)
 
-def worlds (s : Panel) (r : ℕ) := enumerate (smalls s r)
+def ordered (s : Panel) (r : ℕ) :=
+  (smalls s r).mergeSort fun a b => decide (a.card ≥ b.card)
+
+theorem orderedMem {s a : Panel} {r : ℕ} : a ∈ ordered s r ↔ a ∈ smalls s r := by simp [ordered]
+
+def worlds (s : Panel) (r : ℕ) := enumerate (ordered s r)
 
 theorem soundWorld {s : Panel} {r : ℕ} (as : List Panel)
     (size : ∀ a ∈ as, a.card ≤ r+1) (f : Test) (h : f ∈ enumerate as) :
@@ -82,14 +87,14 @@ theorem completeWorld {s : Panel} {r : ℕ} {p : Oracle} (v : Valid s r p) :
       rw [e,eq]
       simp only [List.forall_mem_cons,good.2,imp_false]
       exact and_comm
-  obtain ⟨f,hf,e⟩ := aux (smalls s r)
+  obtain ⟨f,hf,e⟩ := aux (ordered s r)
   refine ⟨f,hf,fun t ts => ?_⟩
   rw [e]
   refine ⟨?_,fun h a _ at' => v.1 _ _ at' h⟩
   intro h
   by_contra fail
   obtain ⟨a,at',bad,le⟩ := v.2 t ts fail
-  exact bad (h a (List.mem_filter.mpr ⟨panel.mpr (at'.trans ts),decide_eq_true le⟩) at')
+  exact bad (h a (orderedMem.mpr (List.mem_filter.mpr ⟨panel.mpr (at'.trans ts),decide_eq_true le⟩)) at')
 
 def run (f : Test) : Tree → Option Panel
   | .leaf t => t
@@ -116,9 +121,10 @@ def leaf (s : Panel) (fs : List Test) : Option Tree :=
 def branch (a : Panel) (fs : List Test) (recall : List Test → Option Tree) : Option Tree := do
   let yes := fs.filter fun f => f a
   let no := fs.filter fun f => !f a
-  let l ← recall yes
-  let r ← recall no
-  return .ask a l r
+  if yes.isEmpty || no.isEmpty then none else do
+    let l ← recall yes
+    let r ← recall no
+    return .ask a l r
 
 def build (s : Panel) (qs : List Panel) : ℕ → List Test → Option Tree
   | 0, fs => leaf s fs
@@ -160,6 +166,8 @@ theorem sound {s qs fs k T} (h : build s qs k fs = some T) : Works s qs fs k T :
       obtain ⟨a,ha,br⟩ := found h
       unfold branch at br
       dsimp only at br
+      split at br
+      · contradiction
       cases l : build s qs k (fs.filter fun f => f a) <;> simp [l] at br
       cases r : build s qs k (fs.filter fun f => !f a) <;> simp [r] at br
       subst T
@@ -212,7 +220,28 @@ theorem complete {s qs fs k T} (h : Works s qs fs k T) : build s qs k fs ≠ non
         refine ⟨ar,by omega,?_⟩
         intro f hf
         obtain ⟨m,e⟩ := List.mem_filter.mp hf
-        simpa [run,Bool.not_eq_true.mp e] using g f m
+        have n : f a ≠ true := by simpa using e
+        simpa [run,n] using g f m
+      by_cases ye : (fs.filter fun f => f a).isEmpty = true
+      · apply ir (k := k+1) (fs := fs)
+        refine ⟨ar,by omega,?_⟩
+        intro f hf
+        have n : f a ≠ true := by
+          intro h
+          have m := List.mem_filter.mpr (p := fun g : Test => g a) ⟨hf,h⟩
+          rw [List.isEmpty_iff.mp ye] at m
+          contradiction
+        simpa [run,n] using g f hf
+      by_cases no : (fs.filter fun f => !f a).isEmpty = true
+      · apply il (k := k+1) (fs := fs)
+        refine ⟨al,by omega,?_⟩
+        intro f hf
+        have y : f a = true := by
+          by_contra n
+          have m : f ∈ fs.filter (fun g => !g a) := List.mem_filter.mpr ⟨hf,by simp [n]⟩
+          rw [List.isEmpty_iff.mp no] at m
+          contradiction
+        simpa [run,y] using g f hf
       obtain ⟨u,eu⟩ := Option.ne_none_iff_exists'.mp (il left)
       obtain ⟨v,ev⟩ := Option.ne_none_iff_exists'.mp (ir right)
       rw [build]
@@ -221,7 +250,7 @@ theorem complete {s qs fs k T} (h : Works s qs fs k T) : build s qs k fs ≠ non
       | none =>
         intro bad
         have := List.findSome?_eq_none_iff.mp bad a ha
-        simp [branch,eu,ev] at this
+        simp [branch,eu,ev,ye,no] at this
 
 theorem legalIff (s : Panel) (t : Tree) : allowed (panels s) t ↔ legal s t := by
   induction t with
@@ -234,7 +263,8 @@ theorem same {s : Panel} {p : Oracle} {f : Test} (e : ∀ a ⊆ s, prop f a ↔ 
   | leaf => rfl
   | ask a l r il ir =>
     rw [run,play,il h.2.1,ir h.2.2]
-    exact if_congr (e a h.1) rfl rfl
+    split <;> split <;> try rfl
+    all_goals have hx : f a = true ↔ p a := e a h.1; tauto
 
 theorem transfer {s : Panel} {p : Oracle} {f : Test} (e : ∀ a ⊆ s, prop f a ↔ p a)
     (t : Tree) (h : legal s t) :
@@ -268,7 +298,7 @@ theorem succeeds (s : Panel) (r k : ℕ) : compile s r k ≠ none ↔ Win s (Val
   refine ⟨(legalIff _ _).mpr l,d,?_⟩
   intro f hf
   exact (transfer (p := prop f) (fun _ _ => Iff.rfl) t l).mpr
-    (g _ (soundWorld (smalls s r) (fun a ha => of_decide_eq_true (List.mem_filter.mp ha).2) f hf))
+    (g _ (soundWorld (ordered s r) (fun a ha => of_decide_eq_true (List.mem_filter.mp (orderedMem.mp ha)).2) f hf))
 
 def optimal (s : Panel) (r : ℕ) : Tree :=
   (compile s r (width s.card r+1)).getD (.leaf none)
