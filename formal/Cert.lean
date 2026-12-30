@@ -176,3 +176,33 @@ theorem lower (g : GameData m) (d : Prices m) (k : ℕ) (b : ℚ)
 end VSA.Cert
 #print axioms VSA.Cert.lower
 #print axioms VSA.Cert.upper
+
+namespace VSA.Cert.Example
+open VSA.Adaptive VSA.Search
+
+def both : Panel := {0,1}
+def table (j : Fin 6) : Test := fun a =>
+  match j.val with
+  | 0 => true
+  | 1 => decide (¬both ⊆ a)
+  | 2 => decide (0 ∉ a)
+  | 3 => decide (1 ∉ a)
+  | 4 => decide (a = ∅)
+  | _ => false
+
+def game : GameData 6 := ⟨both,[∅,{0},{1},both],table⟩
+def strategy (i : Fin 4) : Tree :=
+  let x := i.val % 2
+  .ask {x}
+    (if i.val < 2 then .ask both (.leaf none) (.leaf (some both))
+     else .ask {1-x} (.leaf (if i.val = 2 then none else some both)) (.leaf (some {1-x})))
+    (.ask ∅ (.leaf (some {x})) (.leaf (some ∅)))
+
+def prices : Prices 6 := ⟨fun i => if i.val < 4 then 1 else 0,fun _ => 0⟩
+
+-- Executable regression tests, independent of the proofs above.
+#guard primal game strategy (fun _ => 1/4) 2 (3/4) 2
+#guard dual game prices 2 3
+#guard !(dual game prices 2 (299/100))
+#guard !(primal game strategy (fun _ => 1/4) 2 (76/100) 2)
+end VSA.Cert.Example

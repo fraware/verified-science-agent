@@ -90,7 +90,7 @@ theorem leafBound {x : ℕ → Cell} {s U : Panel} (big : 2 ≤ (s.image x).card
   cases a with
   | some t =>
     have h := pure c
-    exact h.2.1 ⟨fun i hi j hj => yes.1 i (h.1 hi) j (h.1 hj),by simp⟩
+    exact False.elim (h.2.1 ⟨fun i hi j hj => yes.1 i (h.1 hi) j (h.1 hj),by simp⟩)
   | none =>
     by_cases same : ∀ i ∈ s, ∀ j ∈ s, (x i).1 = (x j).1
     · have small : (keys x s).card ≤ 1 := by

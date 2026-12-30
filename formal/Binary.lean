@@ -124,10 +124,11 @@ theorem blockSpec (v : Valid s 1 (prop f)) (big : 2 ≤ s.card) (k : ℕ)
       change a.card = _ at eq
       have pos := card_pos.mpr (nonempty_iff_ne_empty.mpr nz)
       have sa := ar.trans rs
+      dsimp only
       split
       next yes =>
         have len := card_sdiff ar
-        change (R \ a).card = _ at len
+        change (R \ a).card = R.card - a.card at len
         refine more (paidStep sa (ih (R \ a) (a::u) (sdiff_subset.trans rs)
           (by omega) (saved h yes) ?_)) (by omega)
         intro i hi miss
