@@ -66,16 +66,20 @@ theorem charge (big : d < s.card) (T : Tree) :
     by_cases eq : u = s
     · subst u
       rw [alt,if_pos rfl] at ok
+      revert ok
       cases a with
-      | none => exact ⟨rfl,not_le.mpr big⟩
-      | some b => exact (ok.2.1 trivial).elim
+      | none => exact fun _ => ⟨rfl,not_le.mpr big⟩
+      | some b => exact fun ok => (ok.2.1 trivial).elim
     obtain ⟨us,sz⟩ := mem_powersetCard.mp ((mem_insert.mp hu).resolve_left eq)
     rw [alt,if_neg eq] at ok
+    revert ok
     cases a with
-    | none => exact (not_le.mpr big ok.1).elim
+    | none => exact fun ok => (not_le.mpr big ok.1).elim
     | some b =>
+      intro ok
       have le : b.card ≤ d := by
-        by_contra no
+        apply Classical.byContradiction
+        intro missing
         exact (ok.2.2 u us (by omega)).2 rfl
       exact ⟨by exact of_not_not fun ne => ok.2.1 ⟨le,ne⟩,fun h => h.2.1 le⟩
   have count : (∑ u ∈ indices s d, score s (alt s d u) T) = (D.card : ℝ) := by
@@ -89,8 +93,9 @@ theorem charge (big : d < s.card) (T : Tree) :
   next ok =>
     have sub : D ⊆ Q := by
       intro u h
-      by_contra no
-      exact (miss u h no).2 ok
+      apply Classical.byContradiction
+      intro missing
+      exact (miss u h missing).2 ok
     have : (D.card : ℝ) ≤ (path (base d) T).card := by exact_mod_cast (card_le_card sub).trans size
     linarith
   have sub : D ⊆ insert guess Q := by
