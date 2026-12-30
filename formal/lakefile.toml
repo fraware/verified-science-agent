@@ -117,3 +117,15 @@ name = "Middle"
 
 [[lean_lib]]
 name = "Cap"
+
+[[lean_lib]]
+name = "Odd"
+
+[[lean_lib]]
+name = "Shadow"
+
+[[lean_lib]]
+name = "Coupled"
+
+[[lean_lib]]
+name = "Parity"
