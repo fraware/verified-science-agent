@@ -49,7 +49,9 @@ theorem twoSpare (v : Down w) (mid : 2*(j+1) ≤ s.card) (pos : 0 < j)
   omega
 
 /-- Omit x. If all other middle panels pass, use the continuation. -/
-theorem skipOne (v : Down w) (mid : 2*(j+1) ≤ s.card) (pos : 0 < j)
+theorem skipWith (v : Down w) (mid : 2*j ≤ s.card)
+    (reserve : ∀ z : World, (∀ p, z p → w p) → Down z → (live s z j).Nonempty →
+      (live s z j).card + 2 ≤ (live s z (j+1)).card)
     (x : Panel) (n : ℕ) (cost : ((live s w (j+1)).erase x).card ≤ n)
     (finish : ∃ ans, ∀ p, w p → Safe s j p →
       (∀ a ∈ (s.powersetCard (j+1)).erase x, p a) → Solves s p ans) :
@@ -59,7 +61,7 @@ theorem skipOne (v : Down w) (mid : 2*(j+1) ≤ s.card) (pos : 0 < j)
     have empty := card_eq_zero.mp (Nat.eq_zero_of_le_zero cost)
     have lower : live s w j = ∅ := by
       by_contra no
-      have := twoSpare v mid pos (nonempty_iff_ne_empty.mpr no)
+      have := reserve w (fun _ h => h) v (nonempty_iff_ne_empty.mpr no)
       have := card_le_card (show live s w (j+1) ⊆ {x} from by
         intro a ha
         exact mem_singleton.mpr (by
@@ -78,12 +80,12 @@ theorem skipOne (v : Down w) (mid : 2*(j+1) ≤ s.card) (pos : 0 < j)
     exact not_mem_empty a (empty ▸ mem_erase.mpr ⟨ne,VSA.Width.mem.mpr ⟨sa,sz,p,hp,bad⟩⟩)
   | succ n ih =>
     by_cases slack : ((live s w (j+1)).erase x).card ≤ n
-    · exact grow (ih v slack finish) (by omega) (fun _ h => h)
+    · exact grow (ih v reserve slack finish) (by omega) (fun _ h => h)
     obtain ⟨a,ha⟩ := card_pos.mp (show 0 < ((live s w (j+1)).erase x).card by omega)
     obtain ⟨_,m⟩ := mem_erase.mp ha
     obtain ⟨sa,sz,_⟩ := VSA.Width.mem.mp m
     apply query a sa
-    · apply ih (fun p h => v p h.1)
+    · apply ih (fun p h => v p h.1) (fun z sub => reserve z (fun p h => (sub p h).1))
       · apply Nat.le_of_lt_succ
         apply lt_of_lt_of_le _ cost
         apply card_lt_card
@@ -106,12 +108,19 @@ theorem skipOne (v : Down w) (mid : 2*(j+1) ≤ s.card) (pos : 0 < j)
       exact VSA.Width.mem.mpr ⟨bs,be,p,h.1,bad⟩
     rcases (live s w j).eq_empty_or_nonempty with z|ne
     · simp [z]
-    have := twoSpare v mid pos ne
+    have := reserve w (fun _ h => h) v ne
     by_cases hit : x ∈ live s w (j+1)
     · rw [card_erase_of_mem hit] at cost; omega
     rw [erase_eq_of_not_mem hit] at cost
     omega
 
+
+theorem skipOne (v : Down w) (mid : 2*(j+1) ≤ s.card) (pos : 0 < j)
+    (x : Panel) (n : ℕ) (cost : ((live s w (j+1)).erase x).card ≤ n)
+    (finish : ∃ ans, ∀ p, w p → Safe s j p →
+      (∀ a ∈ (s.powersetCard (j+1)).erase x, p a) → Solves s p ans) :
+    Win s w n := by
+  exact skipWith v (by omega) (fun _ _ vz => twoSpare vz mid pos) x n cost finish
 
 theorem afterYes {P : Panel} {h n : ℕ} (even : s.card = 2*h)
     (pos : 0 < h) (sub : P ⊆ s) (sz : P.card = h+1) (v : Down w)
