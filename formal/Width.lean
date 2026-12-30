@@ -365,14 +365,26 @@ def track (s : Panel) (w : World) (h j : ℕ) (f : Panel → Panel) (C : Family)
   ∀ t ⊆ s, h ≤ t.card → t.card ≤ j → (∃ p, w p ∧ ¬p t) → f t ∈ C
 
 set_option maxHeartbeats 600000 in
-theorem upperSweep {P : Panel} {h : ℕ} {f : Panel → Panel}
+theorem sweepBudget {P : Panel} {h : ℕ} {f : Panel → Panel}
     (chain : Chains s P h s.card f) (mid : 2*h ≤ s.card+1)
     (hs : h ≤ s.card) (pos : 0 < h) (n j : ℕ) (C : Family)
     (v : Down w) (passed : ∀ p, w p → p P)
     (tr : track s w h j f C) (le : h ≤ j)
-    (cost : C.card + (j+1-h) ≤ n) (finish : Finish s w j) : Win s w n := by
+    (save : ℕ) (one : save ≤ 1) (room : save = 0 ∨ 2*h ≤ s.card)
+    (cost : C.card + (j+1-h) ≤ n+save) (finish : Finish s w j) : Win s w n := by
   induction n generalizing j C w with
-  | zero => omega
+  | zero =>
+    have empty : C = ∅ := card_eq_zero.mp (by omega)
+    obtain ⟨ans,g⟩ := finish
+    apply done ans
+    intro p hp
+    apply g p hp
+    intro b bs bj
+    obtain ⟨a,sa,ba,eq⟩ := project bs bj (by omega : j ≤ s.card)
+    apply v p hp b a ba
+    by_contra fail
+    have m := tr a sa (by omega) eq.le ⟨p,hp,fail⟩
+    exact not_mem_empty _ (empty ▸ m)
   | succ n ih =>
     let U := s.powerset.filter fun t => h ≤ t.card ∧ t.card ≤ j ∧ ∃ p, w p ∧ ¬p t
     rcases U.eq_empty_or_nonempty with z|ne
@@ -426,7 +438,15 @@ theorem upperSweep {P : Panel} {h : ℕ} {f : Panel → Panel}
           (Or.inl (by omega)) _ (solved sa (by omega) fun _ g => g.2)
         have small := weak v (by omega : 2*(h-1)+1 ≤ s.card)
         rw [Nat.sub_add_cancel pos] at small
-        apply le_trans _ (small.trans (cap.trans (by omega)))
+        have enough : (live s w (h-1)).card ≤ n := by
+          rcases room with z|even
+          · omega
+          have m : a ∈ live s w (h-1+1) :=
+            mem.mpr ⟨sa,by omega,p,hp,fail⟩
+          have lt := strict v (by omega : 2*(h-1)+1 ≤ s.card) ⟨a,m⟩ (Or.inl (by omega))
+          rw [Nat.sub_add_cancel pos] at lt
+          omega
+        apply le_trans _ enough
         apply card_le_card
         intro t ht
         obtain ⟨ts,te,q,hq,bad⟩ := mem.mp ht
@@ -435,6 +455,14 @@ theorem upperSweep {P : Panel} {h : ℕ} {f : Panel → Panel}
         _ (by omega) (by omega) (solved sa (by omega) fun _ g => g.2)
       rintro t ts l u ⟨q,hq,bad⟩
       exact tr t ts l (by omega) ⟨q,hq.1,bad⟩
+
+theorem upperSweep {P : Panel} {h : ℕ} {f : Panel → Panel}
+    (chain : Chains s P h s.card f) (mid : 2*h ≤ s.card+1)
+    (hs : h ≤ s.card) (pos : 0 < h) (n j : ℕ) (C : Family)
+    (v : Down w) (passed : ∀ p, w p → p P)
+    (tr : track s w h j f C) (le : h ≤ j)
+    (cost : C.card + (j+1-h) ≤ n) (finish : Finish s w j) : Win s w n :=
+  sweepBudget chain mid hs pos n j C v passed tr le 0 (by decide) (Or.inl rfl) cost finish
 
 theorem outsideCount {P : Panel} (sub : P ⊆ s) (sz : P.card = j+1) :
     (outside s P j).card + (j+1) = s.card.choose j := by

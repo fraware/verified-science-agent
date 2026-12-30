@@ -33,7 +33,6 @@ theorem shrink (d : Dense s (j+1) E) (v : Down w) :
 def Covers (s : Panel) (r : ℕ) (E : Family) (p : Oracle) :=
   Safe s (r-1) p → (∀ t ∈ E, p t) → Safe s r p
 
-
 /-- Strict expansion after every downward-closed transcript. -/
 def Expands (s : Panel) (r : ℕ) (E : Family) :=
   E ⊆ s.powersetCard r ∧ ∀ w, Down w → (live s w (r-1)).Nonempty →
@@ -268,11 +267,12 @@ theorem credit {B u : Panel} (star : Star s B r E) (_bs : B ⊆ s) (sz : B.card 
   next => have := card_le_card sub; omega
 
 set_option maxHeartbeats 850000 in
-theorem insuredScan (B : Panel) (bs : B ⊆ s) (sz : B.card = r) (star : Star s B r E) (d : Expands s r E) (hr : 2 ≤ r) (mid : 2*r ≤ s.card) :
-    Win s (fun p => Valid s r p ∧ Covers s r E p) (E.card+1) := by
-  obtain ⟨j,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show r ≠ 0 by omega)
-  let r := j+1
-  suffices aux : ∀ n : ℕ, ∀ u ⊆ s \ B, ∀ w : World, (∀ p, w p → Valid s r p ∧ Covers s r E p) →
+theorem starWith (B : Panel) (bs : B ⊆ s) (sz : B.card = r) (star : Star s B r E)
+    (hr : 2 ≤ r) (mid : 2*r ≤ s.card) (H : World)
+    (tailGame : ∀ z : World, (∀ p, z p → Valid s r p ∧ H p) → Finish s z r →
+      Win s z (remaining s z r E).card) :
+    Win s (fun p => Valid s r p ∧ H p) (E.card+1) := by
+  suffices aux : ∀ n : ℕ, ∀ u ⊆ s \ B, ∀ w : World, (∀ p, w p → Valid s r p ∧ H p) →
       (∀ p, w p → ∀ i ∈ u, p (insert i B)) → E.card ≤ n + u.card →
       Win s w (n+1) from aux _ ∅ (empty_subset _) _ (fun _ h => h)
         (by simp) (by simp)
@@ -286,10 +286,7 @@ theorem insuredScan (B : Panel) (bs : B ⊆ s) (sz : B.card = r) (star : Star s 
     have enough : u.card*2 ≤ u.card*r := Nat.mul_le_mul_left _ hr
     have tail : prune s r w (remaining s w r E).card := by
       intro z sub fin
-      apply scan d mid _ (fun p h => v p (sub p h)) _ _
-      rotate_left
-      · obtain ⟨ans,g⟩ := fin
-        exact ⟨ans,fun p h safe ok' => g p h ((val p (sub p h)).2 safe ok')⟩
+      apply grow (tailGame z (fun p h => val p (sub p h)) fin) _ (fun _ h => h)
       apply card_le_card
       intro a ha
       obtain ⟨sa,eq,p,h,bad⟩ := VSA.Width.mem.mp (mem_inter.mp ha).1
@@ -327,7 +324,11 @@ theorem insuredScan (B : Panel) (bs : B ⊆ s) (sz : B.card = r) (star : Star s 
 theorem insured (B : Panel) (bs : B ⊆ s) (sz : B.card = r) (star : Star s B r E) (d : Dense s r E) (hr : 2 ≤ r) (mid : 2*r ≤ s.card) :
     Win s (fun p => Valid s r p ∧ Covers s r E p) (E.card+1) := by
   obtain ⟨j,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show r ≠ 0 by omega)
-  exact insuredScan B bs sz star d.expands hr mid
+  apply starWith B bs sz star hr mid
+  intro z val fin
+  obtain ⟨ans,g⟩ := fin
+  exact restricted d mid _ (fun p h => (val p h).1.1) le_rfl
+    ⟨ans,fun p h safe ok => g p h ((val p h).2 safe ok)⟩
 end
 end VSA.Thin
 #print axioms VSA.Thin.surplus
