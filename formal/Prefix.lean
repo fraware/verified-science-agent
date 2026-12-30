@@ -343,8 +343,9 @@ theorem searchSpec {r : ℕ} (big : 2 ≤ s.card) (pos : 0 < r) (v : Valid s r (
     obtain ⟨rfl,lo⟩ := small
     rw [width,min_eq_left (by omega : 1 ≤ s.card/2),Nat.choose_one_right]
     split
-    next hi => exact stageSpec (ordered s) lo hi v _ _ _ (by omega) (by omega)
-      ⟨v.1,by simp⟩ (by simp)
+    next hi =>
+      exact stageSpec (ordered s) lo hi v (s.card+1) 0 [] (by omega) (by omega)
+        ⟨v.1,by simp⟩ (by simp)
     next hi => exact largePairs v (by omega)
   next h => exact directSpec v big (by omega)
 end VSA.Prefix
