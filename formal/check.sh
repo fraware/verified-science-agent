@@ -12,3 +12,6 @@ grep -q 'VSA.attainable' axioms.log
 grep -q "VSA.exact_radius" axioms.log
 grep -q "VSA.fixed_shift_iff" axioms.log
 grep -q "VSA.relaxed_shift_iff" axioms.log
+grep -q "VSA.panel_exclusion" axioms.log
+grep -q "VSA.fixed_frontier" axioms.log
+grep -q "VSA.relaxed_frontier" axioms.log
