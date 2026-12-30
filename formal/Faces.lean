@@ -766,3 +766,85 @@ end
 end VSA.Faces
 #print axioms VSA.Faces.minimum
 #print axioms VSA.Faces.empty
+
+namespace VSA.Faces
+open Classical
+noncomputable section
+variable {X L I : Type} [AddCommGroup X] [Module ℝ X] [PartialOrder L]
+
+/-- Group tests by their exact support. L may be the powerset of reports. -/
+structure Rules (X L : Type) [AddCommGroup X] [Module ℝ X] where
+  idx : L → Type
+  finite : ∀ l, Fintype (idx l)
+  rows : ∀ l, Raw X (idx l)
+
+def passes (D : Raw X I) (R : Rules X L) (l : L) (x : X) :=
+  Holds D x ∧ ∀ t ≤ l, Holds (R.rows t) x
+
+def base (D : Raw X I) (R : Rules X L) (l : L) :
+    Raw X (I ⊕ Σ t : {t : L // t < l}, R.idx t.val) :=
+  ⟨Sum.elim D.f (fun p => (R.rows p.1.val).f p.2),
+   Sum.elim D.b (fun p => (R.rows p.1.val).b p.2)⟩
+
+theorem baseIff (D : Raw X I) (R : Rules X L) (l : L) (x : X) :
+    Holds (base D R l) x ↔ Holds D x ∧ ∀ t < l, passes D R t x := by
+  constructor
+  · intro h
+    have d : Holds D x := fun i => h (.inl i)
+    exact ⟨d,fun _ lt => ⟨d,fun u le j => h (.inr ⟨⟨u,le.trans_lt lt⟩,j⟩)⟩⟩
+  rintro ⟨d,h⟩ (i|⟨t,j⟩)
+  · exact d i
+  exact (h t.val t.property).2 _ le_rfl j
+
+theorem passIff (D : Raw X I) (R : Rules X L) (l : L) (x : X) :
+    passes D R l x ↔ Holds (base D R l) x ∧ Holds (R.rows l) x := by
+  rw [baseIff]
+  constructor
+  · exact fun h => ⟨⟨h.1,fun t lt => ⟨h.1,fun u le => h.2 u (le.trans lt.le)⟩⟩,h.2 _ le_rfl⟩
+  rintro ⟨⟨d,a⟩,b⟩
+  refine ⟨d,?_⟩
+  intro t le
+  rcases le.eq_or_lt with rfl|lt
+  · exact b
+  exact (a t lt).2 _ le_rfl
+
+theorem localIff [WellFoundedLT L] (D : Raw X I) (R T : Rules X L) :
+    (∀ l x, passes D R l x ↔ passes D T l x) ↔
+    ∀ l, Equivalent (base D R l) (R.rows l) (T.rows l) := by
+  have inherited (l : L) (x : X)
+      (h : ∀ t < l, passes D R t x ↔ passes D T t x) :
+      Holds (base D R l) x ↔ Holds (base D T l) x := by
+    rw [baseIff,baseIff]
+    exact and_congr_right fun _ => forall_congr' fun t => forall_congr' (h t)
+  constructor
+  · intro h l x b
+    have eq := h l x
+    have g := (inherited l x (fun t _ => h t x)).mp b
+    simpa only [passIff,b,g,true_and] using eq
+  intro h l x
+  refine wellFounded_lt.induction l ?_
+  intro t ih
+  rw [passIff,passIff,← inherited t x ih]
+  exact and_congr_right (h t x)
+
+def total [Fintype L] (R : Rules X L) : ℕ :=
+  ∑ l, @Fintype.card (R.idx l) (R.finite l)
+
+theorem sumMinimum [Fintype L] [WellFoundedLT L] (D : Raw X I) (R : Rules X L)
+    (n : L → ℕ) (h : ∀ l, Minimum (base D R l) (R.rows l) (n l)) :
+    (∃ T, (∀ l x, passes D R l x ↔ passes D T l x) ∧ total T = ∑ l, n l) ∧
+    ∀ T, (∀ l x, passes D R l x ↔ passes D T l x) → (∑ l, n l) ≤ total T := by
+  choose K inst C eq using fun l => (h l).1
+  let T : Rules X L := ⟨K,inst,C⟩
+  constructor
+  · exact ⟨T,(localIff D R T).mpr (fun l => (eq l).1),
+      Finset.sum_congr rfl fun l _ => (eq l).2⟩
+  intro U hu
+  exact Finset.sum_le_sum fun l _ =>
+    by
+      letI := U.finite l
+      exact (h l).2 (U.idx l) (U.rows l) ((localIff D R U).mp hu l)
+end
+end VSA.Faces
+#print axioms VSA.Faces.localIff
+#print axioms VSA.Faces.sumMinimum

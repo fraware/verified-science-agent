@@ -317,3 +317,17 @@ private def exampleEdge (_ : ℕ) := (true,false)
 #guard check 3 8 exampleEdge (0,0) 1 examplePanel == Verdict.yes
 #guard check 3 8 exampleEdge (10,11) 1 examplePanel == Verdict.no
 end VSA.Pool
+
+namespace VSA.Pool
+theorem width (x : ℚ) (k n : ℕ) :
+    (root x k n).2 - (root x k n).1 = (max 1 x - min 1 x)/2^n := by
+  induction n with
+  | zero => simp [root]
+  | succ n ih =>
+    have eq : (max 1 x - min 1 x)/2^(n+1) = ((max 1 x - min 1 x)/2^n)/2 := by rw [pow_succ]; ring
+    rw [eq]
+    simp only [root]
+    split <;> linarith
+
+end VSA.Pool
+#print axioms VSA.Pool.width
