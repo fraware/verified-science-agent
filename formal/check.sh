@@ -53,7 +53,7 @@ for result in attainable exact_radius fixed_shift_iff relaxed_shift_iff panel_ex
   UniqueSearch.exactCost Direct.directSpec Direct.largePairs Line.lower Line.exact \
   Cert.upper Cert.lower Thin.anchors Thin.insured Thin.guess Thin.protect Thin.lastGuess \
   Thin.balance Thin.expectedSharp Prefix.searchSpec Thin.surplus Thin.spare Middle.compensate Middle.holes Middle.reciprocalExpected Middle.twoSpare Middle.insureAll Middle.sharpExpected Middle.boundaryCap \
-  Odd.proper Odd.pair Odd.lower Odd.couple Odd.upper Odd.three Odd.exactThree Odd.exactExpected \
+  Odd.proper Odd.pair Odd.lower Odd.couple Odd.upper Odd.three Odd.exactThree Odd.exactExpected Odd.threeCurve Odd.fixedBound \
   Grouped.helly Grouped.minimax \
   Faces.force Faces.lower \
   Faces.synthesize Faces.isFace Faces.leastFace Faces.gapRank \

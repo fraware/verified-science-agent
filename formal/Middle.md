@@ -39,13 +39,13 @@ A single live (r−1)-set together with its upper shadow attains equality. Thus 
 
 [Middle.compensate](Middle.lean) combines this construction with the path lower bound. It uses no random relabeling or integer rounding. For n = 6, r = 3 and p = 1/3, the restricted tree costs at most 19 and each of the two guesses costs zero. The exact expected optimum is 19/3.
 
-## Odd high rank, paper proof
+## Odd high rank
 
-The following argument is outside the Lean results above. For n = 2d+1, d ≥ 2, r ≥ d+1 and 1/2 ≤ p ≤ 1, it gives expected cost
+[Odd.exactExpected](Parity.lean) certifies the following exact expected cost for n = 2d+1, d ≥ 1, r ≥ d+1 and 1/2 ≤ p ≤ 1.
 
     (W+3/2)p − 1/2.
 
-This exceeds the single-path lower bound by (1−p)/2. The lower argument also works for d = 1 and for all p. At cap k it implies p ≤ (2k+1)/(2W+3). We leave matching fixed budgets open here.
+[Odd.lower](Odd.lean) also works for d = 1 and for all p. At cap k [Odd.fixedBound](Parity.lean) implies p ≤ (2k+1)/(2W+3), since depth bounds every path length. Matching fixed budgets remain open here. The cost exceeds the one-path expression by (1−p)/2, which vanishes at p = 1.
 
 ### Two reference inputs
 
@@ -55,21 +55,29 @@ For any deterministic tree the number of successes is at most the sum of its que
 
 At a root X of size h the references separate. On the G side there are the L worlds and the single U missing X. Along the G path in this child each probe distinguishes at most one of these worlds from G. A small probe singles out at most one L, and a larger probe can only distinguish the exceptional U. On the H side there are H, F and the remaining U. Each probe distinguishes at most one of these from H. In each child the remaining common leaf earns at most one. These two units are paid by the root. Restore E for at most one further success at a nonleaf, while a leaf still earns at most one overall. Averaging proves the bound.
 
-### Two omissions
+### Three labels
 
-When a nonempty family D of d-sets has proper upper neighborhood N in the h-layer, |N| ≥ |D|+2. Indeed the inclusion graph is connected by single-element exchanges, vertex transitive by permutations and complementation, bipartite and h-regular with h ≥ 3. The cut around D ∪ N has size h(|N|−|D|). Neither side is a singleton, since a missing upper vertex has all its neighbors outside D. The standard [super-edge-connectivity criterion, Theorem 3.2](https://scholars.hkbu.edu.hk/ws/files/55630854/RO_math_ja-40_JA028115.pdf#page=13) excludes a cut of size h. Here is a direct proof as well.
+For d = 1 the proper-shadow estimate below fails. [Odd.three](Three.lean) instead assigns probability (9p−1)/8 to the exact four-query tree and (1−p)/8 to each of the nine immediate guesses. At least one guess is correct on every input. For p ≤ 1/9 uniform guesses suffice. [Odd.threeCurve](Parity.lean) proves the full curve max(0,(9p−1)/2) for 0 ≤ p ≤ 1 and r ≥ 2.
 
-Pick adjacent upper vertices b ∈ N and t outside N in the exchange graph. Write a = b ∩ t. The incidence edge ba crosses the cut. For i in a and y outside b, use the paths
+### Two omissions for d ≥ 2
 
-    b, b−i, b−i+y, a−i+y, a+y, a.
+[Odd.proper](Shadow.lean) proves that a nonempty family D of live d-sets with a known passing h-set has at least two more live h-sets than live d-sets. Write F for the live h-sets and N for the upper neighborhood of D. Every member of D has h extensions in F. The number of incidences from F to d-sets outside D is exactly h(|F|−|D|).
 
-Let I count choices with b−i in D and J count choices with a+y outside N. Both are positive by b ∈ N and the choice of t. There are d−I first and d−J last crossing edges. Each of the IJ paths between opposite internal endpoints contributes a further crossing edge. Their three interior edges are disjoint across these paths, since each determines i and y and the edge types differ by membership of the single element of b outside a and of y. Thus the cut has at least 1+2d−I−J+IJ ≥ 2d > h edges.
+Choose adjacent h-sets b in N and t outside N by a single-element exchange. Write a for their common d-set and y for the element of t outside b. Then a is outside D. Let k be the number of d-subsets of b in D. Panel b contributes h−k missing incidences. Each of the k subsets c in D contributes a distinct further panel c ∪ {y} in F with a missing incidence. Removing the element of b outside a from this panel leaves a d-subset of t, hence outside D.
 
-Choose X uniformly of size h, and P of size h+1 containing X by any fixed rule. Query X. On failure scan d-sets with X as incumbent. On success query P. If P fails scan h-sets except X with incumbent P. If P passes use the chain sweep of [Width](Width.lean). This last branch uses at most W−2 further queries. The ordinary sweep bound is W+n−2h = W−1. To save one unit, at descent from h use strict shadow growth because X is known to pass. In detail the sweep tracks C chains and highest remaining size j. Maintain budget |C|+j−h instead of |C|+j+1−h. Each positive removes a chain and each negative above h decreases j. At h a failure leaves at most |C|−1 live d-sets, by strict growth. At zero budget there is no live set at h and all smaller sets pass. This is the same invariant as sweepBudget with the proper-layer alternative in Width.strict.
+Choose z outside b distinct from y, possible since d ≥ 2. If a ∪ {z} belongs to N it has the missing incidence at a. Otherwise choose any c as above and use c ∪ {z} as in the previous paragraph. This extra panel contains z and omits y, distinguishing it from all earlier panels. We have counted at least h+1 missing incidences. Divisibility by h proves the claim.
 
-Form two modifications. L skips a uniform d-set on the negative X branch. U skips a uniform h-set Y distinct from X on the positive X, negative P branch. In each scan a first failure descends to the next layer with no omissions. For L the two-spare lemma pays for this. For U use the preceding cut argument on the live d-sets, since their upper neighborhood excludes X. With no live lower set, descent is free. Thus L saves a unit on negative X and U saves a unit on positive X, including positive P. Their combined cost for the same X is at most 2W+1 on each input. A loss needs the omitted set to be a unique minimum. The marginal of Y is uniform over all W sets.
+### Coupled trees
 
-Mix the full tree with mass 2p−1 and assign (1−p)/2 each to L, U, a uniform immediate d-guess and a uniform immediate h-guess. The two guesses cover the two possible omission losses. The cost is at most (2p−1)(W+1)+(1−p)(2W+1)/2, as claimed. [two_paths.py](../research/uncertainty/two_paths.py) independently prices all deterministic trees on the scored inputs for n = 3,5 by integer recursion and enumerates proper shadows. It returns dual surplus one in both cases and shadow gaps one and two. The d = 1 exception matters.
+[Odd.couple](Coupled.lean) fixes an h-set X, an (h+1)-set P, a d-set x, and an h-set Y distinct from X. No containment condition on P is needed. Query X. On failure scan d-sets with X as incumbent. On success query P. If P fails scan h-sets except X with incumbent P. If P passes use the chain sweep of [Width](Width.lean). This last branch uses at most W−2 further queries. The ordinary sweep bound is W+n−2h = W−1. To save one unit, at descent from h use strict shadow growth because P contains a passing h-set. In detail the sweep tracks C chains and highest remaining size j. Maintain budget |C|+j−h instead of |C|+j+1−h. Each positive removes a chain and each negative above h decreases j. At h a failure leaves at most |C|−1 live d-sets, by strict growth. At zero budget there is no live set at h and all smaller sets pass. This is the same invariant as sweepBudget with the proper-layer alternative in Width.strict.
+
+Tree L skips x on the negative X branch. Tree U skips Y on the positive X, negative P branch. A first failure during either scan triggers complete descent. For L the two-spare lemma pays for descent. For U the proper-shadow lemma applies throughout the scan because X passed. A scan with no failures returns the incumbent. If this answer loses, the omitted panel is a minimum.
+
+The two trees ask the same opening question. When X fails, L costs at most W and U at most W+1. When X passes, the bounds reverse. This proves a sum of at most 2W+1 queries on each fixed input. Adding worst-case depths separately would lose the saving.
+
+[Odd.upper](Coupled.lean) uses five deterministic seeds. Assign weight 2p−1 to the exact tree and weight (1−p)/2 each to L, U, the guess x and the guess Y. Each tree and its matching guess together earn at least one success. The success mass is at least p and the expected cost is at most (2p−1)(W+1)+(1−p)(2W+1)/2. The proof uses fixed guesses throughout.
+
+[two_paths.py](../research/uncertainty/two_paths.py) independently prices all deterministic trees on the scored inputs for n = 3,5 by integer recursion and enumerates proper shadows. It returns dual surplus one in both cases and shadow gaps one and two. The d = 1 exception concerns the shadow estimate.
 
 ## Five labels with one closed affine inequality each
 

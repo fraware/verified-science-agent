@@ -177,7 +177,9 @@ theorem off (big : d+1 < s.card) (_pos : 0 < d) {u : Panel} (hu : u ∈ tests s 
     u = if a.card ≤ d then a else s := by
   by_cases z : u = ∅
   · subst u
-    exact (diff (by simp only [refQ,if_pos rfl,base]; constructor <;> intro k <;> omega)).elim
+    rw [refQ,if_pos rfl] at diff
+    change ¬(a.card ≤ d+1 ↔ a.card ≤ d) at diff
+    exact (diff ⟨fun h => Nat.le_of_lt_succ (lt_of_le_of_ne h ha),fun h => Nat.le.step h⟩).elim
   by_cases e : u = s
   · subst u
     simp [refQ,z,alt,base,show s.card ≠ d by omega] at diff

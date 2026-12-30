@@ -124,6 +124,7 @@ theorem proper (odd : s.card = 2*d+1) (pos : 2 ≤ d) (v : Down w)
     have h := sum_le_sum (s := F.erase b) (f := fun g => (L g).card + if g ∈ J then 1 else 0)
       (g := fun _ => d+1) (by
         intro g m
+        change (L g).card + (if g ∈ J then 1 else 0) ≤ d+1
         split
         next k => exact (badJ g k).2
         have eq := (mem_powersetCard.mp (fs (mem_of_mem_erase m))).2

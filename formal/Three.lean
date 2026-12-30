@@ -18,6 +18,7 @@ theorem three (size : s.card = 3) (rank : 2 ≤ r) (p c : ℝ)
     unfold C
     rw [card_insert_of_not_mem (by simp),card_image_of_injective _ (fun _ _ h => Option.some.inj h),
       card_powerset,size]
+    decide
   let a := (1-p)/8
   let b := (9*p-1)/8
   have na : 0 ≤ a := by unfold a; linarith
