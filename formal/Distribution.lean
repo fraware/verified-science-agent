@@ -47,7 +47,7 @@ theorem testIff (s : Panel) (fs : List Test) (ts : List Tree) (p : ℚ) :
     refine ⟨le_antisymm le ge,?_,?_⟩
     · intro i hi
       have h := (slackRow (fun j => if i = j then -1 else 0) 0 x _).mp (c i hi (empty_subset _))
-      simpa [mul_ite,hi] using h
+      simpa [apply_ite (fun x : ℚ => (x : ℝ)),mul_ite,hi] using h
     intro f hf
     have h := (slackRow (fun j => -payoff s f (get ts j)) (-p) x _).mp (d f hf (empty_subset _))
     simpa using h
@@ -56,7 +56,7 @@ theorem testIff (s : Panel) (fs : List Test) (ts : List Tree) (p : ℚ) :
     fun i hi _ => (slackRow _ _ _ _).mpr ?_⟩,fun f hf _ => (slackRow _ _ _ _).mpr ?_⟩
   · simp [unit]
   · simp [unit]
-  · simpa [mul_ite,hi] using pos i hi
+  · simpa [apply_ite (fun x : ℚ => (x : ℝ)),mul_ite,hi] using pos i hi
   simpa using ok f hf
 
 def Mixed (s : Panel) (qs : List Panel) (fs : List Test) (k : ℕ) (p : ℚ) :=

@@ -28,10 +28,13 @@ inductive Cone (G : Row → Prop) : Row → Prop
   | row {a} : G a → Cone G a
   | add {a b α β} : 0 ≤ α → 0 ≤ β → Cone G a → Cone G b → Cone G (combine α β a b)
 
+theorem zeroEval (n : ℕ) (x : Point) : eval ⟨0,fun _ => 0⟩ n x = 0 := by
+  induction n <;> simp_all [eval]
+
 theorem nonneg {G : Row → Prop} {a : Row} (h : Cone G a) (n : ℕ) (x : Point)
     (ok : ∀ b, G b → 0 ≤ eval b n x) : 0 ≤ eval a n x := by
   induction h with
-  | zero => induction n <;> simp_all [eval]
+  | zero => rw [zeroEval]
   | row h => exact ok _ h
   | add u v _ _ l r => rw [linear]; exact add_nonneg (mul_nonneg u l) (mul_nonneg v r)
 
@@ -39,9 +42,6 @@ def merge {J : Type} (f : J → Row) (n : ℕ) : J ⊕ J × J → Row
   | .inl j => if (f j).v n = 0 then f j else ⟨0,fun _ => 0⟩
   | .inr (j,k) => if (f j).v n < 0 ∧ 0 < (f k).v n then
       combine ((f k).v n) (-(f j).v n) (f j) (f k) else ⟨0,fun _ => 0⟩
-
-theorem zeroEval (n : ℕ) (x : Point) : eval ⟨0,fun _ => 0⟩ n x = 0 := by
-  induction n <;> simp_all [eval]
 
 theorem cut {J : Type} [Fintype J] (f : J → Row) (n : ℕ) (x : Point) :
     (∀ i, 0 ≤ eval (merge f n i) n x) ↔ ∃ t : ℝ, ∀ j, (f j).v n * t ≤ eval (f j) n x := by
