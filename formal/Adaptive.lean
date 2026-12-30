@@ -1,3 +1,4 @@
+import Mathlib.Tactic.Ring
 import Minimum
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Data.Finset.Powerset
@@ -489,3 +490,69 @@ theorem sharp (s : Panel) (r L m : ℕ) (big : r < s.card) (hr : 0 < r)
 end
 end VSA.Adaptive
 #print axioms VSA.Adaptive.sharp
+
+namespace VSA.Adaptive
+
+theorem square (L : ℕ) (h : 4 ≤ L) : L*L ≤ 2^L := by
+  induction L, h using Nat.le_induction with
+  | base => decide
+  | succ n h ih =>
+    rw [pow_succ]
+    nlinarith
+
+theorem layerRatio {n r : ℕ} (big : 16*(r+1)*(r+1) ≤ n) (j : ℕ) (lt : j < r) :
+    2*(r+1)*n.choose j ≤ n.choose (j+1) := by
+  have b : 2*(r+1)*(j+1) ≤ n-j := by
+    have e := Nat.mul_le_mul_left (2*(r+1)) (show j+1 ≤ r+1 by omega)
+    rw [Nat.le_sub_iff_add_le (by nlinarith : j ≤ n)]
+    nlinarith
+  apply le_of_mul_le_mul_right _ (Nat.succ_pos j)
+  rw [Nat.choose_succ_right_eq]
+  calc
+    _ = n.choose j * (2*(r+1)*(j+1)) := by ring
+    _ ≤ _ := Nat.mul_le_mul_left _ b
+
+theorem earlyBudget {n r m : ℕ} (hr : 0 < r) (big : 16*(r+1)*(r+1) ≤ n)
+    (room : m*(r+1) ≤ n) :
+    (n-1).choose (r-1) + (∑ j ∈ Finset.range r, n.choose j) + m ≤ n.choose r + 1 := by
+  have mono (i j : ℕ) (le : i ≤ j) (jr : j ≤ r) : n.choose i ≤ n.choose j := by
+    induction j, le using Nat.le_induction with
+    | base => exact le_refl _
+    | succ k _ ih =>
+      have e := layerRatio big k jr
+      exact (ih (by omega)).trans ((Nat.le_mul_of_pos_left _ (by omega : 0 < 2*(r+1))).trans e)
+  have size := mono 1 r hr (le_refl _)
+  rw [Nat.choose_one_right] at size
+  have b := layerRatio big (r-1) (by omega)
+  rw [Nat.sub_add_cancel hr] at b
+  have e := Nat.choose_le_choose (r-1) (Nat.sub_le n 1)
+  have sm : (∑ j ∈ Finset.range r, n.choose j) ≤ r*n.choose (r-1) := by
+    calc
+      _ ≤ ∑ _j ∈ Finset.range r, n.choose (r-1) := Finset.sum_le_sum fun j hj =>
+        mono j _ (Nat.le_sub_one_of_lt (Finset.mem_range.mp hj)) (Nat.sub_le _ _)
+      _ = _ := by simp
+  have t := Nat.mul_le_mul_left m (show 2 ≤ r+1 by omega)
+  nlinarith
+
+/-- An explicit uniform regime, without a logarithm or floor hypothesis.
+The smaller finite regime remains available through sharp. -/
+theorem eventual (s : Panel) (r : ℕ) (hr : 0 < r)
+    (big : 16*(r+1)*(r+1) ≤ s.card) (n : ℕ) :
+    Win s (Valid s r) n ↔ s.card.choose r + 1 ≤ n := by
+  let L := s.card / (2*(r+1))
+  have p : 0 < 2*(r+1) := by omega
+  have lo : 8*(r+1) ≤ L := (Nat.le_div_iff_mul_le p).mpr (by nlinarith)
+  have hi : s.card < (L+1)*(2*(r+1)) := by
+    rw [← Nat.div_lt_iff_lt_mul p]
+    exact Nat.lt_succ_self _
+  have room : 2*L*(r+1) ≤ s.card := by
+    rw [show 2*L*(r+1) = L*(2*(r+1)) by ring]
+    exact Nat.div_mul_le_self _ _
+  have sz : s.card ≤ 2^L := by
+    apply le_trans _ (square L (by omega))
+    nlinarith
+  exact sharp s r L (2*L) (by nlinarith) hr sz room (earlyBudget hr big room)
+    (by nlinarith) n
+
+end VSA.Adaptive
+#print axioms VSA.Adaptive.eventual
