@@ -413,7 +413,7 @@ theorem high (s : Panel) (r : ℕ) (large : 2 ≤ s.card) :
   apply query a sa
   · by_cases even : s.card = 2*d
     · exact afterPass sa ea (by omega) (by omega) (by omega)
-        (fun _ hp => hp.1.1) (fun _ hp => hp.2) (by omega)
+        (fun _ hp => hp.1.1) (fun _ hp => hp.2) (by unfold d; omega)
     have sym : s.card.choose (d+1) = s.card.choose d := by
       rw [show d+1 = s.card-d by omega,Nat.choose_symm (by omega)]
     obtain ⟨P,ps,_,eq⟩ := project sa (show a.card ≤ d+2 by omega) (by omega)
