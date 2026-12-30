@@ -5,20 +5,22 @@ python inputs.py
 python row.py
 python compiler_fixture.py
 files=(Table1.lean Compatibility.lean Median.lean Row.lean Projection.lean Regions.lean Minimum.lean Divergence.lean Adaptive.lean Width.lean Low.lean Pairs.lean Exact.lean Affine.lean Faces.lean Subdivision.lean
-       Search.lean Game.lean Mix.lean Promises.lean Polyhedra.lean Distribution.lean Risk.lean Sample.lean Outputs.lean Halfspace.lean Grouped.lean Unique.lean Direct.lean Binary.lean Thin.lean Balance.lean Cert.lean Half.lean Prefix.lean Middle.lean Cap.lean Shadow.lean Odd.lean)
+       Search.lean Game.lean Mix.lean Promises.lean Polyhedra.lean Distribution.lean Risk.lean Sample.lean Outputs.lean Halfspace.lean Grouped.lean Unique.lean Direct.lean Binary.lean Thin.lean Balance.lean Cert.lean Half.lean Prefix.lean Middle.lean Cap.lean Odd.lean Shadow.lean)
 # Fetch only transitive imports of the checked proofs.
 MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
 mapfile -t imports < <(awk '/^import Mathlib/ {print $2}' "${files[@]}" | sort -u)
 lake exe cache get "${imports[@]}"
 mkdir -p .lake/build/lib/lean
 : > axioms.log
+failed=0
 for f in "${files[@]}"; do
   args=()
   if [[ $f =~ ^(Minimum|Adaptive|Width|Low|Pairs|Exact|Affine|Compatibility|Projection|Search|Mix|Game|Distribution|Halfspace|Promises|Sample|Outputs|Direct|Risk|Thin|Binary|Balance|Middle|Shadow|Odd)\.lean$ ]]; then
     args=(-o ".lake/build/lib/lean/${f%.lean}.olean")
   fi
-  lake env lean -t0 -DwarningAsError=true "${args[@]}" "$f" | tee -a axioms.log
+  lake env lean -t0 -DwarningAsError=true "${args[@]}" "$f" | tee -a axioms.log || failed=1
 done
+if (( failed )); then exit 1; fi
 if grep -Eq 'sorryAx|ofReduceBool|implemented_by' axioms.log; then exit 1; fi
 # Require explicit dependency reports for the public results.
 for result in attainable exact_radius fixed_shift_iff relaxed_shift_iff panel_exclusion \

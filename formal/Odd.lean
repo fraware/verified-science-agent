@@ -1,7 +1,8 @@
-import Middle
+import Thin
+import Risk
 
 namespace VSA.Odd
-open VSA.Adaptive VSA.Width VSA.Mix VSA.Thin VSA.Risk VSA.Middle Finset
+open VSA.Adaptive VSA.Width VSA.Mix VSA.Thin VSA.Risk Finset
 noncomputable section
 open Classical
 variable {s : Panel} {w : World} {d r : ℕ}
