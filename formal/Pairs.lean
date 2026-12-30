@@ -129,3 +129,243 @@ theorem edge {j : ℕ} (o : Order s A n) (lt : j < n) (cost : cap m j ≤ 2^k)
   have eq := eq_of_subset_of_card_le (insert_subset it (singleton_subset_iff.mpr xt))
     (by simp [ix]; omega)
   rwa [eq]
+
+inductive Plan (m n : ℕ) : ℕ → ℕ → ℕ → Prop
+  | edge {a k} : a < n → cap m a ≤ 2^k → Plan m n a (a+1) k
+  | ok {k} : Plan m n n (n+1) k
+  | fork {a b k} (c : ℕ) : Plan m n a c k → Plan m n c b k → Plan m n a b (k+1)
+
+theorem bounds {i j : ℕ} (pl : Plan m n i j k) : i < j ∧ j ≤ n+1 := by
+  induction pl <;> omega
+
+theorem execute {a b : ℕ} (o : Order s A n) (plan : Plan m n a b k)
+    (inv : ∀ p, w p → Valid s 1 p ∧ Safe s 1 p ∧ Groups A m n p ∧ p (A a) ∧
+      (if b ≤ n then ¬p (A b) else p (A n) → p s)) : Win s w k := by
+  induction plan generalizing w with
+  | edge lt cost =>
+    apply edge o lt cost
+    intro p hp
+    simpa only [if_pos (show _+1 ≤ n from lt)] using inv p hp
+  | ok =>
+    apply done none
+    intro p hp
+    obtain ⟨_,_,_,pass,h⟩ := inv p hp
+    rw [if_neg (by omega : ¬n+1 ≤ n)] at h
+    exact h pass
+  | fork c left right il ir =>
+    have := bounds right
+    apply query (A c) (o.sub _)
+    · apply ir
+      intro p hp
+      obtain ⟨v,f,g,_,last⟩ := inv p hp.1
+      exact ⟨v,f,g,hp.2,last⟩
+    apply il
+    intro p hp
+    obtain ⟨v,f,g,pass,_⟩ := inv p hp.1
+    exact ⟨v,f,g,pass,by rw [if_pos (by omega : c ≤ n)]; exact hp.2⟩
+
+def extra (n : ℕ) := if n % 2 = 0 then 0 else if n = 5 then 3 else 5
+def count (n : ℕ) := (n-extra n)/2
+
+private theorem search4 : Plan 2 4 2 5 3 :=
+  (.fork 3 (.edge (by decide) (by decide)) 
+    (.fork 4 (.edge (by decide) (by decide)) .ok))
+private theorem search5 : Plan 1 5 2 6 3 :=
+  (.fork 4 
+    (.fork 3 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) 
+    (.fork 5 (.edge (by decide) (by decide)) .ok))
+private theorem search6 : Plan 3 6 2 7 4 :=
+  (.fork 5 
+    (.fork 4 
+    (.fork 3 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) (.edge (by decide) (by decide))) 
+    (.fork 6 (.edge (by decide) (by decide)) .ok))
+private theorem search7 : Plan 1 7 2 8 4 :=
+  (.fork 5 
+    (.fork 3 (.edge (by decide) (by decide)) 
+    (.fork 4 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))) 
+    (.fork 6 (.edge (by decide) (by decide)) 
+    (.fork 7 (.edge (by decide) (by decide)) .ok)))
+private theorem search9 : Plan 2 9 2 10 5 :=
+  (.fork 6 
+    (.fork 4 
+    (.fork 3 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) 
+    (.fork 5 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))) 
+    (.fork 8 
+    (.fork 7 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) 
+    (.fork 9 (.edge (by decide) (by decide)) .ok)))
+private theorem search10 : Plan 5 10 2 11 6 :=
+  (.fork 7 
+    (.fork 4 
+    (.fork 3 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) 
+    (.fork 6 
+    (.fork 5 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) (.edge (by decide) (by decide)))) 
+    (.fork 9 
+    (.fork 8 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) 
+    (.fork 10 (.edge (by decide) (by decide)) .ok)))
+private theorem search11 : Plan 3 11 2 12 6 :=
+  (.fork 8 
+    (.fork 6 
+    (.fork 4 
+    (.fork 3 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) 
+    (.fork 5 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))) 
+    (.fork 7 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))) 
+    (.fork 10 
+    (.fork 9 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) 
+    (.fork 11 (.edge (by decide) (by decide)) .ok)))
+private theorem search12 : Plan 6 12 2 13 7 :=
+  (.fork 8 
+    (.fork 5 
+    (.fork 3 (.edge (by decide) (by decide)) 
+    (.fork 4 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))) 
+    (.fork 6 (.edge (by decide) (by decide)) 
+    (.fork 7 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))))) 
+    (.fork 11 
+    (.fork 10 
+    (.fork 9 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) (.edge (by decide) (by decide))) 
+    (.fork 12 (.edge (by decide) (by decide)) .ok)))
+private theorem search13 : Plan 4 13 2 14 7 :=
+  (.fork 8 
+    (.fork 5 
+    (.fork 3 (.edge (by decide) (by decide)) 
+    (.fork 4 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))) 
+    (.fork 6 (.edge (by decide) (by decide)) 
+    (.fork 7 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))))) 
+    (.fork 11 
+    (.fork 9 (.edge (by decide) (by decide)) 
+    (.fork 10 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))) 
+    (.fork 12 (.edge (by decide) (by decide)) 
+    (.fork 13 (.edge (by decide) (by decide)) .ok))))
+private theorem search14 : Plan 7 14 2 15 8 :=
+  (.fork 8 
+    (.fork 5 
+    (.fork 3 (.edge (by decide) (by decide)) 
+    (.fork 4 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))) 
+    (.fork 6 (.edge (by decide) (by decide)) 
+    (.fork 7 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))))) 
+    (.fork 11 
+    (.fork 9 (.edge (by decide) (by decide)) 
+    (.fork 10 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))) 
+    (.fork 13 
+    (.fork 12 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) 
+    (.fork 14 (.edge (by decide) (by decide)) .ok))))
+private theorem search15 : Plan 5 15 2 16 8 :=
+  (.fork 9 
+    (.fork 5 
+    (.fork 3 (.edge (by decide) (by decide)) 
+    (.fork 4 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))) 
+    (.fork 7 
+    (.fork 6 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) 
+    (.fork 8 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))))) 
+    (.fork 12 
+    (.fork 10 (.edge (by decide) (by decide)) 
+    (.fork 11 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))) 
+    (.fork 14 
+    (.fork 13 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) 
+    (.fork 15 (.edge (by decide) (by decide)) .ok))))
+private theorem search16 : Plan 8 16 2 17 9 :=
+  (.fork 9 
+    (.fork 5 
+    (.fork 3 (.edge (by decide) (by decide)) 
+    (.fork 4 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))) 
+    (.fork 7 
+    (.fork 6 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) 
+    (.fork 8 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))))) 
+    (.fork 13 
+    (.fork 11 
+    (.fork 10 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) 
+    (.fork 12 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))) 
+    (.fork 15 
+    (.fork 14 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) 
+    (.fork 16 (.edge (by decide) (by decide)) .ok))))
+private theorem search17 : Plan 6 17 2 18 9 :=
+  (.fork 10 
+    (.fork 6 
+    (.fork 4 
+    (.fork 3 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) 
+    (.fork 5 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))) 
+    (.fork 8 
+    (.fork 7 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) 
+    (.fork 9 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))))) 
+    (.fork 14 
+    (.fork 12 
+    (.fork 11 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) 
+    (.fork 13 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))) 
+    (.fork 16 
+    (.fork 15 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) 
+    (.fork 17 (.edge (by decide) (by decide)) .ok))))
+private theorem search18 : Plan 9 18 2 19 10 :=
+  (.fork 10 
+    (.fork 6 
+    (.fork 4 
+    (.fork 3 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) 
+    (.fork 5 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))) 
+    (.fork 8 
+    (.fork 7 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) 
+    (.fork 9 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))))) 
+    (.fork 14 
+    (.fork 12 
+    (.fork 11 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) 
+    (.fork 13 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))) 
+    (.fork 16 
+    (.fork 15 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) 
+    (.fork 17 (.edge (by decide) (by decide)) 
+    (.fork 18 (.edge (by decide) (by decide)) .ok)))))
+private theorem search19 : Plan 7 19 2 20 10 :=
+  (.fork 11 
+    (.fork 6 
+    (.fork 4 
+    (.fork 3 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) 
+    (.fork 5 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))) 
+    (.fork 8 
+    (.fork 7 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) 
+    (.fork 9 (.edge (by decide) (by decide)) 
+    (.fork 10 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))))) 
+    (.fork 15 
+    (.fork 13 
+    (.fork 12 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) 
+    (.fork 14 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))) 
+    (.fork 17 
+    (.fork 16 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) 
+    (.fork 18 (.edge (by decide) (by decide)) 
+    (.fork 19 (.edge (by decide) (by decide)) .ok)))))
+theorem smallPlan (lo : 4 ≤ n) (hi : n < 20) (ne : n ≠ 8) :
+    Plan (count n) n 2 (n+1) (n/2+1) := by
+  by_cases e4 : n = 4
+  · subst n; exact search4
+  by_cases e5 : n = 5
+  · subst n; exact search5
+  by_cases e6 : n = 6
+  · subst n; exact search6
+  by_cases e7 : n = 7
+  · subst n; exact search7
+  by_cases e9 : n = 9
+  · subst n; exact search9
+  by_cases e10 : n = 10
+  · subst n; exact search10
+  by_cases e11 : n = 11
+  · subst n; exact search11
+  by_cases e12 : n = 12
+  · subst n; exact search12
+  by_cases e13 : n = 13
+  · subst n; exact search13
+  by_cases e14 : n = 14
+  · subst n; exact search14
+  by_cases e15 : n = 15
+  · subst n; exact search15
+  by_cases e16 : n = 16
+  · subst n; exact search16
+  by_cases e17 : n = 17
+  · subst n; exact search17
+  by_cases e18 : n = 18
+  · subst n; exact search18
+  by_cases e19 : n = 19
+  · subst n; exact search19
+  omega
+private theorem startPlan : Plan 4 8 2 6 4 :=
+  (.fork 4 (.fork 3 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) (.fork 5 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))))
+private theorem lastPlan : Plan 1 8 2 9 4 :=
+  (.fork 5 (.fork 3 (.edge (by decide) (by decide)) (.fork 4 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))) (.fork 7 (.fork 6 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) (.fork 8 (.edge (by decide) (by decide)) .ok)))
+private theorem fivePlan : Plan 2 5 2 5 3 :=
+  (.fork 4 (.fork 3 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) (.edge (by decide) (by decide)))
+private theorem threePlan : Plan 1 3 2 3 1 :=
+  (.edge (by decide) (by decide))
