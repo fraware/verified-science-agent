@@ -445,3 +445,138 @@ theorem complete (o : Order s A n) (eq : s.card = n) (lo : 4 ≤ n) (hi : n < 20
   rw [if_neg (by omega : ¬n+1 ≤ n),eq_of_subset_of_card_le (o.sub n)
     (by rw [o.size _ le_rfl,eq])]
   exact id
+
+theorem odd (o : Order s A n) (eq : s.card = n) (lo : 4 ≤ n) (hi : n < 20)
+    (odd : n % 2 = 1) (inv : ∀ p, w p → Valid s 1 p ∧ Paired A (n/2) p) :
+    Win s w (n/2+2) := by
+  let d := count n
+  let l := n-2*d
+  let t := n/2-d
+  have num : (l = 3 ∧ t = 1 ∧ n = 5) ∨ (l = 5 ∧ t = 2 ∧ 7 ≤ n) := by
+    unfold l t d count extra
+    split_ifs <;> omega
+  apply query (A n \ A (2*d)) (sdiff_subset.trans (o.sub _))
+  · apply complete o eq lo hi
+    intro p hp
+    obtain ⟨v,g⟩ := inv p hp.1
+    exact ⟨v,⟨fun i h => g i (by change i < d at h; omega),hp.2⟩⟩
+  let z := A n \ A (2*(n/2))
+  have zs : z ⊆ s := sdiff_subset.trans (o.sub _)
+  have size : z.card = 1 := by
+    unfold z
+    rw [card_sdiff (show A (2*(n/2)) ⊆ A n from o.mono (by omega)),
+      o.size _ le_rfl,o.size _ (by omega)]
+    omega
+  apply query z zs
+  · let B := fun i => A (2*d+i) \ A (2*d)
+    have ord : Order s B l := by
+      refine ⟨fun i j h => sdiff_subset_sdiff (o.mono (by omega)) (Finset.Subset.refl _),
+        fun _ => sdiff_subset.trans (o.sub _),?_⟩
+      intro i h
+      unfold B
+      rw [card_sdiff (show A (2*d) ⊆ A (2*d+i) from o.mono (by omega)),
+        o.size _ (by omega),o.size _ (by omega)]
+      omega
+    have pl : ∃ k ≤ n/2, Plan t l 2 l k := by
+      rcases num with ⟨e,f,_⟩|⟨e,f,_⟩
+      · rw [e,f]; exact ⟨1,by omega,threePlan⟩
+      rw [e,f]; exact ⟨3,by omega,fivePlan⟩
+    obtain ⟨k,cost,cert⟩ := pl
+    apply grow (execute (w := fun p => (w p ∧ ¬p (A n \ A (2*d))) ∧ p z) ord cert _) cost
+      (fun _ h => h)
+    intro p h
+    obtain ⟨v,g⟩ := inv p h.1.1
+    have aux (i) : B l \ B i ⊆ A n \ A (2*d+i) := by
+      intro x hx
+      obtain ⟨xb,no⟩ := mem_sdiff.mp hx
+      obtain ⟨xb,xa⟩ := mem_sdiff.mp xb
+      exact mem_sdiff.mpr ⟨o.mono (by omega : 2*d+l ≤ n) xb,
+        fun xp => no (mem_sdiff.mpr ⟨xp,xa⟩)⟩
+    have grp : Groups B t l p := by
+      constructor
+      · intro i it
+        apply v.1 _ _ _ (g (d+i) (by omega))
+        intro x hx
+        obtain ⟨xb,no⟩ := mem_sdiff.mp hx
+        obtain ⟨xb,xa⟩ := mem_sdiff.mp xb
+        rw [show 2*(d+i)+2 = 2*d+(2*i+2) by omega,show 2*(d+i) = 2*d+2*i by omega]
+        exact mem_sdiff.mpr ⟨xb,fun xp => no (mem_sdiff.mpr ⟨xp,xa⟩)⟩
+      apply v.1 _ _ _ h.2
+      unfold z
+      rw [show 2*(n/2) = 2*d+2*t by omega]
+      exact aux _
+    refine ⟨v,safe o eq v (m := n/2) ⟨g,h.2⟩ (by omega),grp,first ord (by omega : 0 < t) grp.1,?_⟩
+    rw [if_pos le_rfl]
+    unfold B
+    rw [show 2*d+l = n by omega]
+    exact h.1.2
+  apply done (some z)
+  intro p h
+  obtain ⟨v,g⟩ := inv p h.1.1
+  refine ⟨zs,h.2,?_⟩
+  intro u _ lt
+  rw [card_eq_zero.mp (show u.card = 0 by omega)]
+  exact v.1 _ _ (empty_subset _) (first o (by omega : 0 < n/2) g)
+
+theorem smallCase (s : Panel) (lo : 4 ≤ s.card) (hi : s.card < 20) :
+    Win s (Valid s 1) (s.card+1) := by
+  obtain ⟨A,o⟩ := ordering s
+  suffices aux : ∀ k m : ℕ, m ≤ s.card/2 → k+m = s.card+1 →
+      ∀ w : World, (∀ p, w p → Valid s 1 p ∧ Paired A m p) → Win s w k from
+    aux _ 0 (by omega) (by omega) _ (fun _ h => ⟨h,fun _ e => by omega⟩)
+  intro k
+  induction k with
+  | zero => intro m h e; omega
+  | succ k ih =>
+    intro m le eq w inv
+    by_cases full : m = s.card/2
+    · subst m
+      by_cases even : s.card % 2 = 0
+      · rw [show k+1 = s.card/2+1 by omega]
+        apply complete o rfl lo hi
+        intro p h
+        obtain ⟨v,g⟩ := inv p h
+        rw [show count s.card = s.card/2 by simp [count,extra,even]]
+        refine ⟨v,g,?_⟩
+        rw [show 2*(s.card/2) = s.card by omega,sdiff_self]
+        exact v.1 _ _ (empty_subset _) (first o (by omega : 0 < s.card/2) g)
+      rw [show k+1 = s.card/2+2 by omega]
+      exact odd o rfl lo hi (by omega) inv
+    let a := A (2*m+2) \ A (2*m)
+    have sub : a ⊆ s := sdiff_subset.trans (o.sub _)
+    have sz : a.card = 2 := by
+      unfold a
+      rw [card_sdiff (show A (2*m) ⊆ A (2*m+2) from o.mono (by omega)),
+        o.size _ (by omega),o.size _ (by omega)]
+      omega
+    apply query a sub
+    · apply ih (m+1) (by omega) (by omega)
+      intro p hp
+      obtain ⟨v,g⟩ := inv p hp.1
+      refine ⟨v,fun i h => ?_⟩
+      by_cases e : i = m
+      · subst i; exact hp.2
+      exact g i (by omega)
+    apply descend 1 k (fun p h => (inv p h.1).1.1) (by omega) (by omega)
+      (Or.inl (by omega)) _ (solved sub sz.le fun _ h => h.2)
+    apply le_trans (b := ((s \ A (2*m)).powersetCard 1).card)
+    · apply card_le_card
+      intro b hb
+      obtain ⟨bs,be,p,h,bad⟩ := mem.mp hb
+      obtain ⟨v,g⟩ := inv p h.1
+      obtain ⟨i,rfl⟩ := card_eq_one.mp be
+      refine mem_powersetCard.mpr ⟨singleton_subset_iff.mpr (mem_sdiff.mpr
+        ⟨singleton_subset_iff.mp bs,?_⟩),card_singleton _⟩
+      intro hx
+      have grp : Groups A m (2*m) p := by
+        refine ⟨g,?_⟩
+        rw [sdiff_self]
+        have pos : 0 < m := by
+          have := card_le_card (singleton_subset_iff.mpr hx)
+          rw [card_singleton,o.size _ (by omega)] at this
+          omega
+        exact v.1 _ _ (empty_subset _) (first o pos g)
+      exact bad (single ⟨o.mono,o.sub,fun j hj => o.size j (by omega)⟩ v grp (2*m)
+        le_rfl le_rfl _ (singleton_subset_iff.mpr hx) (card_singleton _))
+    rw [card_powersetCard,Nat.choose_one_right,card_sdiff (o.sub _),o.size _ (by omega)]
+    omega
