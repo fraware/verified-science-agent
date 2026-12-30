@@ -1,5 +1,7 @@
 # A certificate for paired aggregates
 
+See [Sharp.md](Sharp.md) for executable direct search, exact randomized costs, the uniqueness promise and single affine inequalities.
+
 [When pair checks suffice and where they fail](Pairwise.md) covers the general results and the run 4 timing analysis.
 
 Run `bash formal/check.sh` from the repository with Python 3.10+, Git and Elan. The project pins Lean 4.19.0 and Mathlib at c44e0c8. The first run downloads build dependencies. Reproduce the upstream byte check separately with `python research/uncertainty/table1/verify.py --source /path/to/AI-Scientist`.
