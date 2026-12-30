@@ -366,6 +366,7 @@ def highSearch (s : Panel) (f : Test) :=
 
 theorem highSpec (v : Valid s r (prop f)) (big : 2 ≤ s.card) :
     Good s f (s.card.choose (s.card/2)+1) (highSearch s f) := by
+  classical
   let d := s.card/2
   let t := takeSet s (d+1)
   obtain ⟨st,sz⟩ := takeSpec (by omega : d+1 ≤ s.card)
