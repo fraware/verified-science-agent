@@ -131,7 +131,7 @@ theorem edge {j : ℕ} (o : Order s A n) (lt : j < n) (cost : cap m j ≤ 2^k)
     (by simp [ix]; omega)
   rwa [eq]
 
-inductive Plan (m n : ℕ) : ℕ → ℕ → ℕ → Prop
+inductive Plan (m n : ℕ) : ℕ → ℕ → ℕ → Type
   | edge {a k} : a < n → cap m a ≤ 2^k → Plan m n a (a+1) k
   | ok {k} : Plan m n n (n+1) k
   | fork {a b k} (c : ℕ) : Plan m n a c k → Plan m n c b k → Plan m n a b (k+1)
@@ -168,25 +168,25 @@ theorem execute {a b : ℕ} (o : Order s A n) (plan : Plan m n a b k)
 def extra (n : ℕ) := if n % 2 = 0 then 0 else if n = 5 then 3 else 5
 def count (n : ℕ) := (n-extra n)/2
 
-private theorem search4 : Plan 2 4 2 5 3 :=
+private def search4 : Plan 2 4 2 5 3 :=
   (.fork 3 (.edge (by decide) (by decide))
     (.fork 4 (.edge (by decide) (by decide)) .ok))
-private theorem search5 : Plan 1 5 2 6 3 :=
+private def search5 : Plan 1 5 2 6 3 :=
   (.fork 4
     (.fork 3 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))
     (.fork 5 (.edge (by decide) (by decide)) .ok))
-private theorem search6 : Plan 3 6 2 7 4 :=
+private def search6 : Plan 3 6 2 7 4 :=
   (.fork 5
     (.fork 4
     (.fork 3 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) (.edge (by decide) (by decide)))
     (.fork 6 (.edge (by decide) (by decide)) .ok))
-private theorem search7 : Plan 1 7 2 8 4 :=
+private def search7 : Plan 1 7 2 8 4 :=
   (.fork 5
     (.fork 3 (.edge (by decide) (by decide))
     (.fork 4 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))))
     (.fork 6 (.edge (by decide) (by decide))
     (.fork 7 (.edge (by decide) (by decide)) .ok)))
-private theorem search9 : Plan 2 9 2 10 5 :=
+private def search9 : Plan 2 9 2 10 5 :=
   (.fork 6
     (.fork 4
     (.fork 3 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))
@@ -194,7 +194,7 @@ private theorem search9 : Plan 2 9 2 10 5 :=
     (.fork 8
     (.fork 7 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))
     (.fork 9 (.edge (by decide) (by decide)) .ok)))
-private theorem search10 : Plan 5 10 2 11 6 :=
+private def search10 : Plan 5 10 2 11 6 :=
   (.fork 7
     (.fork 4
     (.fork 3 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))
@@ -203,7 +203,7 @@ private theorem search10 : Plan 5 10 2 11 6 :=
     (.fork 9
     (.fork 8 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))
     (.fork 10 (.edge (by decide) (by decide)) .ok)))
-private theorem search11 : Plan 3 11 2 12 6 :=
+private def search11 : Plan 3 11 2 12 6 :=
   (.fork 8
     (.fork 6
     (.fork 4
@@ -213,7 +213,7 @@ private theorem search11 : Plan 3 11 2 12 6 :=
     (.fork 10
     (.fork 9 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))
     (.fork 11 (.edge (by decide) (by decide)) .ok)))
-private theorem search12 : Plan 6 12 2 13 7 :=
+private def search12 : Plan 6 12 2 13 7 :=
   (.fork 8
     (.fork 5
     (.fork 3 (.edge (by decide) (by decide))
@@ -224,7 +224,7 @@ private theorem search12 : Plan 6 12 2 13 7 :=
     (.fork 10
     (.fork 9 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) (.edge (by decide) (by decide)))
     (.fork 12 (.edge (by decide) (by decide)) .ok)))
-private theorem search13 : Plan 4 13 2 14 7 :=
+private def search13 : Plan 4 13 2 14 7 :=
   (.fork 8
     (.fork 5
     (.fork 3 (.edge (by decide) (by decide))
@@ -236,7 +236,7 @@ private theorem search13 : Plan 4 13 2 14 7 :=
     (.fork 10 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))))
     (.fork 12 (.edge (by decide) (by decide))
     (.fork 13 (.edge (by decide) (by decide)) .ok))))
-private theorem search14 : Plan 7 14 2 15 8 :=
+private def search14 : Plan 7 14 2 15 8 :=
   (.fork 8
     (.fork 5
     (.fork 3 (.edge (by decide) (by decide))
@@ -249,7 +249,7 @@ private theorem search14 : Plan 7 14 2 15 8 :=
     (.fork 13
     (.fork 12 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))
     (.fork 14 (.edge (by decide) (by decide)) .ok))))
-private theorem search15 : Plan 5 15 2 16 8 :=
+private def search15 : Plan 5 15 2 16 8 :=
   (.fork 9
     (.fork 5
     (.fork 3 (.edge (by decide) (by decide))
@@ -263,7 +263,7 @@ private theorem search15 : Plan 5 15 2 16 8 :=
     (.fork 14
     (.fork 13 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))
     (.fork 15 (.edge (by decide) (by decide)) .ok))))
-private theorem search16 : Plan 8 16 2 17 9 :=
+private def search16 : Plan 8 16 2 17 9 :=
   (.fork 9
     (.fork 5
     (.fork 3 (.edge (by decide) (by decide))
@@ -278,7 +278,7 @@ private theorem search16 : Plan 8 16 2 17 9 :=
     (.fork 15
     (.fork 14 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))
     (.fork 16 (.edge (by decide) (by decide)) .ok))))
-private theorem search17 : Plan 6 17 2 18 9 :=
+private def search17 : Plan 6 17 2 18 9 :=
   (.fork 10
     (.fork 6
     (.fork 4
@@ -294,7 +294,7 @@ private theorem search17 : Plan 6 17 2 18 9 :=
     (.fork 16
     (.fork 15 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))
     (.fork 17 (.edge (by decide) (by decide)) .ok))))
-private theorem search18 : Plan 9 18 2 19 10 :=
+private def search18 : Plan 9 18 2 19 10 :=
   (.fork 10
     (.fork 6
     (.fork 4
@@ -311,7 +311,7 @@ private theorem search18 : Plan 9 18 2 19 10 :=
     (.fork 15 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))
     (.fork 17 (.edge (by decide) (by decide))
     (.fork 18 (.edge (by decide) (by decide)) .ok)))))
-private theorem search19 : Plan 7 19 2 20 10 :=
+private def search19 : Plan 7 19 2 20 10 :=
   (.fork 11
     (.fork 6
     (.fork 4
@@ -329,46 +329,31 @@ private theorem search19 : Plan 7 19 2 20 10 :=
     (.fork 16 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))
     (.fork 18 (.edge (by decide) (by decide))
     (.fork 19 (.edge (by decide) (by decide)) .ok)))))
-theorem smallPlan (lo : 4 ≤ n) (hi : n < 20) (ne : n ≠ 8) :
-    Plan (count n) n 2 (n+1) (n/2+1) := by
-  by_cases e4 : n = 4
-  · subst n; exact search4
-  by_cases e5 : n = 5
-  · subst n; exact search5
-  by_cases e6 : n = 6
-  · subst n; exact search6
-  by_cases e7 : n = 7
-  · subst n; exact search7
-  by_cases e9 : n = 9
-  · subst n; exact search9
-  by_cases e10 : n = 10
-  · subst n; exact search10
-  by_cases e11 : n = 11
-  · subst n; exact search11
-  by_cases e12 : n = 12
-  · subst n; exact search12
-  by_cases e13 : n = 13
-  · subst n; exact search13
-  by_cases e14 : n = 14
-  · subst n; exact search14
-  by_cases e15 : n = 15
-  · subst n; exact search15
-  by_cases e16 : n = 16
-  · subst n; exact search16
-  by_cases e17 : n = 17
-  · subst n; exact search17
-  by_cases e18 : n = 18
-  · subst n; exact search18
-  by_cases e19 : n = 19
-  · subst n; exact search19
-  omega
-private theorem startPlan : Plan 4 8 2 6 4 :=
+def smallPlan (lo : 4 ≤ n) (hi : n < 20) (ne : n ≠ 8) :
+    Plan (count n) n 2 (n+1) (n/2+1) :=
+  if e4 : n = 4 then by subst n; exact search4 else
+  if e5 : n = 5 then by subst n; exact search5 else
+  if e6 : n = 6 then by subst n; exact search6 else
+  if e7 : n = 7 then by subst n; exact search7 else
+  if e9 : n = 9 then by subst n; exact search9 else
+  if e10 : n = 10 then by subst n; exact search10 else
+  if e11 : n = 11 then by subst n; exact search11 else
+  if e12 : n = 12 then by subst n; exact search12 else
+  if e13 : n = 13 then by subst n; exact search13 else
+  if e14 : n = 14 then by subst n; exact search14 else
+  if e15 : n = 15 then by subst n; exact search15 else
+  if e16 : n = 16 then by subst n; exact search16 else
+  if e17 : n = 17 then by subst n; exact search17 else
+  if e18 : n = 18 then by subst n; exact search18 else
+  if e19 : n = 19 then by subst n; exact search19 else
+  False.elim (by omega)
+def startPlan : Plan 4 8 2 6 4 :=
   (.fork 4 (.fork 3 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) (.fork 5 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))))
-private theorem lastPlan : Plan 1 8 2 9 4 :=
+def lastPlan : Plan 1 8 2 9 4 :=
   (.fork 5 (.fork 3 (.edge (by decide) (by decide)) (.fork 4 (.edge (by decide) (by decide)) (.edge (by decide) (by decide)))) (.fork 7 (.fork 6 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) (.fork 8 (.edge (by decide) (by decide)) .ok)))
-private theorem fivePlan : Plan 2 5 2 5 3 :=
+def fivePlan : Plan 2 5 2 5 3 :=
   (.fork 4 (.fork 3 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) (.edge (by decide) (by decide)))
-private theorem threePlan : Plan 1 3 2 3 1 :=
+def threePlan : Plan 1 3 2 3 1 :=
   (.edge (by decide) (by decide))
 
 def Paired (A : ℕ → Panel) (m : ℕ) (p : Oracle) :=
@@ -477,11 +462,11 @@ theorem odd (o : Order s A n) (eq : s.card = n) (lo : 4 ≤ n) (hi : n < 20)
       rw [card_sdiff (show A (2*d) ⊆ A (2*d+i) from o.mono (by omega)),
         o.size _ (by omega),o.size _ (by omega)]
       omega
-    have pl : ∃ k ≤ n/2, Plan t l 2 l k := by
+    have pl : ∃ k ≤ n/2, Nonempty (Plan t l 2 l k) := by
       rcases num with ⟨e,f,_⟩|⟨e,f,_⟩
-      · rw [e,f]; exact ⟨1,by omega,threePlan⟩
-      rw [e,f]; exact ⟨3,by omega,fivePlan⟩
-    obtain ⟨k,cost,cert⟩ := pl
+      · rw [e,f]; exact ⟨1,by omega,⟨threePlan⟩⟩
+      rw [e,f]; exact ⟨3,by omega,⟨fivePlan⟩⟩
+    obtain ⟨k,cost,⟨cert⟩⟩ := pl
     apply grow (execute (w := fun p => (w p ∧ ¬p (A n \ A (2*d))) ∧ p z) ord cert _) cost
       (fun _ h => h)
     intro p h
