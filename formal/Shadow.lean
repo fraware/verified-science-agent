@@ -97,7 +97,7 @@ theorem proper (odd : s.card = 2*d+1) (pos : 2 ≤ d) (v : Down w)
       fun m => (mem_insert.mp m).elim (fun e => zy e.symm) (fun k => yb (cb k))⟩
   obtain ⟨u,bu,zu,yu⟩ := extra
   let I := (L b).image (fun c => insert y c)
-  have inj : Set.InjOn (fun c => insert y c) (L b) := by
+  have inj : Set.InjOn (fun c : Panel => insert y c) (L b : Set Panel) := by
     intro c hc e he eq
     have h (g : Panel) (m : g ∈ L b) : y ∉ g :=
       fun k => yb (((mem_bipartiteBelow _).mp m).2 k)

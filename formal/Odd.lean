@@ -109,7 +109,10 @@ theorem atLeaf (big : d+1 < s.card) (pos : 0 < d) {C : Family}
           by_contra no
           exact ok.2.2 ∅ (empty_subset _) (by simp [Nat.pos_of_ne_zero no])
         rw [card_eq_zero.mp zero]
-    have emp : D = ∅ := eq_empty_iff_forall_notMem.mpr fun u m => (h u m).2 z
+    have emp : D = ∅ := by
+      by_contra n
+      obtain ⟨u,m⟩ := nonempty_iff_ne_empty.mpr n
+      exact (h u m).2 z
     simp [emp]
   have small : D.card ≤ 1 := card_le_one.mpr fun x hx y hy => (h x hx).1.symm.trans (h y hy).1
   rw [add_zero]
@@ -117,6 +120,9 @@ theorem atLeaf (big : d+1 < s.card) (pos : 0 < d) {C : Family}
 
 def branch (s : Panel) (d : ℕ) (C : Family) (a : Panel) (b : Prop) :=
   C.filter fun u => (refQ s d u a ↔ b)
+
+theorem branchMem {u a : Panel} {C : Family} {b : Prop} (m : u ∈ branch s d C a b) :
+    u ∈ C ∧ (refQ s d u a ↔ b) := mem_filter.mp m
 
 theorem fork (s : Panel) (d : ℕ) (C : Family) (a : Panel) (l t : Tree) :
     tally s d C (.ask a l t) = tally s d (branch s d C a True) l +
@@ -152,15 +158,16 @@ theorem single (big : d+1 < s.card) (pos : 0 < d) (q : Oracle) (T : Tree)
   | ask a l t il it =>
     have res (b : Prop) : Sparse s d (branch s d C a b) q :=
       fun x u m v n => sp x u (mem_filter.mp m).1 v (mem_filter.mp n).1
+    have ss (b : Prop) : branch s d C a b ⊆ tests s d := (filter_subset _ _).trans sub
     rw [fork,queries]
     split
     next h =>
-      have x := il _ ((filter_subset _ _).trans sub) (res True)
+      have x := il _ (ss True) (res True)
       have y := one (s := s) (d := d) _ t (opposite a False (by simp [h]) (sp a))
       push_cast
       linarith
     next h =>
-      have x := it _ ((filter_subset _ _).trans sub) (res False)
+      have x := it _ (ss False) (res False)
       have y := one (s := s) (d := d) _ l (opposite a True (by simp [h]) (sp a))
       push_cast
       linarith
@@ -170,8 +177,7 @@ theorem off (big : d+1 < s.card) (_pos : 0 < d) {u : Panel} (hu : u ∈ tests s 
     u = if a.card ≤ d then a else s := by
   by_cases z : u = ∅
   · subst u
-    simp only [refQ,if_pos rfl,base] at diff
-    omega
+    exact (diff (by simp only [refQ,if_pos rfl,base]; constructor <;> intro k <;> omega)).elim
   by_cases e : u = s
   · subst u
     simp [refQ,z,alt,base,show s.card ≠ d by omega] at diff
@@ -189,7 +195,7 @@ theorem band (big : d+1 < s.card) (pos : 0 < d) {u : Panel} (hu : u ∈ tests s 
   by_cases z : u = ∅
   · subst u
     have ne : (∅ : Panel) ≠ a := by intro e; subst a; simp at ha
-    simp [refQ,base,ha,ne,pos.ne']
+    simp [refQ,base,ha,ne,pos.ne]
   by_cases e : u = s
   · subst u
     have ne : s ≠ a := fun h => by rw [h] at big; omega
@@ -198,14 +204,15 @@ theorem band (big : d+1 < s.card) (pos : 0 < d) {u : Panel} (hu : u ∈ tests s 
   · simp [refQ,z,k,alt,e,base,ha]
   simp [refQ,z,k,alt,e,base,ha,ne_comm]
 
+set_option maxHeartbeats 800000 in
 theorem splitSparse (big : d+1 < s.card) (pos : 0 < d) {C : Family}
     (sub : C ⊆ tests s d) {a : Panel} (ha : a.card = d+1) :
     Sparse s d (branch s d C a True) (base (d+1)) ∧
     Sparse s d (branch s d C a False) (base d) := by
   constructor
   · intro b u hu v hv x y
-    obtain ⟨mu,eu⟩ := mem_filter.mp hu
-    obtain ⟨mv,ev⟩ := mem_filter.mp hv
+    obtain ⟨mu,eu⟩ := branchMem hu
+    obtain ⟨mv,ev⟩ := branchMem hv
     have ku := ((band big pos (sub mu) ha).mp (eu.mpr trivial)).1
     have kv := ((band big pos (sub mv) ha).mp (ev.mpr trivial)).1
     have key (t : Panel) (_m : t ∈ C) (k : t.card ≠ d)
@@ -217,21 +224,27 @@ theorem splitSparse (big : d+1 < s.card) (pos : 0 < d) {C : Family}
       split at bad
       next e =>
         subst t
-        rw [if_neg (by tauto)]
+        rw [if_neg (show ¬b.card ≤ d+1 from fun h => bad ⟨fun _ => h,fun _ => trivial⟩)]
       next =>
-        rw [if_pos (by tauto)]
-        exact Eq.symm (Classical.byContradiction fun h => bad (by tauto))
+        have le : b.card ≤ d+1 := Classical.byContradiction fun no =>
+          bad ⟨And.left,fun h => (no h).elim⟩
+        rw [if_pos le]
+        exact Eq.symm (Classical.byContradiction fun h => bad ⟨And.left,fun g => ⟨g,h⟩⟩)
     exact (key u mu ku x).trans (key v mv kv y).symm
   intro b u hu v hv x y
-  obtain ⟨mu,eu⟩ := mem_filter.mp hu
-  obtain ⟨mv,ev⟩ := mem_filter.mp hv
+  obtain ⟨mu,eu⟩ := branchMem hu
+  obtain ⟨mv,ev⟩ := branchMem hv
   by_cases be : b.card = d+1
   · rw [band big pos (sub mu) be] at x
     rw [band big pos (sub mv) be] at y
     rw [band big pos (sub mu) ha] at eu
     rw [band big pos (sub mv) ha] at ev
     have no : ¬base d b := by unfold base; omega
-    exact (show u = a by tauto).trans (show v = a by tauto).symm
+    have f (i : Panel) (g : ¬(i.card ≠ d ∧ i ≠ b ↔ base d b))
+        (k : i.card ≠ d ∧ i ≠ a ↔ False) : i = a := by
+      by_contra n
+      exact g ⟨fun h => (k.mp ⟨h.1,n⟩).elim,fun h => (no h).elim⟩
+    exact (f u x eu).trans (f v y ev).symm
   exact (off big pos (sub mu) be x).trans (off big pos (sub mv) be y).symm
 
 theorem pair (big : d+1 < s.card) (pos : 0 < d) (T : Tree)
@@ -294,7 +307,7 @@ theorem sizeTests (odd : s.card = 2*d+1) (pos : 0 < d) :
   · simp only [mem_union,mem_powersetCard]; omega
   simp only [mem_insert,mem_union,mem_powersetCard,card_empty]
   have ne : (∅ : Panel) ≠ s := fun e => by subst s; simp at odd
-  simp [ne,pos.ne']
+  simp [ne,pos.ne]
 
 theorem lower (odd : s.card = 2*d+1) (pos : 0 < d) (rank : d+1 ≤ r)
     (p c : ℝ) (h : Expected s r p c) :

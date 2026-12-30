@@ -5,7 +5,7 @@ python inputs.py
 python row.py
 python compiler_fixture.py
 files=(Table1.lean Compatibility.lean Median.lean Row.lean Projection.lean Regions.lean Minimum.lean Divergence.lean Adaptive.lean Width.lean Low.lean Pairs.lean Exact.lean Affine.lean Faces.lean Subdivision.lean
-       Search.lean Game.lean Mix.lean Promises.lean Polyhedra.lean Distribution.lean Risk.lean Sample.lean Outputs.lean Halfspace.lean Grouped.lean Unique.lean Direct.lean Binary.lean Thin.lean Balance.lean Cert.lean Half.lean Prefix.lean Middle.lean Cap.lean Odd.lean Shadow.lean Coupled.lean Parity.lean)
+       Search.lean Game.lean Mix.lean Promises.lean Polyhedra.lean Distribution.lean Risk.lean Sample.lean Outputs.lean Halfspace.lean Grouped.lean Unique.lean Direct.lean Binary.lean Thin.lean Balance.lean Cert.lean Half.lean Prefix.lean Middle.lean Cap.lean Odd.lean Shadow.lean Coupled.lean Three.lean Parity.lean)
 # Fetch only transitive imports of the checked proofs.
 MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
 mapfile -t imports < <(awk '/^import Mathlib/ {print $2}' "${files[@]}" | sort -u)
@@ -15,7 +15,7 @@ mkdir -p .lake/build/lib/lean
 failed=0
 for f in "${files[@]}"; do
   args=()
-  if [[ $f =~ ^(Minimum|Adaptive|Width|Low|Pairs|Exact|Affine|Compatibility|Projection|Search|Mix|Game|Distribution|Halfspace|Promises|Sample|Outputs|Direct|Risk|Thin|Binary|Balance|Middle|Shadow|Odd|Coupled)\.lean$ ]]; then
+  if [[ $f =~ ^(Minimum|Adaptive|Width|Low|Pairs|Exact|Affine|Compatibility|Projection|Search|Mix|Game|Distribution|Halfspace|Promises|Sample|Outputs|Direct|Risk|Thin|Binary|Balance|Middle|Shadow|Odd|Coupled|Three)\.lean$ ]]; then
     args=(-o ".lake/build/lib/lean/${f%.lean}.olean")
   fi
   lake env lean -t0 -DwarningAsError=true "${args[@]}" "$f" | tee -a axioms.log || failed=1
@@ -53,7 +53,7 @@ for result in attainable exact_radius fixed_shift_iff relaxed_shift_iff panel_ex
   UniqueSearch.exactCost Direct.directSpec Direct.largePairs Line.lower Line.exact \
   Cert.upper Cert.lower Thin.anchors Thin.insured Thin.guess Thin.protect Thin.lastGuess \
   Thin.balance Thin.expectedSharp Prefix.searchSpec Thin.surplus Thin.spare Middle.compensate Middle.holes Middle.reciprocalExpected Middle.twoSpare Middle.insureAll Middle.sharpExpected Middle.boundaryCap \
-  Odd.proper Odd.pair Odd.lower Odd.couple Odd.upper Odd.exactExpected \
+  Odd.proper Odd.pair Odd.lower Odd.couple Odd.upper Odd.three Odd.exactThree Odd.exactExpected \
   Grouped.helly Grouped.minimax \
   Faces.force Faces.lower \
   Faces.synthesize Faces.isFace Faces.leastFace Faces.gapRank \
