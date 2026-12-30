@@ -291,10 +291,10 @@ theorem chains (P : Panel) (h : ℕ) (mid : s.card ≤ 2*h) (pos : 0 < h)
       next => exact c a sub no l (by omega)
     intro a sa na la b sb nb ab le eq
     by_cases be : b.card = k+1
-    · have mb := outsideMem.mpr (s := s) (P := P) ⟨sb,be,nb⟩
+    · have mb : b ∈ outside s P (k+1) := outsideMem.mpr ⟨sb,be,nb⟩
       obtain ⟨bs,bk,bn⟩ := outsideMem.mp (ok b mb).1
       by_cases ae : a.card = k+1
-      · have ma := outsideMem.mpr (s := s) (P := P) ⟨sa,ae,na⟩
+      · have ma : a ∈ outside s P (k+1) := outsideMem.mpr ⟨sa,ae,na⟩
         obtain ⟨as',ak,an⟩ := outsideMem.mp (ok a ma).1
         simp only [t,if_pos ae,if_pos be] at eq
         have sub := g _ as' an (by omega) _ bs bn (by omega) bk.le eq
@@ -305,7 +305,138 @@ theorem chains (P : Panel) (h : ℕ) (mid : s.card ≤ 2*h) (pos : 0 < h)
     have ae : a.card ≠ k+1 := by omega
     simp only [t,if_neg ae,if_neg be] at eq
     exact g _ sa na la _ sb nb ab (by omega) eq
+def track (s : Panel) (w : World) (h j : ℕ) (f : Panel → Panel) (C : Family) :=
+  ∀ t ⊆ s, h ≤ t.card → t.card ≤ j → (∃ p, w p ∧ ¬p t) → f t ∈ C
+
+set_option maxHeartbeats 600000 in
+theorem upperSweep {P : Panel} {h : ℕ} {f : Panel → Panel}
+    (chain : Chains s P h s.card f) (mid : 2*h ≤ s.card+1)
+    (hs : h ≤ s.card) (pos : 0 < h) (n j : ℕ) (C : Family)
+    (v : Down w) (passed : ∀ p, w p → p P)
+    (tr : track s w h j f C) (le : h ≤ j)
+    (cost : C.card + (j+1-h) ≤ n) (finish : Finish s w j) : Win s w n := by
+  induction n generalizing j C w with
+  | zero => omega
+  | succ n ih =>
+    let U := s.powerset.filter fun t => h ≤ t.card ∧ t.card ≤ j ∧ ∃ p, w p ∧ ¬p t
+    rcases U.eq_empty_or_nonempty with z|ne
+    · obtain ⟨ans,g⟩ := finish
+      apply done ans
+      intro p hp
+      apply g p hp
+      intro b bs bj
+      obtain ⟨a,asub,ba,eq⟩ := project bs (le_max_left b.card h)
+        (max_le (card_le_card bs) hs)
+      apply v p hp b a ba
+      by_contra fail
+      have u : a ∈ U := mem_filter.mpr ⟨mem_powerset.mpr asub,
+        by omega,by omega,p,hp,fail⟩
+      exact not_mem_empty a (z ▸ u)
+    obtain ⟨a,ha,top⟩ := exists_max_image U Finset.card ne
+    obtain ⟨sub,lo,hi,p,hp,fail⟩ := mem_filter.mp ha
+    have sa := mem_powerset.mp sub
+    have na : ¬ a ⊆ P := fun e => fail (v p hp a P e (passed p hp))
+    have fc := tr a sa lo hi ⟨p,hp,fail⟩
+    apply query a sa
+    · apply ih j (C.erase (f a)) (fun p h => v p h.1) (fun p h => passed p h.1)
+        _ le (by rw [card_erase_of_mem fc]; have := card_pos.mpr ⟨_,fc⟩; omega)
+      · obtain ⟨ans,g⟩ := finish
+        exact ⟨ans,fun p h => g p h.1⟩
+      intro b bs l u bad
+      obtain ⟨q,hq,nq⟩ := bad
+      have b' : b ∈ U := mem_filter.mpr ⟨mem_powerset.mpr bs,l,u,q,hq.1,nq⟩
+      refine mem_erase.mpr ⟨?_,tr b bs l u ⟨q,hq.1,nq⟩⟩
+      intro eq
+      have nb : ¬ b ⊆ P := fun e => nq (v q hq.1 b P e (passed q hq.1))
+      exact nq (v q hq.1 b a (chain.2 _ bs nb l _ sa na (top b b') (card_le_card sa) eq) hq.2)
+    · by_cases eq : j = h
+      · subst j
+        have inj : Set.InjOn f (live s w h) := by
+          intro b hb d hd e
+          obtain ⟨bs,be,q,hq,bq⟩ := mem.mp hb
+          obtain ⟨ds,de,u,hu,du⟩ := mem.mp hd
+          have nb : ¬ b ⊆ P := fun x => bq (v q hq b P x (passed q hq))
+          have nd : ¬ d ⊆ P := fun x => du (v u hu d P x (passed u hu))
+          exact eq_of_subset_of_card_le
+            (chain.2 b bs nb be.ge d ds nd (by omega) (by omega) e) (by omega)
+        have cap : (live s w h).card ≤ C.card := by
+          rw [← card_image_of_injOn inj]
+          apply card_le_card
+          intro y hy
+          obtain ⟨b,hb,rfl⟩ := mem_image.mp hy
+          obtain ⟨bs,be,bad⟩ := mem.mp hb
+          exact tr b bs be.ge be.le bad
+        apply descend (h-1) n (fun p g => v p g.1) (by omega) (by omega)
+          (Or.inl (by omega)) _ (solved sa (by omega) fun _ g => g.2)
+        have small := weak v (by omega : 2*(h-1)+1 ≤ s.card)
+        rw [Nat.sub_add_cancel pos] at small
+        apply le_trans _ (small.trans (cap.trans (by omega)))
+        apply card_le_card
+        intro t ht
+        obtain ⟨ts,te,q,hq,bad⟩ := mem.mp ht
+        exact mem.mpr ⟨ts,te,q,hq.1,bad⟩
+      apply ih (j-1) C (fun p g => v p g.1) (fun p g => passed p g.1)
+        _ (by omega) (by omega) (solved sa (by omega) fun _ g => g.2)
+      rintro t ts l u ⟨q,hq,bad⟩
+      exact tr t ts l (by omega) ⟨q,hq.1,bad⟩
+
+theorem outsideCount {P : Panel} (sub : P ⊆ s) (sz : P.card = j+1) :
+    (outside s P j).card + (j+1) = s.card.choose j := by
+  have e : outside s P j = s.powersetCard j \ P.powersetCard j := by
+    ext a
+    simp only [outsideMem,mem_sdiff,mem_powersetCard]
+    tauto
+  have le : P.powersetCard j ⊆ s.powersetCard j := by
+    intro b hb
+    obtain ⟨t,u⟩ := mem_powersetCard.mp hb
+    exact mem_powersetCard.mpr ⟨t.trans sub,u⟩
+  have eq := card_sdiff_add_card_eq_card le
+  rw [e]
+  simpa [sz] using eq
+
+theorem afterPass {P : Panel} {h : ℕ} (sub : P ⊆ s) (sz : P.card = h+1)
+    (mid : s.card ≤ 2*h) (mid' : 2*h ≤ s.card+1) (pos : 0 < h)
+    (v : Down w) (pass : ∀ p, w p → p P)
+    (cost : s.card.choose h + s.card ≤ n+2*h) : Win s w n := by
+  obtain ⟨f,c⟩ := chains P h mid pos s.card (by have := card_le_card sub; omega)
+  have := outsideCount sub sz
+  have hs := card_le_card sub
+  apply upperSweep c mid' (by omega) pos n s.card (outside s P h) v pass _
+    (by omega) (by omega) ⟨none,fun _ _ g => g _ (Finset.Subset.refl _) le_rfl⟩
+  rintro a sa l u ⟨p,hp,bad⟩
+  exact c.1 a sa (fun e => bad (v p hp _ _ e (pass p hp))) l u
+
+theorem high (s : Panel) (r : ℕ) (large : 2 ≤ s.card) :
+    Win s (Valid s r) (s.card.choose (s.card/2)+1) := by
+  let d := s.card/2
+  obtain ⟨a,sa,_,ea⟩ := project (empty_subset s) (by simp : (∅ : Panel).card ≤ d+1) (by omega)
+  apply query a sa
+  · by_cases even : s.card = 2*d
+    · exact afterPass sa ea (by omega) (by omega) (by omega)
+        (fun _ hp => hp.1.1) (fun _ hp => hp.2) (by omega)
+    have sym : s.card.choose (d+1) = s.card.choose d := by
+      rw [show d+1 = s.card-d by omega,Nat.choose_symm (by omega)]
+    obtain ⟨P,ps,_,eq⟩ := project sa (show a.card ≤ d+2 by omega) (by omega)
+    have nz := Nat.choose_pos (by omega : d ≤ s.card)
+    change Win _ _ (s.card.choose d)
+    rw [← Nat.sub_add_cancel nz]
+    apply query P ps
+    · exact afterPass ps eq (by omega) (by omega) (by omega)
+        (fun _ hp => hp.1.1.1) (fun _ hp => hp.2) (by omega)
+    have miss : a ∉ live s (fun p => (Valid s r p ∧ p a) ∧ ¬p P) (d+1) := by
+      intro ha
+      obtain ⟨_,_,p,h,bad⟩ := mem.mp ha
+      exact bad h.1.2
+    have am := mem_powersetCard.mpr ⟨sa,ea⟩
+    apply descend (d+1) _ (fun _ hp => hp.1.1.1) (by omega) (by omega)
+      (Or.inr ⟨a,am,miss⟩) _ (solved ps eq.le fun _ hp => hp.2)
+    have lt := card_lt_card (show live s (fun p => (Valid s r p ∧ p a) ∧ ¬p P) (d+1)
+        ⊂ s.powersetCard (d+1) from ⟨filter_subset _ _,fun h => miss (h am)⟩)
+    rw [card_powersetCard,sym] at lt
+    omega
+  apply descend d _ (fun _ hp => hp.1.1) (by omega) (by omega) (Or.inl (by omega))
+    _ (solved sa ea.le fun _ hp => hp.2)
+  exact (card_le_card (filter_subset _ _)).trans (card_powersetCard _ _).le
 end
 end VSA.Width
-#print axioms VSA.Width.descend
-#print axioms VSA.Width.chains
+#print axioms VSA.Width.high
