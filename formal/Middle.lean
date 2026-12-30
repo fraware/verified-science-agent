@@ -124,32 +124,74 @@ theorem afterYes {P : Panel} {h n : ℕ} (even : s.card = 2*h)
   rintro a sa l u ⟨p,hp,bad⟩
   exact c.1 a sa (fun e => bad (v p hp _ _ e (pass p hp))) l u
 
-/-- A strategy of depth W that loses only when x itself is a correct answer. -/
-theorem insure (even : s.card = 2*(j+1)) (pos : 0 < j) (r : ℕ)
-    (x : Panel) (mx : x ∈ s.powersetCard (j+1)) :
-    Win s (fun q => Valid s r q ∧ ¬Solves s q (some x)) (s.card.choose (j+1)) := by
+/-- P is a first query whose positive branch already saves one unit. -/
+def Opening (s : Panel) (r d : ℕ) (P : Panel) :=
+  P ⊆ s ∧ P.card = d+1 ∧ Win s (fun q => Valid s r q ∧ q P) (s.card.choose d - 1)
+
+theorem lowOpening {d : ℕ} (hr : 2 ≤ d) (low : 2*d < s.card) :
+    ∃ P, Opening s d d P := by
+  obtain ⟨P,ps,sz⟩ := exists_subset_card_eq (by omega : d+1 ≤ s.card)
+  obtain ⟨B,hb,be⟩ := exists_subset_card_eq
+    (show d ≤ (s \ P).card by rw [card_sdiff ps]; omega)
+  let E := outside s P d
+  have bs := hb.trans sdiff_subset
+  have keep (a : Panel) (sa : a ⊆ s) (eq : a.card = d)
+      (h : ∃ i, a ⊆ insert i B) : a ∈ E := by
+    refine outsideMem.mpr ⟨sa,eq,?_⟩
+    obtain ⟨i,hi⟩ := h
+    intro ap
+    have sub : a ⊆ {i} := by
+      intro x hx
+      exact mem_singleton.mpr ((mem_insert.mp (hi hx)).resolve_right
+        (fun m => (mem_sdiff.mp (hb m)).2 (ap hx)))
+    have := card_le_card sub
+    rw [card_singleton] at this
+    omega
+  have star : Star s B d E := by
+    refine ⟨keep B bs be ⟨0,subset_insert _ _⟩,?_⟩
+    intro i hi a ha
+    obtain ⟨ab,ae⟩ := mem_powersetCard.mp ha
+    exact keep a (ab.trans (insert_subset (mem_sdiff.mp hi).1 bs)) ae ⟨i,ab⟩
+  have count : E.card + (d+1) = s.card.choose d := outsideCount ps sz
+  refine ⟨P,ps,sz,grow (starWith B bs be star hr low.le (fun q => q P) ?_)
+    (by omega) (fun _ h => h)⟩
+  intro z val fin
+  apply descend d _ (fun p h => (val p h).1.1) (by omega) (by omega) (Or.inl low.le) _ fin
+  apply card_le_card
+  intro a ha
+  obtain ⟨sa,ae,p,h,bad⟩ := VSA.Width.mem.mp ha
+  exact mem_inter.mpr ⟨ha,outsideMem.mpr ⟨sa,ae,
+    fun sub => bad ((val p h).1.1 _ _ sub (val p h).2)⟩⟩
+
+theorem opening (rank : 2 ≤ r) (large : 4 ≤ s.card)
+    (regime : 2*r ≤ s.card ∨ s.card % 2 = 0) :
+    ∃ P, Opening s r (min r (s.card/2)) P := by
+  by_cases low : 2*r < s.card
+  · rw [min_eq_left (by omega : r ≤ s.card/2)]
+    exact lowOpening rank low
+  rw [min_eq_right (by omega : s.card/2 ≤ r)]
+  obtain ⟨P,ps,sz⟩ := exists_subset_card_eq (by omega : s.card/2+1 ≤ s.card)
+  exact ⟨P,ps,sz,afterYes (by omega) (by omega) ps sz (fun _ h => h.1.1)
+    (fun _ h => h.2) (by omega)⟩
+
+theorem insureAll {P : Panel} (op : Opening s r (j+1) P)
+    (mid : 2*(j+1) ≤ s.card) (pos : 0 < j) (x : Panel) (mx : x ∈ s.powersetCard (j+1)) :
+    Win s (fun q => Valid s r q ∧ Covers s (j+1) ((s.powersetCard (j+1)).erase x) q)
+      (s.card.choose (j+1)) := by
   have nz := Nat.choose_pos (by omega : j+1 ≤ s.card)
-  obtain ⟨P,ps,sz⟩ := exists_subset_card_eq (by omega : j+1+1 ≤ s.card)
   rw [← Nat.sub_add_cancel nz]
-  apply query P ps
-  · exact afterYes even (by omega) ps sz (fun _ h => h.1.1.1) (fun _ h => h.2) (by omega)
-  apply skipOne (fun _ h => h.1.1.1) even.ge pos x
+  apply query P op.1
+  · exact grow op.2.2 le_rfl (fun _ h => ⟨h.1.1,h.2⟩)
+  apply skipOne (fun _ h => h.1.1.1) mid pos x
   · apply le_trans (b := ((s.powersetCard (j+1)).erase x).card)
     · apply card_le_card
       intro a ha
       obtain ⟨ne,m⟩ := mem_erase.mp ha
       exact mem_erase.mpr ⟨ne,(mem_filter.mp m).1⟩
     rw [card_erase_of_mem mx,card_powersetCard]
-  refine ⟨some P,fun q h safe ok => ⟨ps,h.2,?_⟩⟩
+  refine ⟨some P,fun q h safe ok => ⟨op.1,h.2,?_⟩⟩
   intro t st lt
-  by_cases small : t.card ≤ j
-  · exact safe t st small
-  have eq : t.card = j+1 := by omega
-  by_cases same : t = x
-  · subst t
-    by_contra fail
-    exact h.1.2 ⟨st,fail,fun u hu l => safe u hu (by omega)⟩
-  exact ok t (mem_erase.mpr ⟨same,mem_powersetCard.mpr ⟨st,eq⟩⟩)
+  exact h.1.2 safe ok t st (by have := op.2.1; omega)
 
 theorem reindex {ι : Type} [Fintype ι] (T : ι → Tree) (w : ι → ℝ)
     {p c : ℝ} (l : ∀ i, legal s (T i)) (pos : ∀ i, 0 ≤ w i)
@@ -218,22 +260,38 @@ theorem mixOmissions (C : Family) (nz : 0 < C.card) (big : 2 ≤ s.card)
   rw [sum_const,nsmul_eq_mul,card_univ,Fintype.card_coe,← mul_assoc,scale] at b
   have d := mul_le_mul_of_nonneg_left
     (show (depth U : ℝ) ≤ (C.card : ℝ)+1 by exact_mod_cast du) (sub_nonneg.mpr lo)
-  simp [B,w,Fintype.sum_sum_type,depth]
+  simp [B,w,Fintype.sum_sum_type,depth] at b ⊢
   linarith
 
-theorem evenExpected (even : s.card = 2*(j+1)) (pos : 0 < j) (rank : j+1 ≤ r)
+theorem sharpExpected (rank : 2 ≤ r) (large : 4 ≤ s.card)
+    (regime : 2*r ≤ s.card ∨ s.card % 2 = 0)
     (p c : ℝ) (lo : 1 ≤ 2*p) (hi : p ≤ 1) :
     Expected s r p c ↔ ((width s.card r : ℝ)+2)*p-1 ≤ c := by
-  apply mixOmissions (s.powersetCard (j+1)) _ (by omega) (by omega) _ _ p c lo hi
-  · rw [card_powersetCard]
-    exact Nat.choose_pos (by omega)
-  · rw [card_powersetCard,width,min_eq_right (by omega : s.card/2 ≤ r),
-      show s.card/2 = j+1 by omega]
-  intro x hx
-  rw [card_powersetCard]
-  exact insure even pos r x hx
+  obtain ⟨P,op⟩ := opening rank large regime
+  generalize he : min r (s.card/2) = d at op
+  have size : 2 ≤ d := by omega
+  have mid : 2*d ≤ s.card := by omega
+  cases d with
+  | zero => omega
+  | succ j =>
+    apply mixOmissions (s.powersetCard (j+1)) _ (by omega) (by omega) _ _ p c lo hi
+    · rw [card_powersetCard]
+      exact Nat.choose_pos (by omega)
+    · rw [card_powersetCard,width,he]
+    intro x hx
+    rw [card_powersetCard]
+    apply grow (insureAll op mid (by omega) x hx) le_rfl
+    rintro q ⟨v,no⟩
+    refine ⟨v,fun safe ok t st le => ?_⟩
+    by_cases small : t.card ≤ j
+    · exact safe t st small
+    by_cases same : t = x
+    · subst t
+      by_contra fail
+      exact no ⟨st,fail,fun u hu l => safe u hu (by omega)⟩
+    exact ok t (mem_erase.mpr ⟨same,mem_powersetCard.mpr ⟨st,by omega⟩⟩)
 end
 end VSA.Middle
 #print axioms VSA.Middle.twoSpare
-#print axioms VSA.Middle.insure
-#print axioms VSA.Middle.evenExpected
+#print axioms VSA.Middle.insureAll
+#print axioms VSA.Middle.sharpExpected
