@@ -136,3 +136,46 @@ end VSA.Smallest
 #print axioms VSA.Smallest.profile
 #print axioms VSA.Smallest.flip
 #print axioms VSA.Smallest.lower
+
+namespace VSA.Smallest
+
+def Minimum (P : Finset ℕ → Prop) (s : Finset ℕ) (k : ℕ) :=
+  (∃ t ⊆ s, ¬ P t ∧ t.card = k) ∧ ∀ t ⊆ s, t.card < k → P t
+
+theorem sizes {r : ℕ} (hr : 0 < r) {s t : Finset ℕ}
+    (big : r < s.card) (sub : t ⊆ s) (ht : t.card = r) :
+    Minimum (fits r 0) s (r+1) ∧ Minimum (fits r (code t)) s r := by
+  obtain ⟨u,hu,eq⟩ := Finset.exists_subset_cardinality_eq big
+  refine ⟨⟨⟨u,hu,?_,eq⟩,?_⟩,⟨⟨t,sub,?_,ht⟩,?_⟩⟩
+  · rw [profile r hr,eq]
+    simp
+  · intro v _ h
+    exact (profile r hr _ _).mpr ⟨Nat.le_of_lt_succ h,fun _ => (positive v).ne'⟩
+  · simp [flip r hr ht]
+  · intro v _ h
+    exact (profile r hr _ _).mpr ⟨h.le,fun e => (h.ne e).elim⟩
+
+/-- All feasible replies obtained by testing maximal avoiders of partial
+conflict lists are already maximal for the true problem. -/
+theorem maximal {P : Finset ℕ → Prop} {s a : Finset ℕ}
+    (E : Finset (Finset ℕ)) (valid : ∀ e ∈ E, ∀ b, e ⊆ b → ¬ P b)
+    (sat : P a) (maximalAvoid : ∀ b ⊆ s, a ⊂ b → ∃ e ∈ E, e ⊆ b) :
+    P a ∧ ∀ b ⊆ s, a ⊂ b → ¬ P b := by
+  refine ⟨sat,?_⟩
+  intro b hb h
+  obtain ⟨e,he,sub⟩ := maximalAvoid b hb h
+  exact valid e he b sub
+
+theorem covered {P : Finset ℕ → Prop} {s : Finset ℕ}
+    (E : Finset (Finset ℕ)) (valid : ∀ e ∈ E, ∀ b, e ⊆ b → ¬ P b)
+    (down : ∀ a b, a ⊆ b → P b → P a)
+    (cover : ∀ a ⊆ s, (∀ e ∈ E, ¬ e ⊆ a) → ∃ b, a ⊆ b ∧ P b)
+    (a : Finset ℕ) (ha : a ⊆ s) : P a ↔ ∀ e ∈ E, ¬ e ⊆ a := by
+  refine ⟨fun h e he sub => valid e he a sub h,?_⟩
+  intro h
+  obtain ⟨b,sub,hb⟩ := cover a ha h
+  exact down a b sub hb
+end VSA.Smallest
+#print axioms VSA.Smallest.sizes
+#print axioms VSA.Smallest.maximal
+#print axioms VSA.Smallest.covered

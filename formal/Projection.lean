@@ -455,9 +455,8 @@ theorem testIff (ids : List ℕ) (i : ℕ) :
   unfold test
   rw [correct]
   unfold Fits
-  simp only [List.mem_append,List.mem_singleton,List.mem_map,List.mem_filter,
-    decide_eq_true_eq,or_imp,forall_and,forall_exists_index,and_imp,
-    forall_apply_eq_imp_iff₂]
+  simp only [List.forall_mem_append,List.forall_mem_map,List.forall_mem_singleton]
+  simp only [List.mem_filter,decide_eq_true_eq,and_imp]
   constructor
   · rintro ⟨x,h⟩
     refine ⟨x,?_,?_,?_⟩
@@ -535,3 +534,99 @@ theorem reduceSpec (todo ids : List ℕ) :
 end VSA.Minimize
 #print axioms VSA.Minimize.testIff
 #print axioms VSA.Minimize.reduceSpec
+
+namespace VSA.Minimize
+variable (M : Model)
+
+def Anchors (ids : List ℕ) :=
+  ∀ i ∈ ids, ∃ z, Dom M z ∧ ∀ j ∈ ids, M.labels j ⊆ M.labels i →
+    val M (M.coeff j) z ≤ -1
+
+theorem addDom {x y : Point} {a : ℝ} (hx : Dom M x) (hy : Dom M y)
+    (ha : 0 ≤ a) : Dom M (fun k => x k + a*y k) := by
+  intro d hd
+  have e := linear M d.1 x y 1 a
+  simp only [one_mul] at e
+  rw [e]
+  have z : (0:ℝ) ≤ ↑|d.2| := by exact_mod_cast abs_nonneg d.2
+  exact add_le_of_le_of_nonpos (hx d hd)
+    (mul_nonpos_of_nonneg_of_nonpos ha ((hy d hd).trans (neg_nonpos.mpr z)))
+
+def Mark (ids : List ℕ) (i : ℕ) (x : Point) :=
+  Dom M x ∧ val M (M.coeff i) x = 1 ∧
+  ∀ j ∈ ids, j ≠ i → M.labels j ⊆ M.labels i → val M (M.coeff j) x ≤ -1
+
+theorem mark (ids : List ℕ) (h : Anchors M (reduce M ids ids))
+    (i : ℕ) (hi : i ∈ reduce M ids ids) :
+    ∃ x, Mark M (reduce M ids ids) i x := by
+  obtain ⟨sub,_,priv⟩ := reduceSpec M ids ids
+  obtain ⟨x,dx,pos,ok⟩ := priv i hi (sub hi)
+  obtain ⟨z,dz,neg⟩ := h i hi
+  let a := (1-val M (M.coeff i) z)/val M (M.coeff i) x
+  have ha : 0 ≤ a := div_nonneg (by linarith [neg i hi (Finset.Subset.refl _)]) pos.le
+  have e (v : Vec) : val M v (fun k => z k + a*x k) = val M v z + a*val M v x := by
+    simpa using linear M v z x 1 a
+  refine ⟨_,addDom M dz dx ha,?_,?_⟩
+  · rw [e,show a * val M (M.coeff i) x = _ from div_mul_cancel₀ _ pos.ne']
+    ring
+  intro j hj ne ss
+  rw [e]
+  exact add_le_of_le_of_nonpos (neg j hj ss)
+    (mul_nonpos_of_nonneg_of_nonpos ha (ok j hj ne ss))
+
+/-- Competing tests need only be closed under addition on rejection.
+Their coefficients and labels need not occur in the input. -/
+theorem optimal {J : Type} [Fintype J] (ids : List ℕ)
+    (h : Anchors M (reduce M ids ids)) (lab : J → Finset ℕ) (ok : J → Point → Prop)
+    (closed : ∀ j x y, ¬ ok j x → ¬ ok j y → ¬ ok j (fun k => x k + y k))
+    (eq : ∀ s x, Dom M x → (Good M ids s x ↔ ∀ j, lab j ⊆ s → ok j x)) :
+    (minimize M ids).card ≤ Fintype.card J := by
+  classical
+  let I := ↥(minimize M ids)
+  let out := reduce M ids ids
+  have mem (i : I) : i.val ∈ out := List.mem_toFinset.mp i.property
+  choose x hx using fun i : I => mark M ids h i.val (mem i)
+  have iff' (s : Finset ℕ) (y : Point) (d : Dom M y) :=
+    ((reduceSpec M ids ids).2.1 s y d).trans (eq s y d)
+  have find (i : I) : ∃ j, lab j = M.labels i.val ∧ ¬ ok j (x i) := by
+    have ng : ¬ Good M out (M.labels i.val) (x i) := by
+      intro g
+      linarith [g i.val (mem i) (Finset.Subset.refl _),(hx i).2.1]
+    rw [show out = reduce M ids ids from rfl,iff' _ _ (hx i).1] at ng
+    push_neg at ng
+    obtain ⟨j,s,bad⟩ := ng
+    refine ⟨j,Finset.Subset.antisymm s ?_,bad⟩
+    by_contra n
+    apply bad
+    apply (iff' _ _ (hx i).1).mp _ j (Finset.Subset.refl _)
+    intro k hk sk
+    have ne : k ≠ i.val := by intro eqk; rw [eqk] at sk; exact n sk
+    exact ((hx i).2.2 k hk ne (sk.trans s)).trans (by norm_num)
+  choose f hf using find
+  rw [← Fintype.card_coe]
+  apply Fintype.card_le_of_injective f
+  intro i j e
+  by_contra ne
+  have same := (hf i).1.symm.trans ((congrArg lab e).trans (hf j).1)
+  have d : Dom M (fun k => x i k + x j k) := by
+    simpa using addDom M (hx i).1 (hx j).1 (zero_le_one : (0:ℝ) ≤ 1)
+  apply closed (f i) _ _ (hf i).2 (e.symm ▸ (hf j).2)
+  apply (iff' (M.labels i.val) _ d).mp _ (f i) (hf i).1.le
+  intro k hk sub
+  have lin := linear M (M.coeff k) (x i) (x j) 1 1
+  simp only [one_mul] at lin
+  rw [lin]
+  have bound (u : I) (su : M.labels k ⊆ M.labels u.val) :
+      val M (M.coeff k) (x u) ≤ 1 := by
+    by_cases b : k = u.val
+    · rw [b,(hx u).2.1]
+    linarith [(hx u).2.2 k hk b su]
+  have sj := sub.trans same.le
+  by_cases b : k = i.val
+  · have c : k ≠ j.val := fun a => ne (Subtype.ext (b.symm.trans a))
+    linarith [bound i sub,(hx j).2.2 k hk c sj]
+  linarith [bound j sj,(hx i).2.2 k hk b sub]
+
+end VSA.Minimize
+#print axioms VSA.Minimize.mark
+#print axioms VSA.Minimize.optimal
