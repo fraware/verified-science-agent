@@ -69,3 +69,17 @@ python shift.py | cmp - shift.json
 ```
 
 See the [general inequality and Lean proof scope](../../../formal/README.md). The question concerns reweighting archived means. Different trials, nonlinear pooling, reporting uncertainty and author intent remain outside this calculation.
+
+## All four KL results at once
+
+The printed values in row order are 0.4409, 0.4221, 0.3934 and 0.3473. We use runs 0, either 1 or 2, 3 and 4 respectively. Both grid sizes are evaluated because the printed single-scale label alone leaves the grid size unclear.
+
+With a single common nonnegative dataset distribution, each mapping needs the same minimum extra tolerance of about **0.03363437 KL** on each side of the rounding intervals. The baseline floor and run 4 ceiling determine the answer. At the optimum, approximately 93.1665% of the weight is on circle and 6.8335% on dino. This witness describes mathematical feasibility, not the authors' aggregation procedure. Allowing different weights instead gives the [joint sensitivity curve](../../../formal/README.md#joint-uncertainty-and-reweighting) for the two-row comparison.
+
+```sh
+python panel.py --source upstream > rebuilt-panel.json
+cmp rebuilt-panel.json panel.json
+python panel.py | cmp - panel.json
+```
+
+Each [certificate](panel.json) gives task weights and dual face weights, lower then upper bound per row. The original paper supplies the printed centres. Six pinned JSON files supply the measurements.

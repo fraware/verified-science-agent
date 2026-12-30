@@ -1,0 +1,222 @@
+id,paper,target,prior,selected,reason,old_hit,hit
+val_tab_0132,2023.emnlp-main.1,Table 1,Table 1,Table 1,reference,1,1
+val_fig_0173,2023.emnlp-main.1,Figure 3,,,unmatched,0,0
+val_fig_0175,2023.emnlp-main.1,Figure 4,Figure 4,Figure 4,reference,1,1
+val_tab_0295,2023.emnlp-main.13,Table 2,,,unmatched,0,0
+val_tab_0291,2023.emnlp-main.15,Table 5,Table 4,Table 5,context,0,1
+val_fig_0171,2023.emnlp-main.19,Figure 5,Figure 5,Figure 5,reference,1,1
+val_tab_0297,2023.emnlp-main.20,Table 6,,,unmatched,0,0
+val_tab_0329,2023.emnlp-main.36,Table 5,Table 5,Table 5,reference,1,1
+val_tab_0330,2023.emnlp-main.36,Table 6,Table 6,Table 6,reference,1,1
+val_tab_0321,2023.emnlp-main.39,Table 4,Table 4,Table 4,reference,1,1
+val_tab_0323,2023.emnlp-main.39,Table 4,,,unmatched,0,0
+val_tab_0299,2023.emnlp-main.4,Table 1,,,unmatched,0,0
+val_tab_0301,2023.emnlp-main.4,Table 2,,,unmatched,0,0
+val_fig_0167,2023.emnlp-main.8,Figure 1,,,unmatched,0,0
+val_tab_0302,2023.emnlp-main.9,Table 4,Table 4,Table 4,reference,1,1
+val_tab_0303,2023.emnlp-main.9,Table 5,Table 5,Table 5,reference,1,1
+val_tab_0095,2023.ijcnlp-main.34,Table 5,Table 5,Table 5,reference,1,1
+val_tab_0194,2023.ijcnlp-main.34,Table 2,,,unmatched,0,0
+val_tab_0196,2023.ijcnlp-main.34,Table 2,Table 2,Table 2,reference,1,1
+val_tab_0199,2023.ijcnlp-main.34,Table 5,,,unmatched,0,0
+val_tab_0201,2023.ijcnlp-main.34,Table 2,Table 2,Table 2,reference,1,1
+val_tab_0406,2023.ijcnlp-main.34,Table 3,,,unmatched,0,0
+val_tab_0094,2023.ijcnlp-main.36,Table 7,Table 7,Table 7,reference,1,1
+val_tab_0188,2023.ijcnlp-main.36,Table 2,Table 6,,abstained,0,0
+val_tab_0191,2023.ijcnlp-main.36,Table 4,,,unmatched,0,0
+val_tab_0193,2023.ijcnlp-main.36,Table 8,Table 8,Table 8,reference,1,1
+val_tab_0332,2023.ijcnlp-main.4,Table 3,Table 3,Table 3,reference,1,1
+val_tab_0335,2023.ijcnlp-main.4,Table 5,Table 5,Table 5,reference,1,1
+val_tab_0205,2023.ijcnlp-main.40,Table 2,,,unmatched,0,0
+val_tab_0208,2023.ijcnlp-main.40,Table 3,,,unmatched,0,0
+val_tab_0210,2023.ijcnlp-main.40,Table 4,,,unmatched,0,0
+val_tab_0212,2023.ijcnlp-main.40,Table 4,Table 4,,abstained,1,0
+val_tab_0213,2023.ijcnlp-main.40,Table 5,Table 3,Table 5,context,0,1
+val_tab_0215,2023.ijcnlp-main.40,Table 6,Table 4,Table 6,context,0,1
+val_tab_0185,2023.starsem-1.1,Table 4,,,unmatched,0,0
+val_tab_0202,2023.starsem-1.9,Table 5,Table 5,Table 5,reference,1,1
+val_tab_0203,2023.starsem-1.9,Table 5,,,unmatched,0,0
+val_fig_0184,2024.acl-short.16,Figure 2,Figure 2,Figure 2,reference,1,1
+val_fig_0205,2024.acl-short.16,Figure 3,,,unmatched,0,0
+val_fig_0206,2024.acl-short.16,Figure 3,,,unmatched,0,0
+val_fig_0207,2024.acl-short.16,Figure 5,,,unmatched,0,0
+val_fig_0191,2024.acl-short.9,Figure 5,,,unmatched,0,0
+val_fig_0186,2024.bionlp-1.4,Figure 3,,,unmatched,0,0
+val_fig_0187,2024.bionlp-1.4,Figure 3,,,unmatched,0,0
+val_fig_0144,2024.bionlp-1.6,Figure 3,,,unmatched,0,0
+val_tab_0250,2024.eacl-long.12,Table 1,,,unmatched,0,0
+val_fig_0180,2024.eacl-long.14,Figure 2,,,unmatched,0,0
+val_fig_0182,2024.eacl-long.14,Figure 5,,,unmatched,0,0
+val_fig_0183,2024.eacl-long.14,Figure 5,,,unmatched,0,0
+val_tab_0164,2024.eacl-long.16,Table 2,,,unmatched,0,0
+val_fig_0137,2024.eacl-long.16,Figure 4,Figure 4,Figure 4,reference,1,1
+val_fig_0130,2024.eacl-long.17,Figure 2,,,unmatched,0,0
+val_tab_0149,2024.eacl-long.18,Table 1,,,unmatched,0,0
+val_tab_0151,2024.eacl-long.18,Table 1,,,unmatched,0,0
+val_tab_0153,2024.eacl-long.18,Table 3,,,unmatched,0,0
+val_tab_0155,2024.eacl-long.18,Table 3,,,unmatched,0,0
+val_tab_0157,2024.eacl-long.18,Table 4,,,unmatched,0,0
+val_tab_0159,2024.eacl-long.18,Table 5,Table 5,Table 5,reference,1,1
+val_tab_0161,2024.eacl-long.18,Table 5,,,unmatched,0,0
+val_tab_0162,2024.eacl-long.18,Table 6,,,unmatched,0,0
+val_tab_0245,2024.eacl-long.6,Table 2,Table 2,Table 2,number_and_term,1,1
+val_tab_0246,2024.eacl-long.6,Table 2,Table 2,Table 2,number_and_term,1,1
+val_tab_0248,2024.eacl-long.6,Table 2,Table 2,Table 2,context,1,1
+val_tab_0232,2024.eacl-long.8,Table 2,Table 2,Table 2,reference,1,1
+val_tab_0235,2024.eacl-long.8,Table 5,Table 5,Table 5,context,1,1
+val_tab_0236,2024.eacl-long.8,Table 7,Table 7,Table 7,reference,1,1
+val_tab_0237,2024.eacl-long.8,Table 8,Table 8,Table 8,reference,1,1
+val_tab_0220,2024.eacl-long.9,Table 1,,,unmatched,0,0
+val_tab_0224,2024.eacl-long.9,Table 3,,,unmatched,0,0
+val_tab_0225,2024.eacl-long.9,Table 3,Table 6,,abstained,0,0
+val_tab_0228,2024.eacl-long.9,Table 5,Table 5,Table 5,reference,1,1
+val_tab_0141,2024.eacl-short.15,Table 1,,,unmatched,0,0
+val_tab_0376,2024.eacl-short.15,Table 1,,,unmatched,0,0
+val_tab_0393,2024.eacl-short.18,Table 1,Table 1,Table 1,reference,1,1
+val_tab_0396,2024.eacl-short.18,Table 2,,,unmatched,0,0
+val_tab_0087,2024.eacl-short.2,Table 4,,,unmatched,0,0
+val_tab_0089,2024.eacl-short.4,Table 1,,,unmatched,0,0
+val_tab_0091,2024.eacl-short.4,Table 1,,,unmatched,0,0
+val_tab_0181,2024.eacl-short.4,Table 4,Table 4,Table 4,reference,1,1
+val_tab_0143,2025.clpsych-1.1,Table 2,,,unmatched,0,0
+val_tab_0379,2025.clpsych-1.1,Table 1,Table 1,Table 1,reference,1,1
+val_tab_0381,2025.clpsych-1.1,Table 2,,,unmatched,0,0
+val_tab_0382,2025.clpsych-1.1,Table 2,,,unmatched,0,0
+val_tab_0383,2025.clpsych-1.1,Table 2,Table 2,Table 2,reference,1,1
+val_tab_0385,2025.clpsych-1.1,Table 2,,,unmatched,0,0
+val_tab_0387,2025.clpsych-1.1,Table 2,Table 2,Table 2,reference,1,1
+val_tab_0388,2025.clpsych-1.1,Table 2,,,unmatched,0,0
+val_tab_0391,2025.clpsych-1.2,Table 2,Table 2,Table 2,reference,1,1
+val_tab_0146,2025.clpsych-1.3,Table 2,,,unmatched,0,0
+val_tab_0399,2025.clpsych-1.3,Table 4,Table 4,,abstained,1,0
+val_tab_0402,2025.clpsych-1.3,Table 4,Table 4,Table 4,number_and_term,1,1
+val_tab_0404,2025.clpsych-1.3,Table 4,Table 4,Table 4,reference,1,1
+val_tab_0138,2025.clpsych-1.4,Table 2,,,unmatched,0,0
+val_tab_0239,2025.clpsych-1.8,Table 1,Table 1,Table 1,reference,1,1
+val_tab_0241,2025.clpsych-1.8,Table 1,,,unmatched,0,0
+val_tab_0243,2025.clpsych-1.8,Table 2,,,unmatched,0,0
+val_tab_0368,2025.finnlp-1.15,Table 1,,,unmatched,0,0
+val_tab_0369,2025.finnlp-1.15,Table 1,,,unmatched,0,0
+val_tab_0370,2025.finnlp-1.15,Table 1,Figure 1,Table 1,context,0,1
+val_tab_0357,2025.finnlp-1.9,Table 2,,,unmatched,0,0
+val_tab_0359,2025.finnlp-1.9,Table 2,,,unmatched,0,0
+val_tab_0360,2025.finnlp-1.9,Table 2,Table 2,Table 2,context,1,1
+val_tab_0136,2025.naacl-long.1,Table 6,,,unmatched,0,0
+val_tab_0362,2025.naacl-long.1,Table 4,,,unmatched,0,0
+val_tab_0365,2025.naacl-long.1,Table 4,Table 7,Table 7,context,0,0
+val_tab_0367,2025.naacl-long.1,Table 4,,,unmatched,0,0
+val_tab_0412,2025.naacl-long.1,Table 6,,,unmatched,0,0
+val_tab_0116,2025.naacl-long.10,Table 4,,,unmatched,0,0
+val_tab_0119,2025.naacl-long.10,Table 4,,,unmatched,0,0
+val_tab_0284,2025.naacl-long.10,Table 1,Table 1,Table 1,reference,1,1
+val_tab_0286,2025.naacl-long.10,Table 5,Table 5,Table 5,reference,1,1
+val_tab_0107,2025.naacl-long.11,Table 2,Table 2,Table 2,context,1,1
+val_tab_0109,2025.naacl-long.11,Table 3,,,unmatched,0,0
+val_tab_0111,2025.naacl-long.11,Table 3,Table 2,Table 3,context,0,1
+val_tab_0112,2025.naacl-long.11,Table 6,,,unmatched,0,0
+val_tab_0114,2025.naacl-long.11,Table 6,Table 6,Table 6,context,1,1
+val_tab_0272,2025.naacl-long.11,Table 1,Table 2,Table 1,context,0,1
+val_tab_0274,2025.naacl-long.11,Table 2,Table 2,Table 2,context,1,1
+val_tab_0276,2025.naacl-long.11,Table 3,Table 2,Table 3,context,0,1
+val_tab_0278,2025.naacl-long.11,Table 5,Table 5,Table 5,context,1,1
+val_tab_0407,2025.naacl-long.11,Table 2,,,unmatched,0,0
+val_tab_0408,2025.naacl-long.11,Table 4,Table 4,Table 4,reference,1,1
+val_tab_0121,2025.naacl-long.12,Table 2,Table 2,Table 2,reference,1,1
+val_tab_0122,2025.naacl-long.12,Table 3,,,unmatched,0,0
+val_tab_0256,2025.naacl-long.13,Table 3,,,unmatched,0,0
+val_tab_0257,2025.naacl-long.13,Table 3,,,unmatched,0,0
+val_tab_0262,2025.naacl-long.13,Table 5,Figure 2,Table 5,context,0,1
+val_tab_0264,2025.naacl-long.13,Table 5,Figure 2,Table 5,context,0,1
+val_tab_0266,2025.naacl-long.13,Table 5,Figure 2,Table 5,context,0,1
+val_tab_0270,2025.naacl-long.13,Table 4,Table 6,,abstained,0,0
+val_tab_0305,2025.naacl-long.14,Table 4,,,unmatched,0,0
+val_tab_0306,2025.naacl-long.14,Table 4,,,unmatched,0,0
+val_fig_0120,2025.naacl-long.14,Figure 3,,,unmatched,0,0
+val_fig_0121,2025.naacl-long.14,Figure 4,,,unmatched,0,0
+val_fig_0123,2025.naacl-long.14,Figure 4,,,unmatched,0,0
+val_fig_0124,2025.naacl-long.14,Figure 4,Figure 4,Figure 4,context,1,1
+val_fig_0126,2025.naacl-long.14,Figure 7,,,unmatched,0,0
+val_fig_0197,2025.naacl-long.14,Figure 6,,,unmatched,0,0
+val_fig_0199,2025.naacl-long.14,Figure 6,,,unmatched,0,0
+val_fig_0165,2025.naacl-long.17,Figure 1,Figure 1,Figure 1,reference,1,1
+val_tab_0343,2025.naacl-long.4,Table 3,Table 4,Table 4,reference,0,0
+val_tab_0344,2025.naacl-long.4,Table 3,Figure 1,Table 4,context,0,0
+val_tab_0347,2025.naacl-long.4,Table 3,Figure 1,Table 4,context,0,0
+val_tab_0349,2025.naacl-long.4,Table 6,,,unmatched,0,0
+val_tab_0351,2025.naacl-long.9,Table 1,Table 2,,abstained,0,0
+val_tab_0353,2025.naacl-long.9,Table 2,,,unmatched,0,0
+val_tab_0355,2025.naacl-long.9,Table 4,Table 4,Table 4,reference,1,1
+val_fig_0117,2025.naacl-short.1,Figure 3,Figure 3,Figure 3,reference,1,1
+val_fig_0145,2025.naacl-short.1,Figure 3,Figure 3,Figure 3,reference,1,1
+val_fig_0146,2025.naacl-short.1,Figure 3,Figure 3,,abstained,1,0
+val_fig_0147,2025.naacl-short.1,Figure 4,,,unmatched,0,0
+val_tab_0096,2025.naacl-short.10,Table 1,,,unmatched,0,0
+val_tab_0098,2025.naacl-short.10,Table 1,,,unmatched,0,0
+val_tab_0100,2025.naacl-short.10,Table 1,,,unmatched,0,0
+val_tab_0124,2025.naacl-short.13,Table 2,Figure 1,Table 2,context,0,1
+val_tab_0288,2025.naacl-short.13,Table 2,,,unmatched,0,0
+val_tab_0371,2025.naacl-short.14,Table 3,Table 3,Table 3,context,1,1
+val_tab_0373,2025.naacl-short.14,Table 5,,,unmatched,0,0
+val_fig_0160,2025.naacl-short.5,Figure 2,Figure 2,Figure 2,reference,1,1
+val_fig_0163,2025.naacl-short.5,Figure 4,Figure 4,Figure 4,reference,1,1
+val_tab_0126,2025.naacl-short.8,Table 2,Table 2,Table 2,context,1,1
+val_tab_0290,2025.naacl-short.8,Table 1,,,unmatched,0,0
+val_fig_0014,2201.12414,Figure 7,Figure 7,Figure 7,context,1,1
+val_fig_0100,2202.02363,Figure 3,,,unmatched,0,0
+val_fig_0096,2202.10720,Figure 3,Figure 3,Figure 3,reference,1,1
+val_tab_0004,2203.01212,Table 1,Table 1,Table 1,reference,1,1
+val_tab_0077,2203.01212,Table 1,,,unmatched,0,0
+val_tab_0009,2205.11361,Table 1,,,unmatched,0,0
+val_tab_0010,2205.11361,Table 2,Table 2,Table 2,reference,1,1
+val_fig_0062,2205.11361,Figure 2,Figure 2,Figure 2,reference,1,1
+val_tab_0073,2205.13790,Table 4,Table 4,Table 4,reference,1,1
+val_tab_0074,2205.13790,Table 4,Table 4,Table 4,reference,1,1
+val_tab_0075,2205.14612,Table 2,Table 1,Table 1,number_and_term,0,0
+val_fig_0010,2205.14612,Figure 4,,,unmatched,0,0
+val_fig_0075,2205.14612,Figure 1,Figure 1,Figure 1,reference,1,1
+val_fig_0079,2205.14612,Figure 3,,,unmatched,0,0
+val_fig_0081,2205.14612,Figure 4,,,unmatched,0,0
+val_fig_0064,2205.15827,Figure 5,,,unmatched,0,0
+val_fig_0063,2206.00823,Figure 2,,,unmatched,0,0
+val_tab_0026,2206.15241,Table 3,,,unmatched,0,0
+val_tab_0042,2207.00461,Table 1,,,unmatched,0,0
+val_tab_0016,2209.12362,Table 3,Table 3,Table 3,reference,1,1
+val_tab_0017,2209.12362,Table 3,Table 4,,abstained,0,0
+val_tab_0019,2209.12362,Table 3,Table 4,,abstained,0,0
+val_tab_0020,2209.12362,Table 3,Table 3,Table 3,reference,1,1
+val_tab_0005,2209.12590,Table 2,Table 2,Table 2,reference,1,1
+val_tab_0008,2209.12590,Table 3,Table 3,Table 3,reference,1,1
+val_tab_0038,2209.15246,Table 1,,,unmatched,0,0
+val_tab_0040,2209.15246,Table 3,,,unmatched,0,0
+val_tab_0029,2210.05883,Table 1,Table 1,Table 1,reference,1,1
+val_tab_0031,2210.05883,Table 2,,,unmatched,0,0
+val_tab_0033,2210.05883,Table 2,,,unmatched,0,0
+val_tab_0034,2210.05883,Table 2,,,unmatched,0,0
+val_tab_0036,2210.05883,Table 6,,,unmatched,0,0
+val_tab_0037,2210.05883,Table 7,Table 7,Table 7,reference,1,1
+val_tab_0044,2211.12551,Table 2,Table 2,Table 2,reference,1,1
+val_fig_0002,2211.16499,Figure 3,Figure 4,Figure 3,context,0,1
+val_fig_0004,2211.16499,Figure 5,,,unmatched,0,0
+val_fig_0109,2211.16499,Figure 7,,,unmatched,0,0
+val_fig_0042,2403.17919,Figure 3,Figure 3,Figure 3,reference,1,1
+val_fig_0045,2403.17919,Figure 4,,,unmatched,0,0
+val_fig_0047,2403.17919,Figure 5,,,unmatched,0,0
+val_fig_0049,2403.17919,Figure 5,,,unmatched,0,0
+val_fig_0051,2403.17919,Figure 5,,,unmatched,0,0
+val_fig_0052,2403.17919,Figure 5,,,unmatched,0,0
+val_fig_0036,2403.19863,Figure 4,,,unmatched,0,0
+val_tab_0064,2405.14507,Table 2,Table 2,Table 2,reference,1,1
+val_tab_0066,2405.14507,Table 3,Table 3,Table 3,reference,1,1
+val_tab_0068,2405.14507,Table 4,,,unmatched,0,0
+val_fig_0056,2405.14507,Figure 1,,,unmatched,0,0
+val_fig_0057,2405.14507,Figure 1,Figure 1,Figure 1,reference,1,1
+val_fig_0059,2405.14507,Figure 5,,,unmatched,0,0
+val_tab_0062,2405.14903,Table 2,,,unmatched,0,0
+val_tab_0079,2408.16862,Table 1,Figure 3,Table 1,context,0,1
+val_tab_0081,2408.16862,Table 1,,,unmatched,0,0
+val_tab_0082,2501.08508,Table 1,Table 1,Table 1,reference,1,1
+val_tab_0084,2501.08508,Table 1,,,unmatched,0,0
+val_fig_0106,2501.09163,Figure 3,Figure 3,Figure 3,reference,1,1
+val_fig_0016,2502.17771,Figure 4,Figure 4,Figure 4,reference,1,1
+val_fig_0018,2502.17771,Figure 5,Figure 5,Figure 5,context,1,1
+val_fig_0020,2502.17771,Figure 6,Figure 6,Figure 6,reference,1,1

@@ -25,6 +25,8 @@ The current checkout is a release candidate. The last tagged release is [v0.8.1]
 
 One AI Scientist example reports KL divergence of 0.4409 and 0.3473. With the baseline held to its printed precision, even choosing a different run on each dataset gives a minimum of **0.391743** under shared nonnegative weights. This retrospective calculation concerns the archived summaries. Pooled predictions or other trials need separate evidence. External replication remains open.
 
+For all four reported KL rows together, a single dataset distribution needs at least **0.03363437 KL** of extra tolerance per side under either tested single-scale mapping. [Joint sensitivity and simultaneous bounds](formal/README.md#joint-uncertainty-and-reweighting).
+
 If the two models use different dataset weights, at least **6.98%** of total weight must move for the named comparison to fit. Allowing a different archived run on each dataset lowers the threshold to **4.60%**. [Reconstruct both witnesses](research/uncertainty/table1/shift.json). These are sensitivity bounds under closed rounding intervals.
 
 [Lean proof and sharp interval bound](formal/README.md) · [Check the proof and replay instructions](research/uncertainty/table1/) · [Inspect all six archived runs](https://github.com/SakanaAI/AI-Scientist/tree/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/grid_based_noise_adaptation)
@@ -62,7 +64,7 @@ vsa support examples/study/papers.json --html review.html --out audit.json
 
 Inspect the ranked statements, page references and matched terms in `leads.json`. Remove `--max-claims 30` for the full reading-order pass. Omit both flags to reproduce the original layout mode.
 
-An optional `--triage` ranking recovered 81 of 221 annotated links in paper-grouped development evaluation at the same candidate count, compared with 65 for the default. Precision among aligned links dropped from 85.5% to 77.1%. [Review the trade-off](research/independent/reading.md#optional-triage-ranking).
+On the same development papers, adding `--triage --contextual` to a bounded reading-order search recovered 91 of 221 first links, compared with 81 for triage and 65 for the default. Precision among aligned returns was 91/96. The rule was developed on these PDFs and abstained on nine matched queries. [Evaluation and limitations](research/independent/reading.md#contextual-caption-alignment).
 
 On 79 development PDFs, the ranked mode recovered 65 of 221 annotated links first at the same candidate count per paper as the original mode, which recovered 13. The full pass recovered 101 at 4.6 times the review volume. [Methods and limitations](research/independent/reading.md) · [Archive uncertainty audit](research/uncertainty/README.md)
 

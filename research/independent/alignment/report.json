@@ -1,0 +1,30 @@
+{
+  "reviewed": 2561,
+  "papers": 79,
+  "paired": {
+    "papers": 79,
+    "gained": 13,
+    "lost": 3,
+    "delta": 0.04525,
+    "interval": [
+      0.00481,
+      0.08889
+    ]
+  },
+  "original": {
+    "hits": 81,
+    "returned": 105,
+    "gold": 221,
+    "precision": 0.77143,
+    "recall": 0.36652,
+    "f1": 0.49693
+  },
+  "contextual": {
+    "hits": 91,
+    "returned": 96,
+    "gold": 221,
+    "precision": 0.94792,
+    "recall": 0.41176,
+    "f1": 0.57413
+  }
+}

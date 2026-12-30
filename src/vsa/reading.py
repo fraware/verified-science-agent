@@ -262,6 +262,10 @@ def shortlist(doc: dict[str, Any], limit: int) -> dict[str, Any]:
 
 def command(args) -> int:
     triage = getattr(args, "triage", False)
+    contextual = getattr(args, "contextual", False)
+    if contextual and not triage:
+        print("--contextual needs --triage", file=sys.stderr)
+        return 2
     if triage and (not args.reading_order or args.max_claims is None):
         print("--triage needs --reading-order and --max-claims", file=sys.stderr)
         return 2
@@ -280,7 +284,12 @@ def command(args) -> int:
             if triage:
                 from vsa.triage import rank
 
-                report = rank(report, args.max_claims)
+                selected = rank(report, args.max_claims)
+                if contextual:
+                    from vsa.alignment import align
+
+                    selected = align(report, selected)
+                report = selected
             else:
                 report = shortlist(report, args.max_claims)
         with args.out.open("x", encoding="utf-8") as stream:

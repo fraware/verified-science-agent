@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## 0.9.0rc1 · unreleased
 
+- Verify the joint tolerance and reweighting boundary and both four-row KL mappings.
+- Offer optional contextual caption alignment with explicit abstentions.
 - Bound the minimum weight change for Table 1 in Lean and replay the result by exact transport optimization.
 - Offer optional recall-oriented PDF triage with paper-grouped evaluation.
 - Add reading-order PDF localization, comparator search and shared-weight feasibility checks.

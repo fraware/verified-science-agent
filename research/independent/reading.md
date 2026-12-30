@@ -69,3 +69,26 @@ diff -ru "$s/triage" "$d/triage"
 ```
 
 [Per-query predictions](triage/triage.csv) · [Coefficients and metrics](triage/triage.json)
+
+## Contextual caption alignment
+
+Add `--contextual` to the triage command to reconsider the first caption without changing the shortlisted sentences. Explicit and previous-sentence matches keep priority. Otherwise look back up to 12 raw PDF lines on the same page for a candidate with one reference. Stop at an intervening caption or ambiguous reference. Promote only a uniquely identified caption already in the first three leads. Without such a reference, retain the first lead if it shares both a number and a term. Otherwise return an empty leads list, record the abstention and keep the original alternatives under `unranked_leads` for inspection. A reference is a navigation aid. A reviewer still needs to check whether the evidence supports the statement.
+
+| Policy | First hits / 221 | Precision on aligned returns | Recall |
+|---|---:|---:|---:|
+| Default | 65 | 65/76 (85.53%) | 29.41% |
+| Triage | 81 | 81/105 (77.14%) | 36.65% |
+| Triage with context | 91 | 91/96 (94.79%) | 41.18% |
+
+Across 79 development papers, all methods retained the same 2,561-candidate budget. Of 15 changed first choices, 13 corrected a miss and two remained wrong. Nine abstentions removed six incorrect and three correct links. Another 116 queries lacked a matched shortlisted sentence. The net recall change versus triage was +4.52 percentage points (descriptive paired paper-bootstrap 95% interval +0.48 to +8.89). The 96 returned links are only those for matched annotated queries. This is not a precision estimate across all 2,561 candidates.
+
+We designed this rule after inspecting these errors. The sentence-ranking coefficients exclude each scoring fold, while alignment development used the full set. Replaying the result does not measure generalization. Keep this policy experimental pending external evaluation. No new claim text is extracted by this change.
+
+After the PDF download, run the following from the repository root with Poppler 25.03.0. The evaluation reads recorded fold coefficients.
+
+```sh
+python research/independent/alignment_eval.py "$d" "$d/alignment"
+diff -ru research/independent/alignment "$d/alignment"
+```
+
+[Decisions by query](alignment/queries.csv) · [Paired results](alignment/report.json)
