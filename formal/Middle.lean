@@ -242,7 +242,7 @@ theorem mixOmissions (C : Family) (nz : 0 < C.card) (big : 2 ≤ s.card)
     · exact nn
     exact nn
   · simp [w,Fintype.sum_sum_type,scale]
-    <;> linarith
+    linarith
   · intro q v
     have ge (x : ↥C) :
         a ≤ a*score s q (T x) + a*score s q (.leaf (some x.val)) := by
