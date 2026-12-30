@@ -171,3 +171,120 @@ theorem sound {s qs fs k T} (h : build s qs k fs = some T) : Works s qs fs k T :
       split
       next h => exact sl f (List.mem_filter.mpr ⟨hf,h⟩)
       next h => exact sr f (List.mem_filter.mpr ⟨hf,by simp [h]⟩)
+
+theorem complete {s qs fs k T} (h : Works s qs fs k T) : build s qs k fs ≠ none := by
+  induction T generalizing k fs with
+  | leaf a =>
+    have ok : ∃ t ∈ outputs s, ∀ f ∈ fs, check s f t = true := by
+      rcases fs with _|⟨f,fs⟩
+      · exact ⟨none,by simp [outputs],by simp⟩
+      refine ⟨a,?_,fun g hg => (checked s g a).mpr (h.2.2 g hg)⟩
+      have g := h.2.2 f (by simp)
+      cases a with
+      | none => simp [outputs]
+      | some a =>
+        change Solves s (prop f) (some a) at g
+        simp [outputs,panel,g.1]
+    obtain ⟨t,ht,ok⟩ := ok
+    have ne : leaf s fs ≠ none := by
+      intro e
+      have := List.findSome?_eq_none_iff.mp e t ht
+      simp [List.all_eq_true.mpr ok] at this
+    cases k with
+    | zero => exact ne
+    | succ k =>
+      rw [build]
+      cases l : leaf s fs with
+      | none => exact (ne l).elim
+      | some u => simp
+  | ask a l r il ir =>
+    obtain ⟨⟨ha,al,ar⟩,d,g⟩ := h
+    rw [depth] at d
+    cases k with
+    | zero => omega
+    | succ k =>
+      have left : Works s qs (fs.filter fun f => f a) k l := by
+        refine ⟨al,by omega,?_⟩
+        intro f hf
+        obtain ⟨m,e⟩ := List.mem_filter.mp hf
+        simpa [run,e] using g f m
+      have right : Works s qs (fs.filter fun f => !f a) k r := by
+        refine ⟨ar,by omega,?_⟩
+        intro f hf
+        obtain ⟨m,e⟩ := List.mem_filter.mp hf
+        simpa [run,Bool.not_eq_true.mp e] using g f m
+      obtain ⟨u,eu⟩ := Option.ne_none_iff_exists'.mp (il left)
+      obtain ⟨v,ev⟩ := Option.ne_none_iff_exists'.mp (ir right)
+      rw [build]
+      cases leaf s fs with
+      | some t => simp
+      | none =>
+        intro bad
+        have := List.findSome?_eq_none_iff.mp bad a ha
+        simp [branch,eu,ev] at this
+
+theorem legalIff (s : Panel) (t : Tree) : allowed (panels s) t ↔ legal s t := by
+  induction t with
+  | leaf => exact Iff.rfl
+  | ask _ _ _ l r => simp only [allowed,legal,panel,l,r]
+
+theorem same {s : Panel} {p : Oracle} {f : Test} (e : ∀ a ⊆ s, prop f a ↔ p a)
+    (t : Tree) (h : legal s t) : run f t = play p t := by
+  induction t with
+  | leaf => rfl
+  | ask a l r il ir =>
+    rw [run,play,il h.2.1,ir h.2.2]
+    exact if_congr (e a h.1) rfl rfl
+
+theorem transfer {s : Panel} {p : Oracle} {f : Test} (e : ∀ a ⊆ s, prop f a ↔ p a)
+    (t : Tree) (h : legal s t) :
+    Solves s (prop f) (run f t) ↔ Solves s p (play p t) := by
+  rw [same e t h]
+  cases play p t with
+  | none => exact e _ (Finset.Subset.refl _)
+  | some a =>
+    exact ⟨fun g => ⟨g.1,mt (e a g.1).mpr g.2.1,fun u hu lt =>
+        (e u hu).mp (g.2.2 u hu lt)⟩,
+      fun g => ⟨g.1,mt (e a g.1).mp g.2.1,fun u hu lt => (e u hu).mpr (g.2.2 u hu lt)⟩⟩
+
+def compile (s : Panel) (r k : ℕ) := build s (panels s) k (worlds s r)
+
+theorem correct {s : Panel} {r k : ℕ} {t : Tree} (h : compile s r k = some t) :
+    legal s t ∧ depth t ≤ k ∧ ∀ p, Valid s r p → Solves s p (play p t) := by
+  obtain ⟨al,d,g⟩ := sound h
+  have l := (legalIff _ _).mp al
+  refine ⟨l,d,?_⟩
+  intro p v
+  obtain ⟨f,m,e⟩ := completeWorld v
+  exact (transfer e t l).mp (g f m)
+
+theorem succeeds (s : Panel) (r k : ℕ) : compile s r k ≠ none ↔ Win s (Valid s r) k := by
+  constructor
+  · intro h
+    obtain ⟨t,ht⟩ := Option.ne_none_iff_exists'.mp h
+    exact ⟨t,correct ht⟩
+  rintro ⟨t,l,d,g⟩
+  apply complete (T := t)
+  refine ⟨(legalIff _ _).mpr l,d,?_⟩
+  intro f hf
+  exact (transfer (p := prop f) (fun _ _ => Iff.rfl) t l).mpr
+    (g _ (soundWorld (smalls s r) (fun a ha => of_decide_eq_true (List.mem_filter.mp ha).2) f hf))
+
+def optimal (s : Panel) (r : ℕ) : Tree :=
+  (compile s r (width s.card r+1)).getD (.leaf none)
+
+theorem optimalSpec (s : Panel) (r : ℕ) (pos : 0 < r) (big : 2 ≤ s.card) :
+    legal s (optimal s r) ∧ depth (optimal s r) = width s.card r+1 ∧
+    ∀ f : Test, Valid s r (prop f) → Solves s (prop f) (run f (optimal s r)) := by
+  obtain ⟨t,e⟩ := Option.ne_none_iff_exists'.mp ((succeeds s r _).mpr (uniform s r pos big))
+  obtain ⟨l,d,g⟩ := correct e
+  unfold optimal
+  rw [e]
+  exact ⟨l,le_antisymm d ((minimax s r _ pos big).mp ⟨t,l,le_rfl,g⟩),
+    fun f v => (transfer (p := prop f) (fun _ _ => Iff.rfl) t l).mpr (g _ v)⟩
+
+#eval depth (optimal (range 3) 1)
+#eval (run (fun a => decide (a.card < 2)) (optimal (range 3) 1)).map Finset.card
+end VSA.Search
+#print axioms VSA.Search.optimalSpec
+#print axioms VSA.Search.succeeds
