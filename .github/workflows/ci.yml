@@ -20,7 +20,7 @@ jobs:
           lake exe cache get $(awk '/^import Mathlib/ {print $2}' *.lean | sort -u)
           mkdir -p .lake/build/lib/lean
           failed=0
-          for f in Minimum Adaptive Width Low Pairs Exact Search Mix Game Polyhedra Projection Distribution; do
+          for f in Minimum Adaptive Width Low Pairs Exact Search Mix Game Projection Polyhedra Distribution; do
             [[ -e "$f.lean" ]] || continue
             lake env lean -t0 -DwarningAsError=true -o ".lake/build/lib/lean/$f.olean" "$f.lean" || failed=1
           done

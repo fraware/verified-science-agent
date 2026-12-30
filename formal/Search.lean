@@ -228,7 +228,7 @@ theorem complete {s qs fs k T} (h : Works s qs fs k T) : build s qs k fs ≠ non
         intro f hf
         have n : f a ≠ true := by
           intro h
-          have m := List.mem_filter.mpr (p := fun g : Test => g a) ⟨hf,h⟩
+          have m : f ∈ fs.filter (fun g => g a) := List.mem_filter.mpr ⟨hf,h⟩
           rw [List.isEmpty_iff.mp ye] at m
           contradiction
         simpa [run,n] using g f hf
@@ -237,7 +237,8 @@ theorem complete {s qs fs k T} (h : Works s qs fs k T) : build s qs k fs ≠ non
         refine ⟨al,by omega,?_⟩
         intro f hf
         have y : f a = true := by
-          by_contra n
+          apply Classical.byContradiction
+          intro n
           have m : f ∈ fs.filter (fun g => !g a) := List.mem_filter.mpr ⟨hf,by simp [n]⟩
           rw [List.isEmpty_iff.mp no] at m
           contradiction
