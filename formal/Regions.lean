@@ -306,15 +306,15 @@ theorem baseline {S : Finset (A × B)} :
   rintro ⟨a,miss⟩
   refine ⟨fun i => if i = a then Fintype.card A else 0,?_,?_,?_⟩
   · intro i
-    split <;> simp
+    by_cases h : i = a <;> simp [h]
   · simp
   rintro ⟨i,b⟩ h
   have ne : i ≠ a := by rintro rfl; exact miss b h
   simp [ne]
 
+omit [Fintype B] in
 /-- A single transversal changes verdict. Even strict supersets retain the
 baseline verdict, since one unrelaxed report forces a zero coordinate. -/
-omit [Fintype B] in
 theorem flip (f : A → B) (S : Finset (A × B)) :
     feasible (graph f) S ↔ feasible ∅ S ∨ S = graph f := by
   constructor
@@ -337,7 +337,7 @@ theorem flip (f : A → B) (S : Finset (A × B)) :
       have lt : ∑ i, x i < ∑ _i : A, (1:ℝ) :=
         Finset.sum_lt_sum (fun i _ => le i)
           ⟨j.1,Finset.mem_univ _,lt_of_le_of_lt zero (by norm_num)⟩
-      simpa [e] using lt
+      simp [e] at lt
     refine Finset.Subset.antisymm sub ?_
     rintro ⟨a,b⟩ hb
     obtain ⟨c,hc⟩ := ok a
@@ -395,3 +395,23 @@ theorem recover {I : Type} (s : Finset I) (k : ℕ) (R T : Finset I → Prop)
 end VSA.Oracle
 #print axioms VSA.Oracle.different
 #print axioms VSA.Oracle.recover
+
+namespace VSA.Regions
+/-- A nonnegative convex combination of normalized normals proves that
+discarding a cut is safe throughout the nonnegative parameter orthant. -/
+theorem combination {K J : Type} [Fintype K] [Fintype J]
+    (a : J → K → ℝ) (b p : K → ℝ) (w : J → ℝ) (hw : ∀ j, 0 ≤ w j)
+    (unit : ∑ j, w j = 1) (hp : ∀ i, 0 ≤ p i)
+    (le : ∀ i, ∑ j, w j * a j i ≤ b i)
+    (sat : ∀ j, 1 ≤ ∑ i, a j i * p i) : 1 ≤ ∑ i, b i * p i := by
+  calc
+    1 = ∑ j, w j * 1 := by simpa using unit.symm
+    _ ≤ ∑ j, w j * (∑ i, a j i * p i) :=
+      Finset.sum_le_sum fun j _ => mul_le_mul_of_nonneg_left (sat j) (hw j)
+    _ = ∑ i, (∑ j, w j * a j i) * p i := by
+      simp only [Finset.mul_sum,Finset.sum_mul,mul_assoc]
+      rw [Finset.sum_comm]
+    _ ≤ ∑ i, b i * p i :=
+      Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_right (le i) (hp i)
+end VSA.Regions
+#print axioms VSA.Regions.combination
