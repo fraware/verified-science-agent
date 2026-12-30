@@ -272,3 +272,126 @@ theorem pooledWeights {K : Type} [Fintype K] (w a b : K → ℝ) (l h : ℝ)
   simp only [mul_left_comm]
 end VSA.Aggregation
 #print axioms VSA.Aggregation.pooledWeights
+
+namespace VSA.Oracle
+open scoped Classical
+variable {A B : Type} [Fintype A] [Nonempty A] [Fintype B]
+
+/-- A scaled simplex. The empty set of exceptions gives the baseline.
+Only constraints in E allow a positive coordinate, with cap one. -/
+def feasible (E S : Finset (A × B)) : Prop :=
+  ∃ x : A → ℝ, (∀ a, 0 ≤ x a) ∧ (∑ a, x a) = Fintype.card A ∧
+    ∀ j ∈ S, x j.1 ≤ if j ∈ E then (1:ℝ) else 0
+
+noncomputable def graph (f : A → B) : Finset (A × B) :=
+  Finset.univ.image (fun a => (a,f a))
+
+omit [Nonempty A] [Fintype B] in
+theorem memGraph (f : A → B) (a : A) (b : B) :
+    (a,b) ∈ graph f ↔ f a = b := by simp [graph]
+
+omit [Fintype B] in
+theorem baseline {S : Finset (A × B)} :
+    feasible ∅ S ↔ ∃ a : A, ∀ b : B, (a,b) ∉ S := by
+  constructor
+  · rintro ⟨x,_,e,h⟩
+    by_contra! full
+    have le : ∑ a, x a ≤ 0 := by
+      apply Finset.sum_nonpos
+      intro a _
+      obtain ⟨b,hb⟩ := full a
+      simpa using h (a,b) hb
+    have pos : (0:ℝ) < Fintype.card A := by exact_mod_cast Fintype.card_pos
+    linarith
+  rintro ⟨a,miss⟩
+  refine ⟨fun i => if i = a then Fintype.card A else 0,?_,?_,?_⟩
+  · intro i
+    split <;> simp
+  · simp
+  rintro ⟨i,b⟩ h
+  have ne : i ≠ a := by rintro rfl; exact miss b h
+  simp [ne]
+
+/-- A single transversal changes verdict. Even strict supersets retain the
+baseline verdict, since one unrelaxed report forces a zero coordinate. -/
+omit [Fintype B] in
+theorem flip (f : A → B) (S : Finset (A × B)) :
+    feasible (graph f) S ↔ feasible ∅ S ∨ S = graph f := by
+  constructor
+  · rintro ⟨x,_,e,h⟩
+    by_cases ok : feasible ∅ S
+    · exact Or.inl ok
+    right
+    rw [baseline] at ok
+    push_neg at ok
+    have le (a : A) : x a ≤ 1 := by
+      obtain ⟨b,hb⟩ := ok a
+      have v := h (a,b) hb
+      replace v : x a ≤ if (a,b) ∈ graph f then (1:ℝ) else 0 := v
+      split at v <;> linarith
+    have sub : S ⊆ graph f := by
+      intro j hj
+      by_contra no
+      have zero := h j hj
+      rw [if_neg no] at zero
+      have lt : ∑ i, x i < ∑ _i : A, (1:ℝ) :=
+        Finset.sum_lt_sum (fun i _ => le i)
+          ⟨j.1,Finset.mem_univ _,lt_of_le_of_lt zero (by norm_num)⟩
+      simpa [e] using lt
+    refine Finset.Subset.antisymm sub ?_
+    rintro ⟨a,b⟩ hb
+    obtain ⟨c,hc⟩ := ok a
+    have eq := ((memGraph f a b).mp hb).symm.trans ((memGraph f a c).mp (sub hc))
+    exact eq.symm ▸ hc
+  rintro (⟨x,hx,e,h⟩|rfl)
+  · refine ⟨x,hx,e,fun j hj => ?_⟩
+    have z : x j.1 ≤ 0 := by simpa using h j hj
+    split <;> linarith
+  exact ⟨fun _ => 1,by simp,by simp,fun j hj => by simp [hj]⟩
+
+/-- Q is the set queried on the baseline path of a deterministic exact
+learner. Distinguishing each alternative forces all graph queries. -/
+theorem queryLower (Q : Finset (Finset (A × B)))
+    (distinguish : ∀ f : A → B, ∃ t ∈ Q, ¬ (feasible ∅ t ↔ feasible (graph f) t)) :
+    Fintype.card B ^ Fintype.card A ≤ Q.card := by
+  have inj : Function.Injective (graph (A := A) (B := B)) := by
+    intro f g e
+    funext a
+    exact (memGraph f a (g a)).mp (by rw [e]; exact (memGraph g _ _).mpr rfl)
+  rw [← Fintype.card_fun,← Finset.card_univ,← Finset.card_image_of_injective _ inj]
+  apply Finset.card_le_card
+  intro t ht
+  obtain ⟨f,_,rfl⟩ := Finset.mem_image.mp ht
+  obtain ⟨u,hu,ne⟩ := distinguish f
+  by_cases e : u = graph f
+  · exact e ▸ hu
+  exact (ne (by rw [flip]; simp [e])).elim
+
+end VSA.Oracle
+#print axioms VSA.Oracle.baseline
+#print axioms VSA.Oracle.flip
+#print axioms VSA.Oracle.queryLower
+
+namespace VSA.Oracle
+variable {A B : Type} [Fintype A] [Nonempty A] [Fintype B]
+
+omit [Fintype B] in
+theorem different (f : A → B) :
+    ¬ feasible ∅ (graph f) ∧ feasible (graph f) (graph f) := by
+  refine ⟨?_,(flip f _).mpr (Or.inr rfl)⟩
+  rw [baseline]
+  rintro ⟨a,h⟩
+  exact h (f a) ((memGraph f _ _).mpr rfl)
+
+theorem recover {I : Type} (s : Finset I) (k : ℕ) (R T : Finset I → Prop)
+    (r : ∀ u ⊆ s, R u ↔ ∀ v ⊆ u, v.card ≤ k → R v)
+    (t : ∀ u ⊆ s, T u ↔ ∀ v ⊆ u, v.card ≤ k → T v)
+    (small : ∀ u ⊆ s, u.card ≤ k → (R u ↔ T u)) :
+    ∀ u ⊆ s, R u ↔ T u := by
+  intro u hu
+  rw [r u hu,t u hu]
+  exact ⟨fun h v hv c => (small v (hv.trans hu) c).mp (h v hv c),
+    fun h v hv c => (small v (hv.trans hu) c).mpr (h v hv c)⟩
+end VSA.Oracle
+#print axioms VSA.Oracle.different
+#print axioms VSA.Oracle.recover
