@@ -79,6 +79,7 @@ theorem model (d : ℕ) (c : ℝ) : Smallest.fits d c = accepts (target d c) (ro
 def systems (d : ℕ) : World := fun p =>
   ∃ (b : Dual ℝ (Space d)) (f : ℕ → Dual ℝ (Space d)), b ≠ 0 ∧ p = accepts b f
 
+set_option maxHeartbeats 3000000 in
 theorem affineExact (s : Panel) (d k : ℕ) (pos : 0 < d) (big : 2 ≤ s.card) :
     Win s (systems d) k ↔ width s.card d + 1 ≤ k := by
   letI : FiniteDimensional ℝ (Space d) := (degreeLTEquiv ℝ (d+1)).symm.finiteDimensional
@@ -138,3 +139,39 @@ end
 end VSA.Affine
 #print axioms VSA.Affine.criterion
 #print axioms VSA.Affine.affineExact
+
+namespace VSA.Affine
+open VSA.Adaptive VSA.Width Polynomial Module
+noncomputable section
+
+/-- Each world admits its own real affine realization, with one equation per label. -/
+theorem family (w : World) (d : ℕ) :
+    (∀ p, w p → systems d p) ↔
+    ∀ p, w p → ∃ (b : Dual ℝ (Space d)) (f : ℕ → Dual ℝ (Space d)), b ≠ 0 ∧
+      ∀ a : Panel, ¬p a ↔ b ∈ Submodule.span ℝ (f '' (a : Set ℕ)) := by
+  classical
+  letI : FiniteDimensional ℝ (Space d) := (degreeLTEquiv ℝ (d+1)).symm.finiteDimensional
+  constructor
+  · intro h p hp
+    obtain ⟨b,f,nz,rfl⟩ := h p hp
+    exact ⟨b,f,nz,fun a => by rw [criterion,not_not]⟩
+  intro h p hp
+  obtain ⟨b,f,nz,eq⟩ := h p hp
+  refine ⟨b,f,nz,?_⟩
+  funext a
+  apply propext
+  rw [criterion,← eq,not_not]
+
+/-- A baseline with a minimum failure of size r+1 needs at least r dimensions. -/
+theorem obstruction {s : Panel} {p : Oracle} {d r : ℕ} (rep : systems d p)
+    (minimum : Smallest.Minimum p s (r+1)) : r ≤ d := by
+  letI : FiniteDimensional ℝ (Space d) := (degreeLTEquiv ℝ (d+1)).symm.finiteDimensional
+  obtain ⟨b,f,_,rfl⟩ := rep
+  obtain ⟨⟨a,sub,bad,_⟩,safe⟩ := minimum
+  obtain ⟨t,ta,fail,sz⟩ := (rankBound s d b f (dimension d).le).2 a sub bad
+  by_contra h
+  exact fail (safe t (ta.trans sub) (by omega))
+end
+end VSA.Affine
+#print axioms VSA.Affine.family
+#print axioms VSA.Affine.obstruction

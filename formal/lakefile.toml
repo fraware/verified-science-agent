@@ -1,6 +1,6 @@
 name = "VSA"
 version = "0.9.0"
-defaultTargets = ["Table1", "Compatibility", "Median", "Row", "Projection", "Regions", "Minimum", "Divergence", "Adaptive", "Faces", "Subdivision"]
+defaultTargets = ["Table1", "Compatibility", "Median", "Row", "Projection", "Regions", "Minimum", "Divergence", "Adaptive", "Width", "Low", "Pairs", "Exact", "Affine", "Faces", "Subdivision"]
 
 [[require]]
 name = "mathlib"
@@ -39,3 +39,18 @@ name = "Faces"
 
 [[lean_lib]]
 name = "Subdivision"
+
+[[lean_lib]]
+name = "Width"
+
+[[lean_lib]]
+name = "Low"
+
+[[lean_lib]]
+name = "Pairs"
+
+[[lean_lib]]
+name = "Exact"
+
+[[lean_lib]]
+name = "Affine"

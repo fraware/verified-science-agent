@@ -43,6 +43,8 @@ For r=1 the second condition grows as n/2+2. For fixed r≥2 it grows as O(n^(r�
 
 ### Verified adaptive upper and lower bounds
 
+[The exact finite theorem](Width.md) settles the minimax cost for every positive rank and n ≥ 2. The following earlier construction supplies a subroutine for rank one.
+
 [Adaptive.lean](Adaptive.lean) imports the polynomial construction from [Minimum.lean](Minimum.lean). The decision tree returns an actual subset or a feasible verdict. A query must lie in the original panel. Its cost is worst-case depth, charging repeated queries each time. The predicate Valid quantifies over all downward-closed feasibility oracles with the rank promise. The polynomial lower-bound examples satisfy this exact promise.
 
 The formal strategy permits any m disjoint blocks with m(r+1) ≤ n and any integer L with n ≤ 2^L. Its sufficient conditions are
