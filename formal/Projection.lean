@@ -1,3 +1,4 @@
+import Mathlib.Tactic.Ring
 import Mathlib.Data.Real.Basic
 import Mathlib.Analysis.Convex.Radon
 import Mathlib.Tactic.Linarith
@@ -208,3 +209,175 @@ end VSA.Projection
 #print axioms VSA.Projection.cell
 #print axioms VSA.Projection.pruneIff
 #print axioms VSA.Projection.orthantDominance
+
+namespace VSA.Compiler
+open VSA.Projection
+
+/-- Input coefficients above the declared dimension are ignored. The parameter
+type is arbitrary. It can contain exact nonlinear features or latent factors. -/
+structure Row (P : Type) where
+  uses : Finset ℕ
+  a : ℕ → ℚ
+  b : P → ℚ
+
+variable {P : Type}
+
+def joinRows (k : ℕ) (u v : Row P) : Row P :=
+  ⟨u.uses ∪ v.uses, fun i => v.a k * u.a i - u.a k * v.a i,
+    fun p => v.a k * u.b p - u.a k * v.b p⟩
+
+def dropVar (k : ℕ) (rs : List (Row P)) :=
+  rs.filter (fun r => decide (r.a k = 0)) ++
+    (rs.filter (fun r => decide (r.a k < 0))).flatMap fun u =>
+      (rs.filter (fun r => decide (0 < r.a k))).map fun v => joinRows k u v
+
+def compile : ℕ → List (Row P) → List (Row P)
+  | 0, rs => rs
+  | k+1, rs => compile k (dropVar k rs)
+
+def accepts (rs : List (Row P)) (s : Finset ℕ) (p : P) : Bool :=
+  rs.all fun r => decide (r.uses ⊆ s → 0 ≤ r.b p)
+
+noncomputable def slack (r : Row P) (p : P) (x : ℕ → ℝ) : ℕ → ℝ
+  | 0 => r.b p
+  | n+1 => slack r p x n - r.a n * x n
+
+def Fits (n : ℕ) (rs : List (Row P)) (s : Finset ℕ) (p : P) :=
+  ∃ x : ℕ → ℝ, ∀ r ∈ rs, r.uses ⊆ s → 0 ≤ slack r p x n
+
+theorem joinSlack (u v : Row P) (k n : ℕ) (p : P) (x : ℕ → ℝ) :
+    slack (joinRows k u v) p x n =
+    v.a k * slack u p x n - u.a k * slack v p x n := by
+  induction n with
+  | zero => simp [slack,joinRows]
+  | succ n ih =>
+    rw [slack,ih]
+    simp only [slack]
+    simp only [joinRows,Rat.cast_sub,Rat.cast_mul]
+    ring
+
+theorem slackPrefix (r : Row P) (p : P) (x y : ℕ → ℝ) (n : ℕ)
+    (h : ∀ i < n, x i = y i) : slack r p x n = slack r p y n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [slack,slack,ih (fun i hi => h i (by omega)),h n (by omega)]
+
+theorem dropIff (k : ℕ) (rs : List (Row P)) (s : Finset ℕ) (p : P) :
+    Fits k (dropVar k rs) s p ↔ Fits (k+1) rs s p := by
+  classical
+  let J := {r : Row P // r ∈ rs}
+  letI : Fintype J := Fintype.ofFinite _
+  let a : J → ℝ := fun j => (j.val.a k : ℝ)
+  let C : J → Cut ℕ (ℕ → ℝ) := fun j => ⟨j.val.uses,fun x => slack j.val p x k⟩
+  have bridge (x : ℕ → ℝ) :
+      (∀ r ∈ dropVar k rs, r.uses ⊆ s → 0 ≤ slack r p x k) ↔ Holds (step a C) s x := by
+    constructor
+    · rintro h (j|⟨j,l⟩) sub
+      · simp only [step,C,a]
+        split
+        next z =>
+          have e : j.val.a k = 0 := by exact_mod_cast z
+          exact h _ (List.mem_append_left _ (List.mem_filter.mpr
+            ⟨j.property,decide_eq_true e⟩)) sub
+        next => exact le_rfl
+      · simp only [step,C,a]
+        split
+        next signs =>
+          have n : j.val.a k < 0 := by exact_mod_cast signs.1
+          have m : 0 < l.val.a k := by exact_mod_cast signs.2
+          rw [← joinSlack]
+          apply h _ _ sub
+          apply List.mem_append_right
+          exact List.mem_flatMap.mpr ⟨_,List.mem_filter.mpr ⟨j.property,decide_eq_true n⟩,
+            List.mem_map.mpr ⟨_,List.mem_filter.mpr ⟨l.property,decide_eq_true m⟩,rfl⟩⟩
+        next => exact le_rfl
+    · intro h r hr sub
+      rcases List.mem_append.mp hr with hz|hp
+      · obtain ⟨hr',z⟩ := List.mem_filter.mp hz
+        have eq := of_decide_eq_true z
+        simpa [step,C,a,eq] using h (.inl ⟨r,hr'⟩) sub
+      · obtain ⟨u,hu,hv⟩ := List.mem_flatMap.mp hp
+        obtain ⟨v,hvf,rfl⟩ := List.mem_map.mp hv
+        obtain ⟨mu,nu⟩ := List.mem_filter.mp hu
+        obtain ⟨mv,pv⟩ := List.mem_filter.mp hvf
+        have n : (u.a k : ℝ) < 0 := by exact_mod_cast (of_decide_eq_true nu : u.a k < 0)
+        have m : 0 < (v.a k : ℝ) := by exact_mod_cast (of_decide_eq_true pv : 0 < v.a k)
+        rw [joinSlack]
+        simpa [step,C,a,n,m] using h (.inr (⟨u,mu⟩,⟨v,mv⟩)) sub
+  constructor
+  · rintro ⟨x,hx⟩
+    obtain ⟨t,ht⟩ := (eliminate a C s x).mp ((bridge x).mp hx)
+    let y := Function.update x k t
+    refine ⟨y,fun r hr sub => ?_⟩
+    have e : slack r p y k = slack r p x k := slackPrefix _ _ _ _ _
+      (fun i hi => Function.update_of_ne (ne_of_lt hi) _ _)
+    rw [slack,e,show y k = t from Function.update_self _ _ _,sub_nonneg]
+    exact ht ⟨r,hr⟩ sub
+  · rintro ⟨x,hx⟩
+    refine ⟨x,(bridge x).mpr ((eliminate a C s x).mpr ⟨x k,?_⟩)⟩
+    intro j sub
+    exact sub_nonneg.mp (hx j.val j.property sub)
+
+/-- The executable rational verdict quantifies over unrestricted real witnesses. -/
+theorem correct (n : ℕ) (rs : List (Row P)) (s : Finset ℕ) (p : P) :
+    accepts (compile n rs) s p = true ↔ Fits n rs s p := by
+  induction n generalizing rs with
+  | zero =>
+    simp only [compile,accepts,List.all_eq_true,decide_eq_true_eq,Fits,slack]
+    constructor
+    · intro h
+      exact ⟨0,fun r hr sub => by exact_mod_cast h r hr sub⟩
+    · rintro ⟨_,h⟩ r hr sub
+      exact_mod_cast h r hr sub
+  | succ k ih => rw [compile,ih,dropIff]
+
+def sample : List (Row ℚ) :=
+  [⟨{0},fun _ => 1,fun p => p⟩,⟨{1},fun _ => -1,fun _ => -1⟩]
+
+#eval [accepts (compile 1 sample) {0,1} 0, accepts (compile 1 sample) {0,1} 1,
+  accepts (compile 1 sample) {0} 0]
+end VSA.Compiler
+#print axioms VSA.Compiler.dropIff
+#print axioms VSA.Compiler.correct
+
+namespace VSA.Compiler
+/-- A two-variable instance exercising crossed labels, correlated shifts,
+zero coefficients and two rounds of generated cuts. -/
+def two : List (Row (ℚ × ℚ)) :=
+  [⟨{0}, fun i => if i = 0 then -1 else 0, fun p => p.1⟩,
+   ⟨{1}, fun i => if i = 1 then -1 else 0, fun p => p.2⟩,
+   ⟨{2}, fun _ => 1, fun _ => -1⟩]
+
+#guard accepts (compile 2 two) {0,1,2} (0,0) == false
+#guard accepts (compile 2 two) {0,1,2} (1/3,2/3) == true
+#guard accepts (compile 2 two) {0,2} (0,0) == true
+#guard accepts (compile 2 two) {0,1,2} (1/3,1/2) == false
+end VSA.Compiler
+
+namespace VSA.Compiler
+-- BEGIN COMPILER FIXTURE
+def archive : List (Row (ℚ × ℚ)) := [
+  ⟨∅, fun i => ([(1/1), (1/1), (1/1)] : List ℚ)[i]?.getD 0, fun _ => (1/1)⟩,
+  ⟨∅, fun i => ([(-1/1), (0/1), (0/1)] : List ℚ)[i]?.getD 0, fun _ => (0/1)⟩,
+  ⟨∅, fun i => ([(0/1), (-1/1), (0/1)] : List ℚ)[i]?.getD 0, fun _ => (0/1)⟩,
+  ⟨∅, fun i => ([(0/1), (0/1), (-1/1)] : List ℚ)[i]?.getD 0, fun _ => (0/1)⟩,
+  ⟨{0}, fun i => ([(-3957442390491897/20000000000000000), (558836104162513/10000000000000000), (7200941926683/40000000000000)] : List ℚ)[i]?.getD 0, fun _ => (8402152080609/1000000000000000)⟩,
+  ⟨{0}, fun i => ([(3957442390491897/20000000000000000), (-558836104162513/10000000000000000), (-7200941926683/40000000000000)] : List ℚ)[i]?.getD 0, fun _ => (-8302152080609/1000000000000000)⟩,
+  ⟨{1}, fun i => ([(21794643554093649/100000000000000000), (106143275914452269/100000000000000000), (2278411338095911/25000000000000000)] : List ℚ)[i]?.getD 0, fun _ => (24195160285888769/100000000000000000)⟩,
+  ⟨{1}, fun i => ([(-21794643554093649/100000000000000000), (-106143275914452269/100000000000000000), (-2278411338095911/25000000000000000)] : List ℚ)[i]?.getD 0, fun _ => (-24185160285888769/100000000000000000)⟩,
+  ⟨{2}, fun i => ([(-483888077735901/100000000000000), (-430499696731567/100000000000000), (27629518508911/100000000000000)] : List ℚ)[i]?.getD 0, fun p => (-221389429092407/100000000000000) + p.1⟩,
+  ⟨{2}, fun i => ([(483888077735901/100000000000000), (430499696731567/100000000000000), (-27629518508911/100000000000000)] : List ℚ)[i]?.getD 0, fun _ => (222389429092407/100000000000000)⟩,
+  ⟨{3}, fun i => ([(830721855163573/100000000000000000), (-81033706665039/20000000000000000), (-33/32768)] : List ℚ)[i]?.getD 0, fun p => (111311798095703/100000000000000000) + p.2⟩,
+  ⟨{3}, fun i => ([(-830721855163573/100000000000000000), (81033706665039/20000000000000000), (33/32768)] : List ℚ)[i]?.getD 0, fun _ => (-101311798095703/100000000000000000)⟩]
+-- END COMPILER FIXTURE
+
+def runArchive : Bool :=
+  let cs := compile 3 archive
+  let s : Finset ℕ := {0,1,2,3}
+  !accepts cs {1,2,3} (0,0) &&
+  accepts cs {1,2,3} (0,1/1000) && !accepts cs s (0,1/1000) &&
+  accepts cs s (0,12/10000) && !accepts cs s (2/5,0) &&
+  accepts cs s (1/2,0) && accepts cs s (1/4,6/10000)
+#guard runArchive
+end VSA.Compiler

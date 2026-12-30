@@ -1,0 +1,570 @@
+{
+  "python": "3.12.16",
+  "system": "Linux",
+  "arch": "x86_64",
+  "repeats": 3,
+  "results": [
+    {
+      "case": "seeded-1",
+      "datasets": 1,
+      "queries": 5,
+      "fm_cuts": 4,
+      "alternative_vertices": 9,
+      "minimum_affine": 4,
+      "minimum_predicates": 4,
+      "minimum": [
+        [
+          0
+        ],
+        [
+          0
+        ],
+        [
+          0
+        ],
+        [
+          0
+        ],
+        [
+          0
+        ]
+      ],
+      "deletion": [
+        [
+          3
+        ],
+        [
+          3
+        ],
+        [
+          3
+        ],
+        [
+          3
+        ],
+        [
+          3
+        ]
+      ],
+      "median_ms": {
+        "fm_compile": 0.5283,
+        "alternative_compile": 0.305,
+        "minimize_fm": 2.1498,
+        "lp_feasibility": 18.4953,
+        "deletion": 32.65,
+        "lp_minimum": 11.6826,
+        "fm_scan": 0.1679,
+        "alternative_scan": 0.6835,
+        "basis_scan": 0.1417
+      },
+      "trials_ms": [
+        {
+          "fm_compile": 8.574771,
+          "alternative_compile": 0.305018,
+          "minimize_fm": 0.952761,
+          "lp_feasibility": 18.495325,
+          "deletion": 32.650029,
+          "lp_minimum": 0.637678,
+          "fm_scan": 0.126871,
+          "alternative_scan": 3.251465,
+          "basis_scan": 0.105378
+        },
+        {
+          "fm_compile": 0.528334,
+          "alternative_compile": 0.253891,
+          "minimize_fm": 2.14976,
+          "lp_feasibility": 0.951469,
+          "deletion": 51.725967,
+          "lp_minimum": 11.682641,
+          "fm_scan": 0.167942,
+          "alternative_scan": 0.683467,
+          "basis_scan": 0.602445
+        },
+        {
+          "fm_compile": 0.222855,
+          "alternative_compile": 2.107726,
+          "minimize_fm": 3.06861,
+          "lp_feasibility": 29.417844,
+          "deletion": 26.109484,
+          "lp_minimum": 17.058105,
+          "fm_scan": 1.025661,
+          "alternative_scan": 0.306671,
+          "basis_scan": 0.141723
+        }
+      ]
+    },
+    {
+      "case": "seeded-2",
+      "datasets": 2,
+      "queries": 5,
+      "fm_cuts": 4,
+      "alternative_vertices": 18,
+      "minimum_affine": 4,
+      "minimum_predicates": 4,
+      "minimum": [
+        [
+          2
+        ],
+        [
+          2
+        ],
+        [
+          2
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ]
+      ],
+      "deletion": [
+        [
+          3
+        ],
+        [
+          3
+        ],
+        [
+          3
+        ],
+        [
+          3
+        ],
+        [
+          3
+        ]
+      ],
+      "median_ms": {
+        "fm_compile": 1.4413,
+        "alternative_compile": 8.683,
+        "minimize_fm": 11.8772,
+        "lp_feasibility": 19.3014,
+        "deletion": 24.5686,
+        "lp_minimum": 20.3281,
+        "fm_scan": 0.2608,
+        "alternative_scan": 3.075,
+        "basis_scan": 0.1358
+      },
+      "trials_ms": [
+        {
+          "fm_compile": 5.52447,
+          "alternative_compile": 19.837743,
+          "minimize_fm": 11.877173,
+          "lp_feasibility": 19.301376,
+          "deletion": 24.568569,
+          "lp_minimum": 268.380283,
+          "fm_scan": 0.164517,
+          "alternative_scan": 7.406637,
+          "basis_scan": 0.155433
+        },
+        {
+          "fm_compile": 0.742876,
+          "alternative_compile": 8.683004,
+          "minimize_fm": 45.106742,
+          "lp_feasibility": 48.691147,
+          "deletion": 29.726388,
+          "lp_minimum": 20.328053,
+          "fm_scan": 0.936827,
+          "alternative_scan": 0.90537,
+          "basis_scan": 0.131688
+        },
+        {
+          "fm_compile": 1.441315,
+          "alternative_compile": 3.965908,
+          "minimize_fm": 1.153653,
+          "lp_feasibility": 9.317127,
+          "deletion": 11.698955,
+          "lp_minimum": 8.488652,
+          "fm_scan": 0.260752,
+          "alternative_scan": 3.074965,
+          "basis_scan": 0.135824
+        }
+      ]
+    },
+    {
+      "case": "seeded-3",
+      "datasets": 3,
+      "queries": 5,
+      "fm_cuts": 2,
+      "alternative_vertices": 36,
+      "minimum_affine": 2,
+      "minimum_predicates": 2,
+      "minimum": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        null
+      ],
+      "deletion": [
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        null
+      ],
+      "median_ms": {
+        "fm_compile": 3.793,
+        "alternative_compile": 22.4056,
+        "minimize_fm": 0.7855,
+        "lp_feasibility": 73.592,
+        "deletion": 137.6,
+        "lp_minimum": 63.4238,
+        "fm_scan": 0.094,
+        "alternative_scan": 1.6141,
+        "basis_scan": 0.0847
+      },
+      "trials_ms": [
+        {
+          "fm_compile": 15.785549,
+          "alternative_compile": 44.178093,
+          "minimize_fm": 2.15658,
+          "lp_feasibility": 73.592,
+          "deletion": 140.850489,
+          "lp_minimum": 59.544422,
+          "fm_scan": 0.071698,
+          "alternative_scan": 0.948495,
+          "basis_scan": 0.048202
+        },
+        {
+          "fm_compile": 3.739868,
+          "alternative_compile": 22.405595,
+          "minimize_fm": 0.78546,
+          "lp_feasibility": 98.241211,
+          "deletion": 137.599975,
+          "lp_minimum": 63.423831,
+          "fm_scan": 0.158448,
+          "alternative_scan": 1.614075,
+          "basis_scan": 0.084727
+        },
+        {
+          "fm_compile": 3.793048,
+          "alternative_compile": 20.389391,
+          "minimize_fm": 0.572741,
+          "lp_feasibility": 47.530759,
+          "deletion": 100.946796,
+          "lp_minimum": 105.622149,
+          "fm_scan": 0.093961,
+          "alternative_scan": 2.640687,
+          "basis_scan": 0.114943
+        }
+      ]
+    },
+    {
+      "case": "seeded-4",
+      "datasets": 4,
+      "queries": 5,
+      "fm_cuts": 2,
+      "alternative_vertices": 38,
+      "minimum_affine": 2,
+      "minimum_predicates": 2,
+      "minimum": [
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          3
+        ],
+        null
+      ],
+      "deletion": [
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          3
+        ],
+        null
+      ],
+      "median_ms": {
+        "fm_compile": 43.3568,
+        "alternative_compile": 374.093,
+        "minimize_fm": 4.6131,
+        "lp_feasibility": 323.9303,
+        "deletion": 368.8259,
+        "lp_minimum": 525.6886,
+        "fm_scan": 0.085,
+        "alternative_scan": 2.0004,
+        "basis_scan": 0.0748
+      },
+      "trials_ms": [
+        {
+          "fm_compile": 43.356844,
+          "alternative_compile": 425.649726,
+          "minimize_fm": 4.61311,
+          "lp_feasibility": 267.271918,
+          "deletion": 268.950194,
+          "lp_minimum": 525.688569,
+          "fm_scan": 0.070376,
+          "alternative_scan": 1.420434,
+          "basis_scan": 0.050216
+        },
+        {
+          "fm_compile": 14.694225,
+          "alternative_compile": 374.093029,
+          "minimize_fm": 0.766451,
+          "lp_feasibility": 323.930329,
+          "deletion": 368.825931,
+          "lp_minimum": 817.59162,
+          "fm_scan": 0.084958,
+          "alternative_scan": 5.356837,
+          "basis_scan": 0.088252
+        },
+        {
+          "fm_compile": 105.235073,
+          "alternative_compile": 204.992955,
+          "minimize_fm": 4.867242,
+          "lp_feasibility": 1049.895293,
+          "deletion": 571.251771,
+          "lp_minimum": 189.130225,
+          "fm_scan": 0.098878,
+          "alternative_scan": 2.000395,
+          "basis_scan": 0.074752
+        }
+      ]
+    },
+    {
+      "case": "deletion-trap",
+      "datasets": 3,
+      "queries": 5,
+      "fm_cuts": 2,
+      "alternative_vertices": 17,
+      "minimum_affine": 2,
+      "minimum_predicates": 2,
+      "minimum": [
+        [
+          0
+        ],
+        [
+          0
+        ],
+        [
+          0
+        ],
+        [
+          0
+        ],
+        null
+      ],
+      "deletion": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          0
+        ],
+        [
+          1,
+          2,
+          3
+        ],
+        null
+      ],
+      "median_ms": {
+        "fm_compile": 0.6091,
+        "alternative_compile": 20.0682,
+        "minimize_fm": 1.1178,
+        "lp_feasibility": 23.8717,
+        "deletion": 241.8939,
+        "lp_minimum": 32.1719,
+        "fm_scan": 0.0924,
+        "alternative_scan": 0.9381,
+        "basis_scan": 0.0632
+      },
+      "trials_ms": [
+        {
+          "fm_compile": 0.729856,
+          "alternative_compile": 20.068159,
+          "minimize_fm": 1.11779,
+          "lp_feasibility": 23.871731,
+          "deletion": 108.496681,
+          "lp_minimum": 32.171912,
+          "fm_scan": 0.093801,
+          "alternative_scan": 1.44474,
+          "basis_scan": 0.067161
+        },
+        {
+          "fm_compile": 0.585299,
+          "alternative_compile": 41.777692,
+          "minimize_fm": 1.169281,
+          "lp_feasibility": 19.063109,
+          "deletion": 268.674107,
+          "lp_minimum": 30.677931,
+          "fm_scan": 0.065048,
+          "alternative_scan": 0.674394,
+          "basis_scan": 0.048323
+        },
+        {
+          "fm_compile": 0.609095,
+          "alternative_compile": 13.916977,
+          "minimize_fm": 0.737818,
+          "lp_feasibility": 24.458814,
+          "deletion": 241.89392,
+          "lp_minimum": 123.010806,
+          "fm_scan": 0.092419,
+          "alternative_scan": 0.938099,
+          "basis_scan": 0.063215
+        }
+      ]
+    },
+    {
+      "case": "archive-4",
+      "datasets": 4,
+      "queries": 5,
+      "fm_cuts": 2,
+      "alternative_vertices": 54,
+      "minimum_affine": 2,
+      "minimum_predicates": 2,
+      "minimum": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        null
+      ],
+      "deletion": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        null
+      ],
+      "median_ms": {
+        "fm_compile": 797.0711,
+        "alternative_compile": 354.6759,
+        "minimize_fm": 5.3531,
+        "lp_feasibility": 1003.4463,
+        "deletion": 3052.5388,
+        "lp_minimum": 2214.3441,
+        "fm_scan": 0.2315,
+        "alternative_scan": 1.9329,
+        "basis_scan": 0.0601
+      },
+      "trials_ms": [
+        {
+          "fm_compile": 797.071076,
+          "alternative_compile": 335.595355,
+          "minimize_fm": 1.500935,
+          "lp_feasibility": 691.700267,
+          "deletion": 1864.355639,
+          "lp_minimum": 1879.818995,
+          "fm_scan": 2.120906,
+          "alternative_scan": 1.932894,
+          "basis_scan": 0.06006
+        },
+        {
+          "fm_compile": 1738.738026,
+          "alternative_compile": 789.499363,
+          "minimize_fm": 17.82734,
+          "lp_feasibility": 1958.952662,
+          "deletion": 3052.538773,
+          "lp_minimum": 3098.077983,
+          "fm_scan": 0.231548,
+          "alternative_scan": 3.765737,
+          "basis_scan": 0.077917
+        },
+        {
+          "fm_compile": 579.218592,
+          "alternative_compile": 354.675905,
+          "minimize_fm": 5.353071,
+          "lp_feasibility": 1003.446345,
+          "deletion": 6009.546299,
+          "lp_minimum": 2214.344077,
+          "fm_scan": 0.074021,
+          "alternative_scan": 1.147073,
+          "basis_scan": 0.050425
+        }
+      ]
+    }
+  ]
+}
