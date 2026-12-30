@@ -290,8 +290,164 @@ theorem sharpExpected (rank : 2 ≤ r) (large : 4 ≤ s.card)
       by_contra fail
       exact no ⟨st,fail,fun u hu l => safe u hu (by omega)⟩
     exact ok t (mem_erase.mpr ⟨same,mem_powersetCard.mpr ⟨st,by omega⟩⟩)
+/- Correlate a single truncated tree with guesses on exactly its omissions. -/
+set_option maxHeartbeats 800000 in
+theorem compensate (H : Family) (nz : 0 < H.card) (big : 2 ≤ s.card)
+    (rank : 0 < r) (m : ℕ) (eq : m + H.card = width s.card r)
+    (plan : Win s (fun q => Valid s r q ∧ ∀ x ∈ H, ¬Solves s q (some x)) (m+1))
+    (p c : ℝ) (lo : 1 ≤ ((H.card : ℝ)+1)*p) (hi : p ≤ 1) :
+    Expected s r p c ↔ ((width s.card r : ℝ)+2)*p-1 ≤ c := by
+  constructor
+  · intro h
+    linarith [Risk.lower s r p c big h]
+  intro le
+  obtain ⟨U,lu,du,gu⟩ := uniform s r rank big
+  obtain ⟨T,lt,dt,gt⟩ := plan
+  let a := (1-p)/(H.card : ℝ)
+  have nn : 0 ≤ a := div_nonneg (by linarith) (Nat.cast_nonneg _)
+  have scale : (H.card : ℝ)*a = 1-p := by
+    unfold a
+    exact mul_div_cancel₀ _ (by exact_mod_cast nz.ne')
+  have small : a ≤ p := (div_le_iff₀ (by exact_mod_cast nz : (0 : ℝ) < H.card)).mpr
+    (by linarith)
+  let B : Unit ⊕ (Unit ⊕ ↥H) → Tree := Sum.elim (fun _ => U)
+    (Sum.elim (fun _ => T) (fun x => Tree.leaf (some x.val)))
+  let weights : Unit ⊕ (Unit ⊕ ↥H) → ℝ := Sum.elim (fun _ => p-a)
+    (Sum.elim (fun _ => a) (fun _ => a))
+  apply reindex B weights
+  · rintro (_ | (_ | x))
+    · exact lu
+    · exact lt
+    trivial
+  · rintro (_ | (_ | x))
+    · exact sub_nonneg.mpr small
+    · exact nn
+    exact nn
+  · simp [weights,Fintype.sum_sum_type,scale]
+    <;> linarith
+  · intro q v
+    let f := fun x : ↥H => a * score s q (.leaf (some x.val))
+    have nonneg (x : ↥H) (_ : x ∈ univ) : 0 ≤ f x := by
+      unfold f score
+      split <;> simp [nn]
+    have cover : a ≤ a * score s q T + ∑ x, f x := by
+      by_cases good : ∀ x ∈ H, ¬Solves s q (some x)
+      · have hit : score s q T = 1 := by simp [score,gt q ⟨v,good⟩]
+        rw [hit,mul_one]
+        exact le_add_of_nonneg_right (sum_nonneg nonneg)
+      push_neg at good
+      obtain ⟨x,hx,ok⟩ := good
+      have b := single_le_sum nonneg (mem_univ (⟨x,hx⟩ : ↥H))
+      have e : f ⟨x,hx⟩ = a := by simp [f,score,play,ok]
+      rw [e] at b
+      exact b.trans (le_add_of_nonneg_left (by unfold score; split <;> simp [nn]))
+    have hit : score s q U = 1 := by simp [score,gu q v]
+    simp only [B,weights,Fintype.sum_sum_type,Sum.elim_inl,Sum.elim_inr,Fintype.sum_unique,hit,mul_one]
+    unfold f at cover
+    linarith
+  have d := mul_le_mul_of_nonneg_left
+    (show (depth U : ℝ) ≤ (width s.card r : ℝ)+1 by exact_mod_cast du) (sub_nonneg.mpr small)
+  have e := mul_le_mul_of_nonneg_left
+    (show (depth T : ℝ) ≤ (m : ℝ)+1 by exact_mod_cast dt) nn
+  have size : (m : ℝ) + H.card = (width s.card r : ℝ) := by exact_mod_cast eq
+  simp [B,weights,Fintype.sum_sum_type,depth]
+  rw [← size] at d le
+  linarith
+
+/-- Every omitted set contains at least two labels outside the star center. -/
+theorem holes (rank : 2 ≤ r) (mid : 2*r ≤ s.card) :
+    ∃ B H, B ⊆ s ∧ B.card = r ∧ H ⊆ s.powersetCard r ∧ H.card = s.card-r-1 ∧
+      Star s B r (s.powersetCard r \ H) := by
+  obtain ⟨B,bs,sz⟩ := exists_subset_card_eq (show r ≤ s.card by omega)
+  obtain ⟨C,cs,ce⟩ := exists_subset_card_eq
+    (show r-1 ≤ (s \ B).card by rw [card_sdiff bs]; omega)
+  have sub : C ⊆ s := fun _ h => (mem_sdiff.mp (cs h)).1
+  let L := if r = 2 then (s \ B) \ C else s \ C
+  have enough : s.card-r-1 ≤ L.card := by
+    unfold L
+    split
+    · rw [card_sdiff cs,card_sdiff bs]; omega
+    rw [card_sdiff sub]; omega
+  obtain ⟨K,ks,ke⟩ := exists_subset_card_eq enough
+  have prop (i) (hi : i ∈ K) : i ∈ s ∧ i ∉ C ∧ (r = 2 → i ∉ B) := by
+    have h := ks hi
+    unfold L at h
+    split at h
+    · obtain ⟨m,n⟩ := mem_sdiff.mp h
+      exact ⟨(mem_sdiff.mp m).1,n,fun _ => (mem_sdiff.mp m).2⟩
+    next ne => exact ⟨(mem_sdiff.mp h).1,(mem_sdiff.mp h).2,fun e => (ne e).elim⟩
+  let H := K.image (fun i => insert i C)
+  have inj : Set.InjOn (fun i => insert i C) K := by
+    intro x hx y _ e
+    have m : x ∈ insert y C := by rw [← show insert x C = insert y C from e]; exact mem_insert_self _ _
+    exact (mem_insert.mp m).resolve_right (prop _ hx).2.1
+  have far (t) (ht : t ∈ H) : 2 ≤ (t \ B).card := by
+    obtain ⟨i,hi,rfl⟩ := mem_image.mp ht
+    have inc : C ⊆ insert i C \ B := fun _ h =>
+      mem_sdiff.mpr ⟨mem_insert_of_mem h,(mem_sdiff.mp (cs h)).2⟩
+    by_cases two : r = 2
+    · have lt := card_lt_card (show C ⊂ insert i C \ B from ⟨inc,fun rev =>
+        (prop i hi).2.1 (rev (mem_sdiff.mpr ⟨mem_insert_self _ _,(prop i hi).2.2 two⟩))⟩)
+      omega
+    have := card_le_card inc
+    omega
+  refine ⟨B,H,bs,sz,?_,(card_image_of_injOn inj).trans ke,⟨?_,?_⟩⟩
+  · intro t ht
+    obtain ⟨i,hi,rfl⟩ := mem_image.mp ht
+    exact mem_powersetCard.mpr ⟨insert_subset (prop _ hi).1 sub,
+      by rw [card_insert_of_not_mem (prop _ hi).2.1]; omega⟩
+  · exact mem_sdiff.mpr ⟨mem_powersetCard.mpr ⟨bs,sz⟩,fun h => by simpa using far B h⟩
+  intro i hi t ht
+  obtain ⟨ts,te⟩ := mem_powersetCard.mp ht
+  refine mem_sdiff.mpr ⟨mem_powersetCard.mpr
+    ⟨ts.trans (insert_subset (mem_sdiff.mp hi).1 bs),te⟩,fun h => ?_⟩
+  have one : t \ B ⊆ {i} := by
+    intro x hx
+    obtain ⟨m,n⟩ := mem_sdiff.mp hx
+    exact mem_singleton.mpr ((mem_insert.mp (ts m)).resolve_right n)
+  have := card_le_card one
+  rw [card_singleton] at this
+  exact absurd (far t h) (by omega)
+
+/-- Exact expected complexity down to reciprocal codimension. -/
+theorem reciprocalExpected (rank : 2 ≤ r) (mid : 2*r ≤ s.card)
+    (p c : ℝ) (lo : 1 ≤ ((s.card-r : ℕ) : ℝ)*p) (hi : p ≤ 1) :
+    Expected s r p c ↔ ((width s.card r : ℝ)+2)*p-1 ≤ c := by
+  obtain ⟨B,H,bs,sz,sub,size,star⟩ := holes rank mid
+  let E := s.powersetCard r \ H
+  have eq : E.card + H.card = width s.card r := by
+    unfold E
+    rw [card_sdiff_add_card_eq_card sub,card_powersetCard,width,min_eq_left (by omega : r ≤ s.card/2)]
+  have count : (H.card : ℝ)+1 = ((s.card-r : ℕ) : ℝ) := by
+    exact_mod_cast (show H.card + 1 = s.card-r by omega)
+  rw [← count] at lo
+  apply compensate H (by omega) (by omega) (by omega) E.card eq _ p c lo hi
+  obtain ⟨j,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show r ≠ 0 by omega)
+  have loss : (s.powersetCard (j+1) \ E).card < s.card-j-1 := by
+    have inc : s.powersetCard (j+1) \ E ⊆ H := by
+      intro t ht
+      obtain ⟨m,n⟩ := mem_sdiff.mp ht
+      exact Classical.byContradiction fun h => n (mem_sdiff.mpr ⟨m,h⟩)
+    exact (card_le_card inc).trans_lt (by omega)
+  have exp := spare mid (show E ⊆ s.powersetCard (j+1) from sdiff_subset) loss
+  let G : World := fun q => ∀ x ∈ H, ¬Solves s q (some x)
+  apply starWith B bs sz star rank mid G
+  intro z val fin
+  obtain ⟨ans,g⟩ := fin
+  apply scan exp mid _ (fun p h => (val p h).1.1) le_rfl
+  refine ⟨ans,fun q h safe ok => g q h ?_⟩
+  intro t st le
+  by_cases small : t.card ≤ j
+  · exact safe t st small
+  by_cases m : t ∈ H
+  · by_contra fail
+    exact (val q h).2 t m ⟨st,fail,fun u hu l => safe u hu (by omega)⟩
+  exact ok t (mem_sdiff.mpr ⟨mem_powersetCard.mpr ⟨st,by omega⟩,m⟩)
+
 end
 end VSA.Middle
 #print axioms VSA.Middle.twoSpare
 #print axioms VSA.Middle.insureAll
 #print axioms VSA.Middle.sharpExpected
+
+#print axioms VSA.Middle.reciprocalExpected
