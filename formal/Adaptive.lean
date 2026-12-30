@@ -75,7 +75,7 @@ theorem pivot (a b : Panel) (L : ℕ) (sub : a ⊆ b) (bs : b ⊆ s)
     obtain ⟨ib,ia⟩ := Finset.mem_sdiff.mp hi
     have ss := Finset.insert_subset ib sub
     have eq : insert i a = b := Finset.eq_of_subset_of_card_le ss (by
-      rw [Finset.card_insert_of_notMem ia]; omega)
+      rw [Finset.card_insert_of_not_mem ia]; omega)
     apply grow (next a i (Finset.Subset.refl _) ia ss) (le_refl _)
     intro p hp
     rw [eq]
@@ -122,8 +122,8 @@ theorem shrink (a b : Panel) (L m : ℕ) (sub : a ⊆ b) (bs : b ⊆ s)
     · exact fun p h => ⟨(inv p h).1,(inv p h).2.1 a (sub.trans bs) (by omega),(inv p h).2.2.1⟩
     intro c i ac ic ib
     have ia : i ∉ a := fun h => ic (ac h)
-    apply ih (insert i a) (insert i c) (Finset.insert_subset_insert ac) (ib.trans bs)
-      (by rw [Finset.card_insert_of_notMem ia]; omega)
+    apply ih (insert i a) (insert i c) (Finset.insert_subset_insert i ac) (ib.trans bs)
+      (by rw [Finset.card_insert_of_not_mem ia]; omega)
     intro p h
     obtain ⟨v,safe,_,need⟩ := inv p h.1
     refine ⟨v,safe,h.2.2,?_⟩
@@ -260,7 +260,87 @@ theorem layers (i : ℕ) (hi : i ∈ s) (rs : r ≤ s.card)
   exact grow (fallback (w := fun p => w p ∧ ¬p t) t ts eq (fun _ h => h.2))
     (by omega) fun _ h => h
 
+theorem finish (L : ℕ) (size : s.card ≤ 2^L)
+    (inv : ∀ p, w p → Valid s r p ∧ Safe s r p) :
+    Win s w ((r+1)*L+1) := by
+  apply query s (Finset.Subset.refl _)
+  · exact done none fun _ h => h.2
+  apply shrink (r := r) ∅ s L (r+1) (Finset.empty_subset _) (Finset.Subset.refl _) size (by simp)
+  exact fun p h => ⟨(inv p h.1).1,(inv p h.1).2,h.2,fun _ _ _ => Finset.empty_subset _⟩
+
+set_option maxHeartbeats 800000 in
+theorem blocks (i : ℕ) (hi : i ∈ s) (rs : r ≤ s.card) (hr : 0 < r)
+    (L : ℕ) (size : s.card ≤ 2^L) (m : ℕ) (pool : Panel) (ps : pool ⊆ s)
+    (room : m*(r+1) ≤ pool.card)
+    (paid : Family) (sub : paid ⊆ s.powersetCard r)
+    (fresh : ∀ t ∈ paid, Disjoint t pool)
+    (early : (star s r i).card + (small s r).card + m ≤ n)
+    (stop : (s.powersetCard r).card + 1 ≤ n + paid.card)
+    (late : (s.powersetCard r).card + 1 + (r+1)*L ≤ n + paid.card + m*r)
+    (valid : ∀ p, w p → Valid s r p ∧ Pass paid p) : Win s w n := by
+  induction m generalizing n pool paid w with
+  | zero =>
+    rw [zero_mul] at late
+    apply layers (k := (r+1)*L+1) i hi rs paid sub (by omega) (by
+      have := Finset.card_le_card sub
+      omega) valid
+    exact finish L size fun p h => ⟨(valid p h.1).1,h.2⟩
+  | succ m ih =>
+    rw [Nat.succ_mul] at room late
+    obtain ⟨b,hb,eq⟩ := Finset.exists_subset_card_eq
+      (show r+1 ≤ pool.card by omega)
+    have bs := hb.trans ps
+    obtain _|n := n
+    · omega
+    apply query b bs
+    · let q := b.powersetCard r
+      have card : q.card = r+1 := by
+        rw [show q = b.powersetCard r from rfl,Finset.card_powersetCard,eq]
+        simp
+      have dis : Disjoint paid q := by
+        apply Finset.disjoint_left.mpr
+        intro t ht hq
+        obtain ⟨tb,tr⟩ := Finset.mem_powersetCard.mp hq
+        obtain ⟨j,hj⟩ := Finset.card_pos.mp (hr.trans_eq tr.symm)
+        exact Finset.disjoint_left.mp (fresh t ht) hj (hb (tb hj))
+      have total := Finset.card_union_of_disjoint dis
+      have sub' : q ⊆ s.powersetCard r := by
+        intro t ht
+        obtain ⟨tb,tr⟩ := Finset.mem_powersetCard.mp ht
+        exact Finset.mem_powersetCard.mpr ⟨tb.trans bs,tr⟩
+      apply ih (pool \ b) (Finset.sdiff_subset.trans ps)
+        (by rw [Finset.card_sdiff hb]; omega) (paid ∪ q)
+        (Finset.union_subset sub sub') _ (by omega) (by omega) (by omega)
+      · intro p h
+        refine ⟨(valid p h.1).1,?_⟩
+        intro t ht
+        rcases Finset.mem_union.mp ht with a|a
+        · exact (valid p h.1).2 t a
+        exact (valid p h.1).1.1 t b (Finset.mem_powersetCard.mp a).1 h.2
+      · intro t ht
+        apply Finset.disjoint_left.mpr
+        intro j hj hpool
+        rcases Finset.mem_union.mp ht with h|h
+        · exact Finset.disjoint_left.mp (fresh t h) hj (Finset.mem_sdiff.mp hpool).1
+        exact (Finset.mem_sdiff.mp hpool).2 ((Finset.mem_powersetCard.mp h).1 hj)
+    · apply layers (k := 0) i hi rs paid sub (by omega) (by omega)
+        (fun p h => valid p h.1)
+      apply done (some b)
+      exact fun _ h => ⟨bs,h.1.2,fun t ht lt => h.2 t ht (by omega)⟩
+
+theorem upper (s : Panel) (r i L m : ℕ) (hi : i ∈ s) (rs : r ≤ s.card) (hr : 0 < r)
+    (size : s.card ≤ 2^L) (room : m*(r+1) ≤ s.card)
+    (early : (star s r i).card + (small s r).card + m ≤ s.card.choose r + 1)
+    (credit : (r+1)*L ≤ m*r) :
+    Win s (Valid s r) (s.card.choose r + 1) := by
+  apply blocks i hi rs hr L size m s (Finset.Subset.refl _) room ∅
+    (Finset.empty_subset _) (by simp) early
+  · simp
+  · rw [Finset.card_powersetCard]; omega
+  exact fun _ h => ⟨h,by simp [Pass]⟩
+
 end
 end VSA.Adaptive
 #print axioms VSA.Adaptive.shrink
 #print axioms VSA.Adaptive.layers
+#print axioms VSA.Adaptive.upper
