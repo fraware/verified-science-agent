@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 python inputs.py
 python row.py
 python compiler_fixture.py
-files=(Table1.lean Compatibility.lean Median.lean Row.lean Projection.lean Regions.lean Minimum.lean Divergence.lean Adaptive.lean Faces.lean Subdivision.lean)
+files=(Table1.lean Compatibility.lean Median.lean Row.lean Projection.lean Regions.lean Minimum.lean Divergence.lean Adaptive.lean Width.lean Low.lean Pairs.lean Exact.lean Affine.lean Faces.lean Subdivision.lean)
 # Fetch only transitive imports of the checked proofs.
 MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
 mapfile -t imports < <(awk '/^import Mathlib/ {print $2}' "${files[@]}" | sort -u)
@@ -13,8 +13,8 @@ mkdir -p .lake/build/lib/lean
 : > axioms.log
 for f in "${files[@]}"; do
   args=()
-  if [[ $f == Minimum.lean ]]; then
-    args=(-o .lake/build/lib/lean/Minimum.olean)
+  if [[ $f =~ ^(Minimum|Adaptive|Width|Low|Pairs|Exact)\.lean$ ]]; then
+    args=(-o ".lake/build/lib/lean/${f%.lean}.olean")
   fi
   lake env lean -t0 -DwarningAsError=true "${args[@]}" "$f" | tee -a axioms.log
 done
@@ -41,7 +41,9 @@ for result in attainable exact_radius fixed_shift_iff relaxed_shift_iff panel_ex
   Bounds.enforce Bounds.positiveSpan Bounds.bisect Bounds.interval \
   Bounds.relativeCost \
   Adaptive.shrink Adaptive.layers Adaptive.upper Adaptive.binomial \
-  Adaptive.sharp Adaptive.eventual Faces.force Faces.lower \
+  Adaptive.sharp Adaptive.eventual Width.high Width.low Pairs.rankOne \
+  Width.minimax Width.hardExact Width.threshold Affine.criterion Affine.affineExact Affine.family Affine.obstruction \
+  Faces.force Faces.lower \
   Faces.synthesize Faces.isFace Faces.leastFace Faces.gapRank \
   Faces.dimensionDrop Faces.facetEquiv Faces.minimum Faces.empty \
   Faces.localIff Faces.sumMinimum Pool.logSpec Pool.termSpec \
