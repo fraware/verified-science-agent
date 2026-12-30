@@ -60,7 +60,7 @@ theorem picked (e : pick s j u = some a) : a ∈ live s (history u) j := by
 
 theorem absent (e : pick s j u = none) : live s (history u) j = ∅ := by
   ext t
-  simp only [notMem_empty,iff_false]
+  simp
   intro h
   obtain ⟨ts,sz,g⟩ := active.mp h
   exact List.find?_eq_none.mp e t (layerMem.mpr ⟨ts,sz⟩) (by simpa using g)
@@ -124,12 +124,16 @@ theorem scanSpec (n j : ℕ) (best : Option Panel) (h : history u (prop f))
 def takeSet (s : Panel) (r : ℕ) := ((s.sort (· ≤ ·)).take r).toFinset
 theorem takeSpec (le : r ≤ s.card) : takeSet s r ⊆ s ∧ (takeSet s r).card = r := by
   refine ⟨fun _ h => (mem_sort _).mp (List.mem_of_mem_take (List.mem_toFinset.mp h)),?_⟩
-  simp [takeSet,List.toFinset_card_of_nodup ((sort_nodup (· ≤ ·) s).take r),le]
+  unfold takeSet
+  rw [List.toFinset_card_of_nodup (List.Pairwise.take (sort_nodup _ _)),List.length_take,length_sort,min_eq_left le]
 
 def first (s : Panel) := (s.sort (· ≤ ·)).head?.getD 0
 
 theorem firstMem (h : s.Nonempty) : first s ∈ s := by
-  have ne : s.sort (· ≤ ·) ≠ [] := by simpa using h.ne_empty
+  have ne : s.sort (· ≤ ·) ≠ [] := by
+    intro e
+    have len := congrArg List.length e
+    simp [h.ne_empty] at len
   unfold first
   apply (mem_sort (· ≤ ·)).mp
   cases e : s.sort (· ≤ ·) with
@@ -252,7 +256,7 @@ theorem starSpec (v : Valid s r (prop f)) (hr : 2 ≤ r) (mid : 2*r ≤ s.card)
           h (by omega) (by omega) (Or.inl mid) (by omega)
           (fun safe => ⟨sub,bad,fun t st l => safe t st (by omega)⟩)
         exact ⟨List.forall_mem_append.mpr ⟨legal',tail.1⟩,by
-          simp only [join,List.length_append]; have := tail.2.1; omega,tail.2.2⟩
+          simp only [join,List.length_append]; exact (Nat.add_le_add len tail.2.1).trans (by omega),tail.2.2⟩
     next missing =>
       have ne : ((s \ B) \ U).Nonempty := sdiff_nonempty.mpr missing
       obtain ⟨hi,iu⟩ := mem_sdiff.mp (firstMem ne)
@@ -327,7 +331,7 @@ theorem sweepSpec {P : Panel} {h : ℕ} {color : Panel → Panel}
             intro y hy
             obtain ⟨b,hb,rfl⟩ := mem_image.mp hy
             obtain ⟨bs,be,bad⟩ := VSA.Width.mem.mp hb
-            exact tr b bs be.ge be.le bad
+            exact tr b bs be.ge (by omega) bad
           have small := weak (down u) (by omega : 2*(h-1)+1 ≤ s.card)
           rw [Nat.sub_add_cancel pos] at small
           exact scanSpec _ _ _ g (by omega) (by omega) (Or.inl (by omega))
@@ -344,7 +348,7 @@ theorem startSweep (v : Valid s r (prop f)) (sub : a ⊆ s) (sz : a.card = j+1)
   obtain ⟨c,ch⟩ := chains a j mid pos s.card (by have := card_le_card sub; omega)
   have := outsideCount sub sz
   have hs := card_le_card sub
-  apply sweepSpec ch mid' pos n _ (outside s a j) _ (saved ⟨v.1,by simp⟩ yes)
+  apply sweepSpec ch mid' pos n _ (outside s a j) none (saved (u := []) ⟨v.1,by simp⟩ yes)
     (by simp) _ (by omega) le_rfl (by omega) (fun safe => safe s (Subset.refl _) le_rfl)
   rintro t st l r' ⟨q,g,bad⟩
   exact ch.1 t st (fun e => bad (g.1 _ _ e (g.2 _ (by simp)))) l r'
@@ -377,9 +381,9 @@ theorem highSpec (v : Valid s r (prop f)) (big : 2 ≤ s.card) :
         rw [show d+1 = s.card-d by omega,Nat.choose_symm (by omega)]
       obtain ⟨sa,eq⟩ := takeSpec (by omega : d+2 ≤ s.card)
       have nz := Nat.choose_pos (by omega : d ≤ s.card)
-      refine more (paidStep (n := s.card.choose d - 1) sa ?_) (by omega)
+      refine more (paidStep (n := s.card.choose d - 1) sa ?_) (by change s.card.choose d - 1 + 1 ≤ s.card.choose d; omega)
       split
-      next pass => exact startSweep v sa eq (by omega) (by omega) (by omega) pass (by omega)
+      next pass => exact startSweep (j := d+1) v sa eq (by omega) (by omega) (by omega) pass (by omega)
       next no =>
         have miss : t ∉ live s (history [t]) (d+1) := fun h =>
           (active.mp h).2.2 t (by simp) (Subset.refl _)
@@ -387,10 +391,10 @@ theorem highSpec (v : Valid s r (prop f)) (big : 2 ≤ s.card) :
         have lt := card_lt_card (show live s (history [t]) (d+1) ⊂ s.powersetCard (d+1)
           from ⟨filter_subset _ _,fun h => miss (h am)⟩)
         rw [card_powersetCard,sym] at lt
-        exact scanSpec _ _ _ (saved g yes) (by omega) (by omega) (Or.inr ⟨t,am,miss⟩)
+        exact scanSpec (s.card.choose d-1) (d+1) (some (takeSet s (d+2))) (u := [t]) (saved g yes) (by omega) (by omega) (Or.inr ⟨t,am,miss⟩)
           (by omega) fun safe => ⟨sa,no,fun x sx l => safe x sx (by omega)⟩
   next no =>
-    exact scanSpec _ _ _ g (by omega) (by omega) (Or.inl (by omega))
+    exact scanSpec _ d (some t) g (by omega) (by omega) (Or.inl (by omega))
       ((card_le_card (filter_subset _ _)).trans (card_powersetCard _ _).le)
       fun safe => ⟨st,no,fun x sx l => safe x sx (by omega)⟩
 

@@ -55,6 +55,36 @@ def dot(a, b):
     return sum(x * y for x, y in zip(a, b, strict=True))
 
 
+def reconstruct(columns, lp, m, p):
+    import sympy as sp
+
+    seeds = [i for i, x in enumerate(lp.x[:-1]) if x > 1e-10]
+    tight = [j for j, v in enumerate(lp.ineqlin.residual) if abs(v) < 1e-9]
+    support = [j for j, v in enumerate(lp.ineqlin.marginals) if v < -1e-10]
+    binding = [i for i, v in enumerate(lp.lower.marginals[:-1]) if abs(v) < 1e-9]
+
+    def entry(i, j):
+        h, c = columns[i]
+        return h[j] if j < m else -c[j - m]
+
+    def recover(rows, indices, size):
+        matrix = sp.Matrix(rows)
+        reduced, pivots = matrix.rref()
+        if len(pivots) != len(indices) + 1 or pivots[-1] == len(indices) + 1:
+            raise ArithmeticError("ambiguous basis")
+        result = [Q(0)] * size
+        for k, i in enumerate(indices):
+            result[i] = Q(reduced[k, -1])
+        return result
+
+    primal = [[entry(i, j) for i in seeds] + [int(j >= m), p if j < m else 0]
+              for j in tight]
+    primal.append([1] * len(seeds) + [0, 1])
+    dual = [[entry(i, j) for j in support] + [-1, 0] for i in binding]
+    dual.append([int(j >= m) for j in support] + [0, 1])
+    return recover(primal, seeds, len(columns)), recover(dual, support, 2 * m)
+
+
 def frontier(game):
     """Recover every linear piece by testing intersections of exact supports."""
     m = len(game.orbits)
@@ -71,8 +101,9 @@ def frontier(game):
                          bounds=[(0, None)] * size + [(None, None)], method="highs")
             if not lp.success:
                 raise ArithmeticError(lp.message)
-            w = [Q(float(x)).limit_denominator(10**6) for x in lp.x[:-1]]
-            dual = [Q(float(-x)).limit_denominator(10**6) for x in lp.ineqlin.marginals]
+            # Reconstruct the basic solution over Q. Use only its support
+            # and active constraints, never the numerical objective value.
+            w, dual = reconstruct(columns, lp, m, p)
             if min(w + dual) < 0 or sum(w) != 1 or sum(dual[m:]) != 1:
                 raise ArithmeticError("reconstruction of masses failed")
             benefit, charge = dual[:m], dual[m:]
