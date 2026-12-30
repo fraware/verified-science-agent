@@ -17,15 +17,4 @@ jobs:
           ./elan-init -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Verify
-        run: |
-          cd formal
-          MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
-          lake exe cache get $(awk '/^import Mathlib/ {print $2}' *.lean | sort -u)
-          mkdir -p .lake/build/lib/lean
-          lake env lean -t0 -DwarningAsError=true -o .lake/build/lib/lean/Minimum.olean Minimum.lean
-          failed=0
-          for f in Adaptive.lean Faces.lean Subdivision.lean; do
-            [[ -e "$f" ]] || continue
-            lake env lean -t0 -DwarningAsError=true "$f" || failed=1
-          done
-          exit "$failed"
+        run: bash formal/check.sh

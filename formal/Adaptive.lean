@@ -506,7 +506,7 @@ theorem layerRatio {n r : ℕ} (big : 16*(r+1)*(r+1) ≤ n) (j : ℕ) (lt : j < 
     have e := Nat.mul_le_mul_left (2*(r+1)) (show j+1 ≤ r+1 by omega)
     rw [Nat.le_sub_iff_add_le (by nlinarith : j ≤ n)]
     nlinarith
-  apply le_of_mul_le_mul_right _ (Nat.succ_pos j)
+  apply le_of_mul_le_mul_right _ (show 0 < j+1 by omega)
   rw [Nat.choose_succ_right_eq]
   calc
     _ = n.choose j * (2*(r+1)*(j+1)) := by ring

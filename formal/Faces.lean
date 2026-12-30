@@ -822,7 +822,7 @@ theorem localIff [WellFoundedLT L] (D : Raw X I) (R T : Rules X L) :
     have g := (inherited l x (fun t _ => h t x)).mp b
     simpa only [passIff,b,g,true_and] using eq
   intro h l x
-  refine wellFounded_lt.induction l ?_
+  refine wellFounded_lt.induction (C := fun t => passes D R t x ↔ passes D T t x) l ?_
   intro t ih
   rw [passIff,passIff,← inherited t x ih]
   exact and_congr_right (h t x)
