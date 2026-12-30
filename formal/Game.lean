@@ -17,16 +17,15 @@ theorem uniqueIff (s : Panel) (f : Test) : unique s f = true ↔ Unique s (prop 
     Bool.and_eq_false_iff,decide_eq_true_eq]
   constructor
   · intro h a b x y
-    rcases h a x.1 b y.1 with (n|n)|e
-    · simp [(checked _ _ _).mpr x] at n
-    · simp [(checked _ _ _).mpr y] at n
+    rcases h a x.1 b y.1 with n|e
+    · simp [(checked _ _ _).mpr x,(checked _ _ _).mpr y] at n
     exact e
   intro h a _ b _
   by_cases x : check s f (some a) = true
   · by_cases y : check s f (some b) = true
     · exact Or.inr (h a b ((checked _ _ _).mp x) ((checked _ _ _).mp y))
-    exact Or.inl (Or.inr (by simpa using y))
-  exact Or.inl (Or.inl (by simpa using x))
+    exact Or.inl (by simp [y])
+  exact Or.inl (by simp [x])
 
 def possible (s : Panel) (qs : List Panel) (fs : List Test) (k : ℕ) :=
   (build s qs k fs).isSome
