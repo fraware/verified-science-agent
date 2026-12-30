@@ -189,3 +189,56 @@ theorem lower (s : Panel) (n : ℕ) (large : 2 ≤ s.card)
 end
 end VSA.Line
 #print axioms VSA.Line.lower
+
+namespace VSA.Line
+open VSA.Adaptive VSA.Width Finset
+noncomputable section
+open Classical
+
+theorem valid (s : Panel) (u v : ℕ → ℝ) : Valid s 1 (affine u v) := by
+  constructor
+  · rintro a b sub ⟨x,g⟩
+    exact ⟨x,fun i hi => g i (sub hi)⟩
+  intro a _ bad
+  by_contra! h
+  have pair (i) (hi : i ∈ a) (j) (hj : j ∈ a) : ∃ x, u i * x ≤ v i ∧ u j * x ≤ v j := by
+    have hab := insert_subset hi (singleton_subset_iff.mpr hj)
+    have ok : affine u v {i,j} := by
+      by_contra no
+      have := h _ hab no
+      have := card_insert_le i ({j} : Panel)
+      simp only [card_singleton] at *
+      omega
+    obtain ⟨x,g⟩ := ok
+    exact ⟨x,g i (by simp),g j (by simp)⟩
+  apply bad
+  let L := a.filter fun i => u i < 0
+  rcases L.eq_empty_or_nonempty with z|ne
+  · rcases a.eq_empty_or_nonempty with e|ne
+    · exact ⟨0,by simp [e]⟩
+    have one (i) (hi : i ∈ a) : ∃ x, u i * x ≤ v i := by
+      obtain ⟨x,g,_⟩ := pair i hi i hi
+      exact ⟨x,g⟩
+    choose! x hx using one
+    obtain ⟨i,_,best⟩ := exists_min_image a x ne
+    refine ⟨x i,fun j hj => le_trans (mul_le_mul_of_nonneg_left (best j hj) ?_) (hx j hj)⟩
+    exact le_of_not_gt fun neg => not_mem_empty j (z ▸ (mem_filter.mpr ⟨hj,neg⟩ : j ∈ L))
+  obtain ⟨i,hi,best⟩ := exists_max_image L (fun k => v k / u k) ne
+  obtain ⟨ia,neg⟩ := mem_filter.mp hi
+  refine ⟨v i / u i,fun j hj => ?_⟩
+  rw [mul_comm]
+  by_cases g : u j < 0
+  · exact (div_le_iff_of_neg g).mp (best j (mem_filter.mpr ⟨hj,g⟩))
+  obtain ⟨x,b,c⟩ := pair i ia j hj
+  rw [mul_comm] at b c
+  exact (mul_le_mul_of_nonneg_right ((div_le_iff_of_neg neg).mpr b) (le_of_not_gt g)).trans c
+
+theorem exact (s : Panel) (k : ℕ) (large : 2 ≤ s.card) :
+    Win s (fun p => ∃ u v, p = affine u v) k ↔ s.card+1 ≤ k := by
+  refine ⟨lower s k large,fun le => grow (uniform s 1 (by decide) large) ?_ ?_⟩
+  · simpa [width,min_eq_left (by omega : 1 ≤ s.card/2)] using le
+  rintro _ ⟨u,v,rfl⟩
+  exact valid s u v
+end
+end VSA.Line
+#print axioms VSA.Line.exact
