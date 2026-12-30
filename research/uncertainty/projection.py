@@ -88,7 +88,11 @@ def reduce_rows(rows):
 
 def verify_cut(rows: Sequence[Row], cut: Cut):
     """Recompute a terminal nonnegative combination from the original rows."""
+    if not rows or any(type(v) is not int for v in cut.v):
+        raise ValueError("Expected source rows and integer cut coefficients")
     n, m = len(rows[0].a), len(rows[0].d)
+    if any((len(r.a), len(r.d)) != (n, m) for r in rows):
+        raise ValueError("Inconsistent source dimensions")
     total = [Q(0)]*(n+m+1)
     labels = set()
     for i, q in cut.prices:
@@ -267,7 +271,7 @@ def verify_minimum(rows, params, active, proof, *, limit=100_000):
     rows = tuple(rows)
     p = tuple(map(exact, params))
     s = frozenset(active)
-    if not rows or not s <= {r.label for r in rows if r.label is not None}:
+    if not rows or any(type(i) is not int for i in s) or not s <= {r.label for r in rows if r.label is not None}:
         raise ValueError("Unknown panel")
     c = proof.failure
     verify_cut(rows, c)
