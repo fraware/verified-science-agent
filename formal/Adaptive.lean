@@ -1,3 +1,4 @@
+import Minimum
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Data.Finset.Powerset
 import Mathlib.Data.Finset.Max
@@ -376,7 +377,7 @@ theorem smallCount (s : Panel) (r : ℕ) :
     have e : small s (r+1) = small s r ∪ s.powersetCard r := by
       ext t
       simp only [small,Finset.mem_filter,Finset.mem_powerset,Finset.mem_union,Finset.mem_powersetCard]
-      by_cases h : t ⊆ s <;> simp only [h,true_and,false_and,false_or] <;> try trivial
+      by_cases h : t ⊆ s <;> simp only [h,true_and,false_and,false_or]
       omega
     have d : Disjoint (small s r) (s.powersetCard r) := by
       apply Finset.disjoint_left.mpr
@@ -396,3 +397,95 @@ theorem binomial (s : Panel) (r L m : ℕ) (rs : r ≤ s.card) (hr : 0 < r)
   exact (Nat.add_le_add_right (Nat.add_le_add_right (starBound (r := r) hi) _) _).trans early
 end VSA.Adaptive
 #print axioms VSA.Adaptive.binomial
+
+namespace VSA.Adaptive
+noncomputable section
+open Classical
+
+def path (p : Oracle) : Tree → Family
+  | .leaf _ => ∅
+  | .ask a l r => insert a (if p a then path p l else path p r)
+
+theorem pathCost (p : Oracle) (T : Tree) : (path p T).card ≤ depth T := by
+  induction T with
+  | leaf => simp [path,depth]
+  | ask a l r il ir =>
+    rw [path,depth]
+    apply (Finset.card_insert_le _ _).trans
+    split
+    · exact Nat.succ_le_succ (il.trans (le_max_left _ _))
+    exact Nat.succ_le_succ (ir.trans (le_max_right _ _))
+
+theorem indistinguishable (p q : Oracle) (T : Tree)
+    (same : ∀ a ∈ path p T, p a ↔ q a) : play p T = play q T := by
+  induction T with
+  | leaf => rfl
+  | ask a l r il ir =>
+    have e := same a (by simp [path])
+    by_cases h : p a
+    · simp [path,play,h,e.mp h] at same ⊢
+      exact il same
+    simp [path,play,h,mt e.mpr h] at same ⊢
+    exact ir same
+
+theorem admissible (s : Panel) (r : ℕ) (hr : 0 < r) (c : ℝ) :
+    Valid s r (Smallest.fits r c) := by
+  constructor
+  · rintro a b sub ⟨p,h,e,zero⟩
+    exact ⟨p,h,e,fun i hi => zero i (sub hi)⟩
+  intro a _ bad
+  by_cases le : a.card ≤ r+1
+  · exact ⟨a,Finset.Subset.refl _,bad,le⟩
+  obtain ⟨t,sub,e⟩ := Finset.exists_subset_card_eq (le_of_not_ge le)
+  exact ⟨t,sub,fun h => by have := ((Smallest.profile r hr c t).mp h).1; omega,e.le⟩
+
+theorem size {s : Panel} {p : Oracle} {k : ℕ} {u : Option Panel}
+    (h : Smallest.Minimum p s k) (ok : Solves s p u)
+    (down : ∀ a b, a ⊆ b → p b → p a) :
+    ∃ t, u = some t ∧ t.card = k := by
+  obtain ⟨⟨a,sub,bad,eq⟩,safe⟩ := h
+  cases u with
+  | none => exact (bad (down _ _ sub ok)).elim
+  | some t =>
+    change t ⊆ s ∧ ¬p t ∧ ∀ u ⊆ s, u.card < t.card → p u at ok
+    exact ⟨t,rfl,le_antisymm (le_of_not_gt fun lt => bad (ok.2.2 a sub (eq.trans_lt lt)))
+      (le_of_not_gt fun lt => ok.2.1 (safe t ok.1 lt))⟩
+
+theorem necessary {s : Panel} {r n : ℕ} (big : r < s.card) (hr : 0 < r)
+    (win : Win s (Valid s r) n) : s.card.choose r + 1 ≤ n := by
+  obtain ⟨T,_,cost,ok⟩ := win
+  have good (c : ℝ) := ok _ (admissible s r hr c)
+  obtain ⟨a,ha⟩ := Finset.powersetCard_nonempty.mpr big.le
+  obtain ⟨sub,eq⟩ := Finset.mem_powersetCard.mp ha
+  obtain ⟨t,run,card⟩ := size (Smallest.sizes hr big sub eq).1 (good 0)
+    (admissible s r hr 0).1
+  apply le_trans _ ((pathCost (Smallest.fits r 0) T).trans cost)
+  apply Smallest.exactLower r hr s
+  · intro u hu
+    obtain ⟨su,eu⟩ := Finset.mem_powersetCard.mp hu
+    obtain ⟨v,other,cv⟩ := size (Smallest.sizes hr big su eu).2 (good _)
+      (admissible s r hr _).1
+    by_contra! h
+    have e := indistinguishable _ _ T h
+    rw [run,other] at e
+    have := congrArg Finset.card (Option.some.inj e)
+    omega
+  by_contra! h
+  have e := indistinguishable (Smallest.fits r 0) (fun _ => True) T
+    (fun u hu => iff_true_intro (h u hu))
+  have all := ok (fun _ => True) ⟨fun _ _ _ _ => trivial,fun _ _ n => (n trivial).elim⟩
+  rw [← e,run] at all
+  exact all.2.1 trivial
+
+/-- Exact minimax equivalence on one and the same class and tree model. -/
+theorem sharp (s : Panel) (r L m : ℕ) (big : r < s.card) (hr : 0 < r)
+    (sz : s.card ≤ 2^L) (room : m*(r+1) ≤ s.card)
+    (early : (s.card-1).choose (r-1) + (∑ j ∈ Finset.range r, s.card.choose j) + m ≤
+      s.card.choose r + 1)
+    (credit : (r+1)*L ≤ m*r) (n : ℕ) :
+    Win s (Valid s r) n ↔ s.card.choose r + 1 ≤ n :=
+  ⟨necessary big hr,fun le => grow (binomial s r L m big.le hr sz room early credit) le
+    (fun _ h => h)⟩
+end
+end VSA.Adaptive
+#print axioms VSA.Adaptive.sharp
