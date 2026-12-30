@@ -644,8 +644,8 @@ theorem certifyIff (M : Model) (ids : List ℕ) :
   simp only [certify,List.all_eq_true,correct,Fits,List.forall_mem_append,
     List.forall_mem_map,List.mem_filter,decide_eq_true_eq,and_imp]
   unfold Anchors Dom
-  simp [row,show ∀ v b x, slack (row v b) () x M.dim = (b : ℝ) - val M v x
-    from fun v b x => slackEq v b x M.dim,sub_nonneg]
+  simp [show ∀ v b x, slack (row v b) () x M.dim = (b : ℝ) - val M v x
+    from fun v b x => slackEq v b x M.dim,sub_nonneg,show ∀ v b, (row v b).uses = ∅ from fun _ _ => rfl]
 
 private def demo : Model where
   dim := 3

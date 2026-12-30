@@ -179,3 +179,38 @@ end VSA.Smallest
 #print axioms VSA.Smallest.sizes
 #print axioms VSA.Smallest.maximal
 #print axioms VSA.Smallest.covered
+
+namespace VSA.Smallest
+
+/-- One complete layer decides the threshold for all hereditary systems. -/
+theorem threshold (P : Finset ℕ → Prop) (s : Finset ℕ) {r : ℕ} (h : r ≤ s.card)
+    (down : ∀ a b, a ⊆ b → P b → P a) :
+    (∀ t ∈ s.powersetCard r, P t) ↔ (∀ t ⊆ s, t.card ≤ r → P t) := by
+  constructor
+  · intro test t sub le
+    obtain ⟨u,hu,eq⟩ := Finset.exists_subset_card_eq
+      (show r - t.card ≤ (s \ t).card by rw [Finset.card_sdiff_of_subset sub]; omega)
+    apply down t (t ∪ u) Finset.subset_union_left
+    apply test
+    apply Finset.mem_powersetCard.mpr
+    refine ⟨Finset.union_subset sub (hu.trans Finset.sdiff_subset),?_⟩
+    have d : Disjoint t u := Finset.disjoint_left.mpr
+      fun _ ht hx => (Finset.mem_sdiff.mp (hu hx)).2 ht
+    rw [Finset.card_union_of_disjoint d,eq]
+    omega
+  intro test t ht
+  exact test t (Finset.mem_powersetCard.mp ht).1 (Finset.mem_powersetCard.mp ht).2.le
+
+theorem upper (P : Finset ℕ → Prop) (s : Finset ℕ) {r : ℕ} (h : r ≤ s.card)
+    (down : ∀ a b, a ⊆ b → P b → P a)
+    (helly : ∀ a ⊆ s, ¬ P a → ∃ t ⊆ a, ¬ P t ∧ t.card ≤ r+1)
+    (test : ∀ t ∈ s.powersetCard r, P t) (bad : ¬ P s) :
+    Minimum P s (r+1) := by
+  have good := (threshold P s h down).mp test
+  obtain ⟨t,ht,fail,le⟩ := helly s (Finset.Subset.refl _) bad
+  have big : ¬ t.card ≤ r := fun small => fail (good t ht small)
+  exact ⟨⟨t,ht,fail,by omega⟩,fun a ha lt => good a ha (Nat.le_of_lt_succ lt)⟩
+
+end VSA.Smallest
+#print axioms VSA.Smallest.threshold
+#print axioms VSA.Smallest.upper

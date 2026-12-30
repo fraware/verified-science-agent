@@ -26,7 +26,7 @@ theorem tangent {x y a : ℝ} (hx : 0 < x) (hy : 0 < y) (ha : 0 < a) :
   have h := mul_le_mul_of_nonneg_left (log_le_sub_one_of_pos
     (div_pos (mul_pos ha hy) hx)) hx.le
   rw [log_div (mul_pos ha hy).ne' hx.ne', log_mul ha.ne' hy.ne',
-      mul_sub, mul_div_cancel₀ _ hx.ne',mul_one] at h
+      mul_sub, mul_sub, mul_div_cancel₀ _ hx.ne',mul_one] at h
   rw [log_div hx.ne' hy.ne']
   linarith
 
@@ -40,8 +40,8 @@ theorem term {x y l u p q : ℝ} (hx : 0 < x) (hy : 0 < y)
     (hl : 0 < l) {a b : ℝ} (ha : a ≤ log (l/q)) (hb : log (u/p) ≤ b) :
     min (l*a) (u*a) ≤ x * log (x/y) ∧ x * log (x/y) ≤ max (l*b) (u*b) := by
   have le := ha.trans (log_le_log (div_pos hl (hy.trans_le yq))
-    (div_le_div₀ lp hx.le hy yq))
-  have ge := (log_le_log (div_pos hx hy) (div_le_div₀ up (hx.le.trans up) hp py)).trans hb
+    (div_le_div₀ hx.le lp hy yq))
+  have ge := (log_le_log (div_pos hx hy) (div_le_div₀ (hx.le.trans up) up hp py)).trans hb
   constructor
   · apply le_trans _ (mul_le_mul_of_nonneg_left le hx.le)
     rcases le_total 0 a with z|z
