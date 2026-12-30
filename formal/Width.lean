@@ -168,22 +168,44 @@ theorem spends {a : Panel} (ha : a ∈ live s w j) :
   obtain ⟨_,_,p,h,bad⟩ := mem.mp (sub ha)
   exact bad h.2
 
-theorem descend (j n : ℕ) (v : Down w) (size : j ≤ s.card)
+def capped (b : ℕ) : Tree → Prop
+  | .leaf _ => True
+  | .ask a l r => a.card ≤ b ∧ capped b l ∧ capped b r
+
+def Limited (s : Panel) (w : World) (k b : ℕ) :=
+  ∃ t, legal s t ∧ depth t ≤ k ∧ capped b t ∧ ∀ p, w p → Solves s p (play p t)
+
+theorem stop {b : ℕ} (a : Option Panel) (ok : ∀ p, w p → Solves s p a) :
+    Limited s w n b := ⟨.leaf a,trivial,Nat.zero_le _,trivial,ok⟩
+
+theorem probe {b : ℕ} (a : Panel) (sub : a ⊆ s) (lim : a.card ≤ b)
+    (yes : Limited s (fun p => w p ∧ p a) n b)
+    (no : Limited s (fun p => w p ∧ ¬p a) n b) : Limited s w (n+1) b := by
+  obtain ⟨l,hl,dl,cl,ol⟩ := yes
+  obtain ⟨u,hu,du,cu,ou⟩ := no
+  refine ⟨.ask a l u,⟨sub,hl,hu⟩,Nat.succ_le_succ (max_le dl du),⟨lim,cl,cu⟩,?_⟩
+  intro p hp
+  rw [play]
+  split
+  next h => exact ol p ⟨hp,h⟩
+  next h => exact ou p ⟨hp,h⟩
+
+theorem limitedDescend (j n b : ℕ) (cap : j ≤ b) (v : Down w) (size : j ≤ s.card)
     (mid : 2*j ≤ s.card+1)
     (slack : 2*j ≤ s.card ∨ ∃ t ∈ s.powersetCard j, t ∉ live s w j)
-    (budget : (live s w j).card ≤ n) (finish : Finish s w j) : Win s w n := by
+    (budget : (live s w j).card ≤ n) (finish : Finish s w j) : Limited s w n b := by
   induction n generalizing w j with
   | zero =>
     obtain ⟨ans,h⟩ := finish
-    exact done ans fun p hp => h p hp (clear v size (card_eq_zero.mp (by omega)) p hp)
+    exact stop ans fun p hp => h p hp (clear v size (card_eq_zero.mp (by omega)) p hp)
   | succ n ih =>
     rcases (live s w j).eq_empty_or_nonempty with e|ne
     · obtain ⟨ans,h⟩ := finish
-      exact done ans fun p hp => h p hp (clear v size e p hp)
+      exact stop ans fun p hp => h p hp (clear v size e p hp)
     obtain ⟨a,ha⟩ := ne
     obtain ⟨asub,eq,_⟩ := mem.mp ha
-    apply query a asub
-    · apply ih j (fun p h => v p h.1) size mid
+    apply probe a asub (by omega)
+    · apply ih j cap (fun p h => v p h.1) size mid
         (Or.inr ⟨a,mem_powersetCard.mpr ⟨asub,eq⟩,?_⟩)
         (Nat.le_of_lt_succ ((spends ha).trans_le budget))
       · obtain ⟨ans,h⟩ := finish
@@ -193,16 +215,23 @@ theorem descend (j n : ℕ) (v : Down w) (size : j ≤ s.card)
       exact bad h.2
     cases j with
     | zero =>
-      exact done (some a) fun _ h => ⟨asub,h.2,fun _ _ lt => by omega⟩
+      exact stop (some a) fun _ h => ⟨asub,h.2,fun _ _ lt => by omega⟩
     | succ k =>
       have lt := strict v (by omega : 2*k+1 ≤ s.card) ⟨a,ha⟩ (slack.imp_left (by omega))
-      apply ih k (fun p h => v p h.1) (by omega) (by omega) (Or.inl (by omega))
+      apply ih k (by omega) (fun p h => v p h.1) (by omega) (by omega) (Or.inl (by omega))
         _ (solved asub eq.le fun _ h => h.2)
       apply le_trans _ (Nat.le_of_lt_succ (lt.trans_le budget))
       apply card_le_card
       intro t ht
       obtain ⟨u,t',p,h,bad⟩ := mem.mp ht
       exact mem.mpr ⟨u,t',p,h.1,bad⟩
+
+theorem descend (j n : ℕ) (v : Down w) (size : j ≤ s.card)
+    (mid : 2*j ≤ s.card+1)
+    (slack : 2*j ≤ s.card ∨ ∃ t ∈ s.powersetCard j, t ∉ live s w j)
+    (budget : (live s w j).card ≤ n) (finish : Finish s w j) : Win s w n := by
+  obtain ⟨t,l,d,_,ok⟩ := limitedDescend j n j le_rfl v size mid slack budget finish
+  exact ⟨t,l,d,ok⟩
 
 def outside (s P : Panel) (k : ℕ) :=
   (s.powersetCard k).filter fun a => ¬a ⊆ P
