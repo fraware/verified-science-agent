@@ -65,3 +65,5 @@ The underlying search tasks differ in what must be returned.
 - Hall matching, the incidence inequality, binary search, rank-nullity and the span criterion are classical. The candidate contribution is the matching **finite** depth for a minimum-cardinality witness, including ties and the feasible alternative, under the rank promise. The argument combines a strict incidence saving at the tied middle levels with matching after a passing probe, a separate low-rank strategy, and small rank-one certificates. The same sharp cost survives the restriction to one affine equation per label.
 
 The search covered monotone-function identification, shortest circuits and matroid oracle bounds, hidden hypergraph searches, minimal sets and conflict extraction. It did not establish publication priority.
+
+[Executable search, restricted queries and randomized complexity](Randomized.md)

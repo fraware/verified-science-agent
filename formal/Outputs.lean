@@ -87,7 +87,7 @@ theorem cover (s : Panel) (r k : ℕ) (D : Finset (Option Panel)) (sub : D ⊆ p
     obtain ⟨a,rfl⟩ := card_eq_one.mp eq
     exact done a (by rintro p ⟨_,u,h,g⟩; rwa [← mem_singleton.mp h])
   | succ k ih =>
-    obtain ⟨a,m,least⟩ := D.exists_min_image (rank s) (card_pos.mpr (by omega))
+    obtain ⟨a,m,least⟩ := D.exists_min_image (rank s) (card_pos.mp (by omega))
     cases a with
     | none =>
       have ss : D ⊆ {none} := by
