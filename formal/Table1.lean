@@ -393,7 +393,7 @@ theorem joint_witness {rows : List Point} {c d u e t q : ℝ}
   · have hq0 := ht.trans hq
     norm_num [three, sub_nonneg.mpr h1, sub_nonneg.mpr hq, ht, hq0]
   · norm_num [three, Finset.sum_insert]
-  · norm_num [three, Finset.sum_insert] <;> linarith
+  · norm_num [three, Finset.sum_insert]
   · norm_num [inputs,three,Finset.sum_insert] <;> linarith
   · have hlu : L ≤ U := by norm_num [L,U]
     norm_num [inputs,three,Finset.sum_insert] <;> linarith
@@ -447,7 +447,8 @@ theorem fixed_frontier {e t : ℝ} (he : 0 ≤ e) (ht : 0 ≤ t) :
       apply joint_witness (c := 323344832682048800) (d := 1166831156285635000)
         (u := 105398397141112310) (q := dinoShare-z*(fixedRadius/701068484265148240))
       · simp [inputs,three,runFour,archive]
-      all_goals norm_num [dinoShare,fixedRadius,fixedShift,L,top] <;> linarith
+      all_goals norm_num [dinoShare,fixedRadius,fixedShift,L,top]
+      all_goals linarith
   rw [hj]
   norm_num [m,b,fixedRadius,fixedShift,L,top]
   constructor <;> intro h <;> linarith
@@ -471,7 +472,8 @@ theorem relaxed_frontier {e t : ℝ} (he : 0 ≤ e) (ht : 0 ≤ t) :
       apply joint_witness (c := 303737379149447100) (d := 1060376674621348000)
         (u := 94559495193975410) (q := dinoShare-z*(radius/701068484265148240))
       · simp [inputs,three,archive]
-      all_goals norm_num [dinoShare,radius,M,D,L,B,relaxedShift,top] <;> linarith
+      all_goals norm_num [dinoShare,radius,M,D,L,B,relaxedShift,top]
+      all_goals linarith
   rw [hj]
   norm_num [m,b,radius,M,D,L,B,relaxedShift,top]
   constructor <;> intro h <;> linarith
@@ -479,4 +481,52 @@ theorem relaxed_frontier {e t : ℝ} (he : 0 ≤ e) (ht : 0 ≤ t) :
 #print axioms panel_exclusion
 #print axioms fixed_frontier
 #print axioms relaxed_frontier
+
+def tasks4 : Finset ℕ := {0,1,2,3}
+
+def atRun (r i : ℕ) : Point := (archive.drop (4*r+i)).headD (0,0)
+
+def reported (w : ℕ → ℝ) (r : ℕ) : ℝ :=
+  ∑ i ∈ tasks4, w i * (atRun r i).2
+
+/-- All four KL intervals use the identical dataset weights. -/
+def PanelFit (single : ℕ) (e : ℝ) : Prop :=
+  ∃ w : ℕ → ℝ, (∀ i ∈ tasks4, 0 ≤ w i) ∧ (∑ i ∈ tasks4, w i = 1) ∧
+    L-e ≤ reported w 0 ∧ reported w 0 ≤ U+e ∧
+    bottom-e ≤ reported w 4 ∧ reported w 4 ≤ top+e ∧
+    422050000000000000-e ≤ reported w single ∧ reported w single ≤ 422150000000000000+e ∧
+    393350000000000000-e ≤ reported w 3 ∧ reported w 3 ≤ 393450000000000000+e
+
+set_option maxHeartbeats 6000000 in
+theorem panel_lower {single : ℕ} {e : ℝ} (he : 0 ≤ e) (h : PanelFit single e) :
+    fixedRadius ≤ e := by
+  obtain ⟨w,hw,unit,hl,hu,hb,ht,_⟩ := h
+  have data : ∀ i ∈ tasks4, atRun 4 i ∈ runFour ∧ (atRun 4 i).1 = (atRun 0 i).2 := by
+    norm_num [tasks4,atRun,runFour,archive,List.headD]
+  have eq : (∑ i ∈ tasks4, w i*(atRun 4 i).1) = reported w 0 := by
+    exact Finset.sum_congr rfl fun i hi => congrArg (fun x : ℝ => w i*x) (data i hi).2
+  have fit : Joint runFour e 0 := by
+    refine ⟨tasks4,atRun 4,w,w,fun i hi => (data i hi).1,
+      fun i hi => ⟨hw i hi,hw i hi⟩,unit,unit,?_,?_,hb,ht,?_⟩
+    · rw [eq]; exact hl
+    · rw [eq]; exact hu
+    · simp [moved]
+  have bound := (fixed_frontier he le_rfl).mp fit
+  rw [zero_mul,add_zero] at bound
+  exact le_of_mul_le_mul_right bound (by norm_num [fixedShift])
+
+noncomputable def panelWeights : ℕ → ℝ :=
+  three (35975195772674575/38613870196718361) (2638674424043786/38613870196718361) 0
+
+set_option maxHeartbeats 9000000 in
+theorem panel_radius {single : ℕ} (choice : single = 1 ∨ single = 2)
+    {e : ℝ} (he : 0 ≤ e) : PanelFit single e ↔ fixedRadius ≤ e := by
+  refine ⟨panel_lower he, fun h => ?_⟩
+  refine ⟨panelWeights, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  all_goals rcases choice with rfl | rfl
+  all_goals norm_num [reported,tasks4,Finset.sum_insert,atRun,archive,List.headD,
+    panelWeights,three,L,U,top,bottom,fixedRadius] at h ⊢
+  all_goals linarith
+
+#print axioms panel_radius
 end VSA
