@@ -387,8 +387,111 @@ theorem synthesize (c : Centered B A) (h : Facets B A S) :
     exact pr ⟨x,b,n⟩
   exact ⟨fun a j => a j.val,h.cover x g b⟩
 
+section Geometry
+omit [FiniteDimensional ℝ X]
+
+def Face (B : Sys X I) (D : Set X) :=
+  (∀ x ∈ D, Bound B x 1) ∧
+  (∀ x ∈ D, ∀ y ∈ D, ∀ t : ℝ, 0 ≤ t → t ≤ 1 → t • x + (1-t) • y ∈ D) ∧
+  ∀ x y, Bound B x 1 → Bound B y 1 → ∀ t : ℝ, 0 < t → t < 1 →
+    t • x + (1-t) • y ∈ D → x ∈ D
+
+def inherited (B : Sys X I) : Set X := {x | Bound B x 1 ∧ x ∈ Core B}
+def target (B : Sys X I) (A : Sys X J) : Set X := {x | Bound B x 1 ∧ Bound A x 1}
+
+omit [Fintype I] in
+theorem isFace (B : Sys X I) : Face B (inherited B) := by
+  refine ⟨fun _ h => h.1,?_,?_⟩
+  · intro x hx y hy t ht u
+    refine ⟨?_,(Core B).add_mem ((Core B).smul_mem _ hx.2) ((Core B).smul_mem _ hy.2)⟩
+    intro i
+    rw [map_add,map_smul,map_smul,smul_eq_mul,smul_eq_mul]
+    linarith [mul_le_mul_of_nonneg_left (hx.1 i) ht,
+      mul_le_mul_of_nonneg_left (hy.1 i) (sub_nonneg.mpr u)]
+  intro x y bx by' t ht u h
+  refine ⟨bx,?_⟩
+  intro i hi
+  have e := h.2 i hi
+  rw [map_add,map_smul,map_smul,smul_eq_mul,smul_eq_mul] at e
+  apply le_antisymm (tight bx i hi)
+  apply nonneg_of_mul_nonneg_right _ ht
+  linarith [mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.mpr u.le) (tight by' i hi)]
+
+theorem leastFace (B : Sys X I) {D : Set X} (h : Face B D) (z : (0:X) ∈ D) :
+    inherited B ⊆ D := by
+  rintro x ⟨bx,hx⟩
+  obtain ⟨t,ht,b⟩ := eventual (coreTang ((Core B).neg_mem hx))
+  let a := 1/(t+1)
+  have p : 0 < a := div_pos one_pos (by linarith)
+  have l : a < 1 := (div_lt_one (by linarith : 0 < t+1)).mpr (by linarith)
+  apply h.2.2 x _ bx ((scale B _ ht).mpr b) a p l
+  have e : (1-a)*t⁻¹ = a := by
+    unfold a
+    field_simp
+    <;> ring
+  rw [smul_smul,e,smul_neg,add_neg_cancel]
+  exact z
+
+theorem faceSpan (B : Sys X I) : Submodule.span ℝ (inherited B) = Core B := by
+  apply le_antisymm (Submodule.span_le.mpr fun _ h => h.2)
+  intro x hx
+  obtain ⟨d,p,b⟩ := eventual (coreTang hx)
+  have u : d⁻¹ • x ∈ inherited B :=
+    ⟨(scale B _ p).mpr b,(Core B).smul_mem _ hx⟩
+  simpa [smul_smul,p.ne'] using
+    (Submodule.span ℝ (inherited B)).smul_mem d (Submodule.subset_span u)
+
+theorem targetSpan (c : Centered B A) :
+    Submodule.span ℝ (target B A) = Core B ⊓ Core A := by
+  apply le_antisymm (Submodule.span_le.mpr fun x h => c x h.1 h.2)
+  intro x hx
+  obtain ⟨d,p,b,a⟩ := along (coreTang hx.1) (coreTang hx.2)
+  have u : d⁻¹ • x ∈ target B A := ⟨(scale B _ p).mpr b,(scale A _ p).mpr a⟩
+  simpa [smul_smul,p.ne'] using
+    (Submodule.span ℝ (target B A)).smul_mem d (Submodule.subset_span u)
+end Geometry
+
+theorem gapRank (c : Centered B A) :
+    finrank ℝ (Gap B A) + finrank ℝ (Submodule.span ℝ (target B A)) =
+    finrank ℝ (Submodule.span ℝ (inherited B)) := by
+  rw [targetSpan c,faceSpan]
+  let e : H B A ≃ₗ[ℝ] ↥(Core B ⊓ Core A) :=
+    { toFun := fun x => ⟨x.val.val,x.val.property,x.property⟩
+      invFun := fun x => ⟨⟨x.val,x.property.1⟩,x.property.2⟩
+      left_inv := fun _ => rfl
+      right_inv := fun _ => rfl
+      map_add' := fun _ _ => rfl
+      map_smul' := fun _ _ => rfl }
+  rw [← e.finrank_eq]
+  exact (H B A).finrank_quotient_add_finrank
+
+theorem dimensionDrop (c : Centered B A) :
+    Proper B A ↔ finrank ℝ (Submodule.span ℝ (target B A)) <
+      finrank ℝ (Submodule.span ℝ {x | Bound B x 1}) := by
+  rw [targetSpan c]
+  let U := Submodule.span ℝ {x | Bound B x 1}
+  have sub : Core B ⊓ Core A ≤ U := by
+    rw [← targetSpan c]
+    exact Submodule.span_mono fun _ h => h.1
+  constructor
+  · rintro ⟨x,b,n⟩
+    exact Submodule.finrank_lt_finrank_of_lt
+      ⟨sub,fun h => n (h (Submodule.subset_span b))⟩
+  intro lt
+  by_contra! h
+  have rev : U ≤ Core B ⊓ Core A := by
+    apply Submodule.span_le.mpr
+    intro x hx
+    by_contra n
+    exact h ⟨x,hx,n⟩
+  exact not_le.mpr lt (Submodule.finrank_mono rev)
+
 end
 end VSA.Faces
 #print axioms VSA.Faces.force
 #print axioms VSA.Faces.lower
 #print axioms VSA.Faces.synthesize
+#print axioms VSA.Faces.isFace
+#print axioms VSA.Faces.leastFace
+#print axioms VSA.Faces.gapRank
+#print axioms VSA.Faces.dimensionDrop
