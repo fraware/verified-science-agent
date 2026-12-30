@@ -1,3 +1,4 @@
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Data.Finset.Powerset
 import Mathlib.Data.Finset.Max
 import Mathlib.Tactic.Linarith
@@ -346,3 +347,52 @@ end VSA.Adaptive
 #print axioms VSA.Adaptive.shrink
 #print axioms VSA.Adaptive.layers
 #print axioms VSA.Adaptive.upper
+
+namespace VSA.Adaptive
+open Finset
+theorem starBound {s : Panel} {i r : ℕ} (hi : i ∈ s) :
+    (star s r i).card ≤ (s.card-1).choose (r-1) := by
+  let f := fun t : Panel => t.erase i
+  have sub : (star s r i).image f ⊆ (s.erase i).powersetCard (r-1) := by
+    intro u hu
+    obtain ⟨t,ht,rfl⟩ := Finset.mem_image.mp hu
+    obtain ⟨h,it⟩ := Finset.mem_filter.mp ht
+    obtain ⟨ts,size⟩ := Finset.mem_powersetCard.mp h
+    exact Finset.mem_powersetCard.mpr ⟨Finset.erase_subset_erase i ts,by
+      simp [f,Finset.card_erase_of_mem it,size]⟩
+  have inj : Set.InjOn f (star s r i) := by
+    intro a ha b hb eq
+    have e := congrArg (insert i) eq
+    simpa [f,Finset.insert_erase (Finset.mem_filter.mp ha).2,
+      Finset.insert_erase (Finset.mem_filter.mp hb).2] using e
+  have h := Finset.card_le_card sub
+  rwa [Finset.card_image_of_injOn inj,Finset.card_powersetCard,Finset.card_erase_of_mem hi] at h
+
+theorem smallCount (s : Panel) (r : ℕ) :
+    (small s r).card = ∑ j ∈ Finset.range r, s.card.choose j := by
+  induction r with
+  | zero => simp [small]
+  | succ r ih =>
+    have e : small s (r+1) = small s r ∪ s.powersetCard r := by
+      ext t
+      simp only [small,Finset.mem_filter,Finset.mem_powerset,Finset.mem_union,Finset.mem_powersetCard]
+      by_cases h : t ⊆ s <;> simp only [h,true_and,false_and,false_or] <;> try trivial
+      omega
+    have d : Disjoint (small s r) (s.powersetCard r) := by
+      apply Finset.disjoint_left.mpr
+      intro t ht hu
+      exact (Finset.mem_filter.mp ht).2.ne (Finset.mem_powersetCard.mp hu).2
+    rw [e,Finset.card_union_of_disjoint d,ih,Finset.card_powersetCard,Finset.sum_range_succ]
+
+theorem binomial (s : Panel) (r L m : ℕ) (rs : r ≤ s.card) (hr : 0 < r)
+    (size : s.card ≤ 2^L) (room : m*(r+1) ≤ s.card)
+    (early : (s.card-1).choose (r-1) + (∑ j ∈ Finset.range r, s.card.choose j) + m ≤
+      s.card.choose r + 1)
+    (credit : (r+1)*L ≤ m*r) :
+    Win s (Valid s r) (s.card.choose r + 1) := by
+  obtain ⟨i,hi⟩ := Finset.card_pos.mp (hr.trans_le rs)
+  apply upper s r i L m hi rs hr size room _ credit
+  rw [smallCount]
+  exact (Nat.add_le_add_right (Nat.add_le_add_right (starBound (r := r) hi) _) _).trans early
+end VSA.Adaptive
+#print axioms VSA.Adaptive.binomial

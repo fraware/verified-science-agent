@@ -179,7 +179,7 @@ theorem enclose {v : Cell I J} {p : J → ℝ} (pos : Positive v)
   have u (i : I) : v i j ≤ (limits v j).2 :=
     Finset.le_sup' (fun i => v i j) (Finset.mem_univ _)
   constructor
-  · obtain ⟨i,_,e⟩ := Finset.exists_mem_eq_inf' Finset.univ Finset.univ_nonempty (fun i => v i j)
+  · obtain ⟨i,_,e⟩ := Finset.exists_mem_eq_inf' Finset.univ_nonempty (fun i => v i j)
     exact (pos i j).trans_eq e.symm
   rw [← m]
   constructor
@@ -229,7 +229,7 @@ def Right (v : Panel I J) (band : Box) : Verdict → Prop
 omit [Nonempty I] [Fintype J] in
 theorem vertex (v : Cell I J) (i : I) : InCell v (fun j => (v i j : ℝ)) := by
   refine ⟨fun l => if l = i then 1 else 0,?_,by simp,?_⟩
-  · intro l; split <;> norm_num
+  · intro l; dsimp only; split <;> norm_num
   intro j
   simp [ite_mul]
 
