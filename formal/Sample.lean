@@ -114,3 +114,84 @@ theorem sweep {f : Panel → Panel} (L : Layer s h r f) (D : Family) (n k j : �
       · exact done (some a) fun _ hp => ⟨sa,hp.1.2,fun u hu lt => hp.2 u hu (by omega)⟩
       rintro b sb sz inB ⟨p,hp,nb⟩
       exact active b sb (by omega) inB ⟨p,hp.1,nb⟩
+
+theorem target {f : Panel → Panel} (L : Layer s h r f) (size : h ≤ s.card) (p : Oracle) :
+    ∃ c ∈ s.powersetCard h, ∀ D : Family, c ∈ D → Hit s r f D p := by
+  let U := s.powerset.filter fun a => a.card ≤ r ∧ ¬p a
+  rcases U.eq_empty_or_nonempty with z|ne
+  · obtain ⟨c,hc⟩ := powersetCard_nonempty.mpr size
+    refine ⟨c,hc,fun _ _ a sa le bad => ?_⟩
+    have m : a ∈ U := mem_filter.mpr ⟨mem_powerset.mpr sa,le,bad⟩
+    exact (not_mem_empty a (z ▸ m)).elim
+  obtain ⟨a,ma,least⟩ := exists_min_image U Finset.card ne
+  obtain ⟨sub,le,bad⟩ := mem_filter.mp ma
+  have sa := mem_powerset.mp sub
+  exact ⟨f a,L.1 a sa le,fun _ g b sb sz nb =>
+    ⟨a,sa,least b (mem_filter.mpr ⟨mem_powerset.mpr sb,sz,nb⟩),g,bad⟩⟩
+
+theorem frequency (C : Family) (m : ℕ) {c : Panel} (hc : c ∈ C) :
+    (C.powersetCard m).card * m ≤
+      C.card * ((C.powersetCard m).filter fun D => c ∈ D).card := by
+  cases m with
+  | zero => simp
+  | succ m =>
+    have inj : Set.InjOn (fun D : Family => insert c D) ((C.erase c).powersetCard m) := by
+      intro A ha B hb eq
+      have nA : c ∉ A := fun h => not_mem_erase _ _ ((mem_powersetCard.mp ha).1 h)
+      have nB : c ∉ B := fun h => not_mem_erase _ _ ((mem_powersetCard.mp hb).1 h)
+      simpa [nA,nB] using congrArg (fun D : Family => D.erase c) eq
+    have sub : ((C.erase c).powersetCard m).image (fun D => insert c D) ⊆
+        (C.powersetCard (m+1)).filter fun D => c ∈ D := by
+      intro A ha
+      obtain ⟨D,hD,rfl⟩ := mem_image.mp ha
+      obtain ⟨ds,sz⟩ := mem_powersetCard.mp hD
+      have nD : c ∉ D := fun h => not_mem_erase _ _ (ds h)
+      exact mem_filter.mpr ⟨mem_powersetCard.mpr ⟨insert_subset hc (ds.trans (erase_subset _ _)),
+        by rw [card_insert_of_not_mem nD,sz]⟩,mem_insert_self _ _⟩
+    apply le_trans _ (Nat.mul_le_mul_left _ (card_le_card sub))
+    rw [card_image_of_injOn inj,card_powersetCard,card_powersetCard]
+    have e := Nat.succ_mul_choose_eq (C.erase c).card m
+    rw [card_erase_add_one hc] at e
+    exact e.ge
+
+def tailCost (n r L : ℕ) := if n ≤ r then 0 else (r+1)*L+1
+
+theorem sampleBound (s : Panel) (r m L : ℕ) (large : 2 ≤ s.card) (pos : 0 < r)
+    (pow : s.card ≤ 2^L) (room : m ≤ width s.card r) :
+    let C := s.powersetCard (min r (s.card/2))
+    let S := C.powersetCard m
+    0 < S.card ∧ ∃ T : Family → Tree,
+      (∀ D ∈ S, legal s (T D) ∧ depth (T D) ≤ tailCost s.card r L + (m+r+1)) ∧
+      ∀ p, Valid s r p → (S.card : ℝ)*m ≤ (C.card : ℝ) * ∑ D ∈ S, score s p (T D) := by
+  intro C S
+  obtain ⟨f,h⟩ := partition s r large pos
+  have mk (D : Family) : Win s (fun p => Valid s r p ∧ Hit s r f D p)
+      (tailCost s.card r L + (D.card+r+1)) := by
+    apply sweep h D _ _ r le_rfl _ (fun _ z => z) D (fun _ _ _ a _ => a) le_rfl
+    unfold tailCost
+    split
+    next hi => exact done none fun _ g => g.2 s (Finset.Subset.refl _) hi
+    exact VSA.Adaptive.finish L pow fun _ g => ⟨g.1.1,g.2⟩
+  unfold Win at mk
+  choose T legalT costT solves using mk
+  have zs : m ≤ C.card := by unfold C; rw [card_powersetCard]; exact room
+  refine ⟨card_pos.mpr (powersetCard_nonempty.mpr zs),T,fun D hD =>
+    ⟨legalT D,(costT D).trans (by rw [(mem_powersetCard.mp hD).2])⟩,?_⟩
+  intro p v
+  obtain ⟨c,hc,g⟩ := target h (by omega) p
+  have count : (S.card : ℝ)*m ≤ (C.card : ℝ)*((S.filter fun D => c ∈ D).card : ℝ) := by
+    exact_mod_cast frequency C m hc
+  apply count.trans
+  apply mul_le_mul_of_nonneg_left _ (Nat.cast_nonneg _)
+  have e : ((S.filter fun D => c ∈ D).card : ℝ) =
+      ∑ D ∈ S, if c ∈ D then (1 : ℝ) else 0 := by rw [← sum_filter]; simp
+  rw [e]
+  apply sum_le_sum
+  intro D _
+  by_cases z : c ∈ D
+  · simp [z,score,solves D p ⟨v,g D z⟩]
+  simp [z,score]
+  split <;> simp
+end
+end VSA.Sample
+#print axioms VSA.Sample.sampleBound
