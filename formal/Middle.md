@@ -45,7 +45,7 @@ A single live (r−1)-set together with its upper shadow attains equality. Thus 
 
     (W+3/2)p − 1/2.
 
-[Odd.lower](Odd.lean) also works for d = 1 and for all p. At cap k [Odd.fixedBound](Parity.lean) implies p ≤ (2k+1)/(2W+3), since depth bounds every path length. Matching fixed budgets remain open here. The cost exceeds the one-path expression by (1−p)/2, which vanishes at p = 1.
+[Odd.lower](Odd.lean) also works for d = 1 and for all p. At cap k, [Odd.fixedBound](Parity.lean) implies p ≤ (2k+1)/(2W+3), since depth bounds every path length. Matching fixed budgets remain open here. The cost exceeds the one-path expression by (1−p)/2, which vanishes at p = 1.
 
 ### Two reference inputs
 

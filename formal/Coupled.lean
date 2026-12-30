@@ -20,7 +20,7 @@ theorem afterPassOdd {P : Panel} (odd : s.card = 2*d+1)
   exact c.1 a sa (fun e => bad (v p hp _ _ e (pass p hp))) l u
 
 theorem omittedFinish {P x : Panel} (sub : P ⊆ s) (sz : P.card = d+1+1)
-    (fail : ∀ p, w p → ¬p P) (omit : ∀ p, w p → ¬Solves s p (some x)) :
+    (fail : ∀ p, w p → ¬p P) (omitted : ∀ p, w p → ¬Solves s p (some x)) :
     ∃ ans, ∀ p, w p → Safe s d p →
       (∀ a ∈ (s.powersetCard (d+1)).erase x, p a) → Solves s p ans := by
   refine ⟨some P,fun p hp safe ok => ⟨sub,fail p hp,?_⟩⟩
@@ -30,7 +30,7 @@ theorem omittedFinish {P x : Panel} (sub : P ⊆ s) (sz : P.card = d+1+1)
   by_cases e : t = x
   · subst t
     by_contra no
-    exact omit p hp ⟨st,no,fun a sa l => safe a sa (by omega)⟩
+    exact omitted p hp ⟨st,no,fun a sa l => safe a sa (by omega)⟩
   exact ok t (mem_erase.mpr ⟨e,mem_powersetCard.mpr ⟨st,by omega⟩⟩)
 
 theorem lowSide {X x : Panel} (odd : s.card = 2*d+1) (pos : 2 ≤ d)

@@ -8,8 +8,7 @@ open VSA.Adaptive VSA.Risk VSA.Mix Finset
 /-- Exact minimax expected query cost in the odd high-rank regime. -/
 theorem exactExpected {s : Panel} {d r : ℕ} (odd : s.card = 2*d+1)
     (pos : 0 < d) (rank : d+1 ≤ r) (p c : ℝ) (lo : 1 ≤ 2*p) (hi : p ≤ 1) :
-    Expected s r p c ↔ ((s.card.choose d : ℝ)+3/2)*p-1/2 ≤ c :=
-  by
+    Expected s r p c ↔ ((s.card.choose d : ℝ)+3/2)*p-1/2 ≤ c := by
     refine ⟨lower odd pos rank p c,fun h => ?_⟩
     by_cases large : 2 ≤ d
     · exact upper odd large rank p c lo hi h
@@ -37,11 +36,11 @@ theorem threeCurve {s : Panel} {r : ℕ} (size : s.card = 3) (rank : 2 ≤ r)
   rw [max_eq_left (by linarith : (9*p-1)/2 ≤ 0)]
   constructor
   · rintro ⟨n,T,w,_,pos,_,_,cost⟩
-    exact (sum_nonneg fun i _ => mul_nonneg (pos i) (Nat.cast_nonneg _)).trans
-      (cost _ (baseValid s le_rfl))
+    apply le_trans _ (cost (base r) (baseValid s le_rfl))
+    exact sum_nonneg fun i _ => mul_nonneg (pos i) (Nat.cast_nonneg _)
   intro h
   obtain ⟨n,T,w,l,nn,unit,hit,cost⟩ :=
-    three size rank (1/9) c (by norm_num) (by norm_num) (by linarith)
+    three size rank (1/9) c (by linarith) (by linarith) (by linarith)
   exact ⟨n,T,w,l,nn,unit,fun q v => (show p ≤ 1/9 by linarith).trans (hit q v),cost⟩
 
 theorem fixedBound {s : Panel} {d r k : ℕ} (odd : s.card = 2*d+1)

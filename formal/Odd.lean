@@ -189,7 +189,8 @@ theorem off (big : d+1 < s.card) (_pos : 0 < d) {u : Panel} (hu : u ∈ tests s 
   · subst a
     rw [if_pos (by omega)]
   simp only [refQ,if_neg z,alt,if_neg e,base] at diff
-  split at diff <;> simp [eq] at diff <;> omega
+  split at diff <;> simp [eq] at diff
+  omega
 
 theorem band (big : d+1 < s.card) (pos : 0 < d) {u : Panel} (hu : u ∈ tests s d)
     {a : Panel} (ha : a.card = d+1) :
