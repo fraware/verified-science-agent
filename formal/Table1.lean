@@ -206,4 +206,133 @@ theorem exact_radius (e : ℝ) :
 #print axioms all_real_weights
 #print axioms incompatible
 #print axioms attainable
+
+/-- The positive part of the weight change, equal to total variation for
+    probability vectors. The two distributions are on the same index set. -/
+def moved {ι : Type} (s : Finset ι) (w v : ι → ℝ) :=
+  ∑ i ∈ s, max (w i - v i) 0
+
+theorem moved_eq_half {ι : Type} (s : Finset ι) (w v : ι → ℝ)
+    (hw : ∑ i ∈ s, w i = 1) (hv : ∑ i ∈ s, v i = 1) :
+    moved s w v = (∑ i ∈ s, |w i - v i|) / 2 := by
+  have eq : ∀ i ∈ s, 2 * max (w i - v i) 0 = |w i - v i| + (w i - v i) := by
+    intro i _
+    rcases le_total 0 (w i - v i) with h | h
+    · rw [max_eq_left h, abs_of_nonneg h]
+      linarith
+    · rw [max_eq_right h, abs_of_nonpos h]
+      linarith
+  have h := Finset.sum_congr (show s = s from rfl) eq
+  rw [← Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_sub_distrib, hw, hv] at h
+  unfold moved
+  linarith
+
+/-- A capped affine minorant gives a price per unit of moved probability.
+    The actual score may exceed the cap, which matters for the six-run panel. -/
+theorem shift_bound {ι : Type} (s : Finset ι) (w v : ι → ℝ) (p : ι → Point)
+    (m b lo cap : ℝ)
+    (hw : ∑ i ∈ s, w i = 1) (hv : ∑ i ∈ s, v i = 1)
+    (valid : ∀ i ∈ s, 0 ≤ w i ∧ 0 ≤ v i)
+    (line : ∀ i ∈ s, m*(p i).1+b ≤ (p i).2 ∧ m*(p i).1+b ≤ cap ∧ lo ≤ (p i).2) :
+    m*(∑ i ∈ s, w i*(p i).1)+b ≤
+      (∑ i ∈ s, v i*(p i).2) + moved s w v * (cap-lo) := by
+  have h : ∀ i ∈ s, m*(w i*(p i).1)+w i*b ≤
+      v i*(p i).2 + (w i-v i)*lo + max (w i-v i) 0 * (cap-lo) := by
+    intro i hi
+    obtain ⟨a,c,d⟩ := line i hi
+    obtain ⟨u,z⟩ := valid i hi
+    rcases le_total (v i) (w i) with hvw | hwv
+    · rw [max_eq_left (sub_nonneg.mpr hvw)]
+      linarith only [mul_le_mul_of_nonneg_left a z,
+        mul_le_mul_of_nonneg_left c (sub_nonneg.mpr hvw)]
+    · rw [max_eq_right (sub_nonpos.mpr hwv)]
+      linarith only [mul_le_mul_of_nonneg_left a u,
+        mul_le_mul_of_nonneg_left d (sub_nonneg.mpr hwv)]
+  have total := Finset.sum_le_sum h
+  rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_mul, hw, one_mul,
+      Finset.sum_add_distrib, Finset.sum_add_distrib, ← Finset.sum_mul,
+      Finset.sum_sub_distrib, hw, hv, sub_self, zero_mul, add_zero, ← Finset.sum_mul] at total
+  exact total
+
+/-- Each atom is an allowed dataset/run pair. Both marginals use that universe. -/
+def ShiftFit (rows : List Point) (e : ℝ) : Prop :=
+  ∃ (s : Finset ℕ) (p : ℕ → Point) (w v : ℕ → ℝ),
+    (∀ i ∈ s, p i ∈ rows) ∧ (∀ i ∈ s, 0 ≤ w i ∧ 0 ≤ v i) ∧
+    (∑ i ∈ s, w i = 1) ∧ (∑ i ∈ s, v i = 1) ∧
+    L ≤ ∑ i ∈ s, w i*(p i).1 ∧ (∑ i ∈ s, w i*(p i).1) ≤ U ∧
+    bottom ≤ ∑ i ∈ s, v i*(p i).2 ∧ (∑ i ∈ s, v i*(p i).2) ≤ top ∧
+    moved s w v ≤ e
+
+theorem shift_iff {rows : List Point} {m b lo cap r : ℝ}
+    (hm : 0 ≤ m) (gap : lo < cap)
+    (line : ∀ p ∈ rows, m*p.1+b ≤ p.2 ∧ m*p.1+b ≤ cap ∧ lo ≤ p.2)
+    (tight : r*(cap-lo) = m*L+b-top) (attain : ShiftFit rows r) (e : ℝ) :
+    ShiftFit rows e ↔ r ≤ e := by
+  constructor
+  · rintro ⟨s,p,w,v,data,valid,hw,hv,hl,_,_,ht,cost⟩
+    have h := shift_bound s w v p m b lo cap hw hv valid (fun i hi => line _ (data i hi))
+    apply le_of_mul_le_mul_right _ (sub_pos.mpr gap)
+    linarith only [tight, h, ht, mul_le_mul_of_nonneg_left hl hm,
+      mul_le_mul_of_nonneg_right cost (sub_nonneg.mpr gap.le)]
+  · intro h
+    obtain ⟨s,p,w,v,a,b',c,d,f,g,j,k,z⟩ := attain
+    exact ⟨s,p,w,v,a,b',c,d,f,g,j,k,z.trans h⟩
+
+def runFour := (archive.drop 16).take 4
+
+noncomputable def fixedShift : ℝ :=
+  64937668712881491966126474168500 / 930171319503530858934270071116957
+noncomputable def relaxedShift : ℝ :=
+  38902879257326432809817260267900 / 846379982572986018826732012578427
+
+/-- Witness moves mass from dino to moons, leaving circle unchanged. -/
+def three (a b c : ℝ) (i : ℕ) := if i = 0 then a else if i = 1 then b else c
+
+def inputs (c d u : ℝ) (i : ℕ) : Point :=
+  (three 359308190356199760 1060376674621348000 94559495193975410 i, three c d u i)
+
+noncomputable def dinoShare : ℝ := 1019272620547503 / 8763356053314353
+
+set_option maxHeartbeats 3000000 in
+theorem fixed_shift_iff (e : ℝ) : ShiftFit runFour e ↔ fixedShift ≤ e := by
+  let m : ℝ := 21087158090089655 / 17526712106628706
+  let b := 1166831156285635000 - m*1060376674621348000
+  apply shift_iff (m := m) (b := b) (lo := 105398397141112310) (cap := 1166831156285635000)
+  · norm_num [m]
+  · norm_num
+  · intro p h
+    simp [runFour, archive] at h
+    rcases h with h|h|h|h
+    all_goals subst p; norm_num [m,b]
+  · norm_num [fixedShift,m,b,L,top]
+  · refine ⟨{0,1,2}, inputs 323344832682048800 1166831156285635000 105398397141112310,
+      three (1-dinoShare) dinoShare 0,
+      three (1-dinoShare) (dinoShare-fixedShift) fixedShift, ?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
+    · simp [inputs,three,runFour,archive]
+    all_goals norm_num [moved,inputs,three,dinoShare,fixedShift,L,U,top,bottom,
+      Finset.sum_insert, max_def]
+
+set_option maxHeartbeats 5000000 in
+theorem relaxed_shift_iff (e : ℝ) : ShiftFit archive e ↔ relaxedShift ≤ e := by
+  let m : ℝ := M / D
+  let b := 1060376674621348000 - m*1060376674621348000
+  apply shift_iff (m := m) (b := b) (lo := 94559495193975410) (cap := 1060376674621348000)
+  · norm_num [m,M,D]
+  · norm_num
+  · intro p h
+    simp only [archive, List.mem_cons, List.not_mem_nil, or_false] at h
+    rcases h with h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h
+    all_goals subst p; norm_num [m,b,M,D]
+  · norm_num [relaxedShift,m,b,M,D,L,top]
+  · refine ⟨{0,1,2}, inputs 303737379149447100 1060376674621348000 94559495193975410,
+      three (1-dinoShare) dinoShare 0,
+      three (1-dinoShare) (dinoShare-relaxedShift) relaxedShift, ?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
+    · simp [inputs,three,archive]
+    all_goals norm_num [moved,inputs,three,dinoShare,relaxedShift,L,U,top,bottom,
+      Finset.sum_insert, max_def]
+
+#print axioms moved_eq_half
+#print axioms shift_bound
+#print axioms fixed_shift_iff
+#print axioms relaxed_shift_iff
 end VSA

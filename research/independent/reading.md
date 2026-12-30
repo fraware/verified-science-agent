@@ -47,3 +47,25 @@ Use trusted text PDFs in isolation. Both modes cap input size at 32 MiB and chec
 Run `python research/independent/failures.py /tmp/vsa-failures` and compare summary.json with [the pinned summary](failure_summary.json). The two CSVs allow inspection by paper. Among 221 links, 65 survived at rank one, 36 correct first choices fell outside the budget, 23 targets ranked second or third, and 13 fell outside the top three among matched claims. For the other 84 links there was no matched claim. Normalized raw text contained 35 of those targets. This observation alone does not identify a parser defect.
 
 Among 2,933 sentence decisions, 1,177 were false positives and 152 were false negatives. The two tasks have different denominators. These development cases inform alignment and budget experiments and must stay outside the prospective cohort.
+
+## Optional triage ranking
+
+Use `vsa locate paper.pdf --reading-order --max-claims 30 --triage --out triage.json` for a shortlist oriented toward recall. Inspect the caption and original PDF before relying on any lead. Omit `--triage` for the default ranking. The two score scales are ordinal and differ.
+
+We held the per-paper candidate count and caption ordering fixed. On the same 79 development papers, five-fold predictions grouped by paper recovered 81 of 221 first links (36.65%), compared with 65 (29.41%) for the default. We gained 18 and lost 2. The paired change was +7.24 percentage points (descriptive 95% paper bootstrap interval +3.11 to +12.03). Among aligned queries that returned a link, precision fell from 65/76 (85.53%) to 81/105 (77.14%). Both methods shortlisted 2,561 statements. The extra 29 aligned returns include 13 additional incorrect links in net terms. Review time was not measured.
+
+Each fold fits logistic regression on candidates with leads from the other four folds. A positive means an annotated claim matched the candidate and the first caption matched its target. The remaining candidates serve as unlabeled background coded zero. This predicts recovery under this annotation scheme, not scientific validity. Features cover references, sentence structure, measurements, caption overlap and location. The CLI uses the fit over all 79 development papers, with coefficients multiplied by 10,000 and rounded to integers. Intercepts do not affect ordering. Unlinked candidates come last, with ties in source order.
+
+The original failure analysis informed feature choice. Grouping prevents the same paper from training its own fold model. It does not undo that development exposure. The interval holds the fold predictions fixed and omits training variability and adaptation bias. No unseen-paper performance is claimed.
+
+### Reproduce the comparison
+
+Follow the PDF download steps above. Use a separate Python 3.12 environment with the repository installed, Poppler 25.03.0 and the following numerical dependencies. No training dependencies are needed for the CLI.
+
+```sh
+python -m pip install numpy==2.3.5 scipy==1.17.0 scikit-learn==1.8.0
+OPENBLAS_NUM_THREADS=1 python "$s/triage_eval.py" "$d" "$d/triage"
+diff -ru "$s/triage" "$d/triage"
+```
+
+[Per-query predictions](triage/triage.csv) · [Coefficients and metrics](triage/triage.json)

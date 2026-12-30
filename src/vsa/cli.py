@@ -920,6 +920,7 @@ def build_parser() -> argparse.ArgumentParser:
     locate.add_argument("input", type=Path)
     locate.add_argument("--out", required=True, type=Path)
     locate.add_argument("--reading-order", action="store_true", help="Recover sentences in PDF content order and rank caption links")
+    locate.add_argument("--triage", action="store_true", help="Experimental recall-oriented ranking with --reading-order and --max-claims")
     locate.add_argument("--max-claims", type=int, help="Limit reading-order output to the highest ranked statements")
     locate.set_defaults(func=locate_command)
 
