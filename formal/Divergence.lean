@@ -1,3 +1,4 @@
+import Mathlib.Data.Fintype.Sum
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Dimension.Constructions
@@ -127,7 +128,9 @@ theorem relativeCost {V J F : Type} [AddCommGroup V] [Module ℝ V]
       exact Fintype.card_pos_iff.mpr proper
     exact positiveSpan A p kill
   have sum := Nat.add_le_add bound (Fintype.card_le_of_injective facet inj)
-  rw [Fintype.card_subtype_add_card_subtype_neg active] at sum
+  have e := Fintype.card_congr (Equiv.sumCompl active)
+  rw [Fintype.card_sum] at e
+  rw [e] at sum
   exact sum
 end VSA.Bounds
 #print axioms VSA.Bounds.relativeCost
