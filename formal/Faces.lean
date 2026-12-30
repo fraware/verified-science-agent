@@ -429,7 +429,7 @@ theorem leastFace (B : Sys X I) {D : Set X} (h : Face B D) (z : (0:X) ∈ D) :
   have e : (1-a)*t⁻¹ = a := by
     unfold a
     field_simp
-    <;> ring
+    ring
   rw [smul_smul,e,smul_neg,add_neg_cancel]
   exact z
 
@@ -487,6 +487,171 @@ theorem dimensionDrop (c : Centered B A) :
     exact h ⟨x,hx,n⟩
   exact not_le.mpr lt (Submodule.finrank_mono rev)
 
+section Universal
+omit [FiniteDimensional ℝ X]
+def mid (x y : X) := (1/2:ℝ) • x + (1/2:ℝ) • y
+
+/-- Finite averaging supplies a single point where only universal
+equalities are tight, even if the set is unbounded or a singleton. -/
+theorem center {D : Set X} (ne : D.Nonempty) (mix : ∀ x ∈ D, ∀ y ∈ D, mid x y ∈ D)
+    (f : I → X →ₗ[ℝ] ℝ) (b : I → ℝ) (valid : ∀ x ∈ D, ∀ i, f i x ≤ b i) :
+    ∃ z ∈ D, ∀ i, f i z = b i → ∀ x ∈ D, f i x = b i := by
+  suffices ∀ S : Finset I, ∃ z ∈ D, ∀ i ∈ S, f i z = b i → ∀ x ∈ D, f i x = b i by
+    simpa using this Finset.univ
+  intro S
+  induction S using Finset.induction_on with
+  | empty => obtain ⟨z,hz⟩ := ne; exact ⟨z,hz,by simp⟩
+  | @insert i S _ ih =>
+    obtain ⟨z,hz,h⟩ := ih
+    by_cases all : ∀ x ∈ D, f i x = b i
+    · refine ⟨z,hz,?_⟩
+      intro j hj
+      rcases Finset.mem_insert.mp hj with rfl|a
+      · exact fun _ => all
+      exact h j a
+    push_neg at all
+    obtain ⟨y,hy,n⟩ := all
+    refine ⟨_,mix z hz y hy,?_⟩
+    intro j hj e
+    simp only [mid,map_add,map_smul,smul_eq_mul] at e
+    rcases Finset.mem_insert.mp hj with rfl|a
+    · exact (n (by linarith [valid z hz j,valid y hy j])).elim
+    exact h j a (by linarith [valid z hz j,valid y hy j])
+
+structure ProperFace (T D : Set X) : Prop where
+  sub : D ⊆ T
+  ne : D.Nonempty
+  proper : D ≠ T
+  convex : ∀ x ∈ D, ∀ y ∈ D, ∀ t : ℝ, 0 ≤ t → t ≤ 1 → t • x + (1-t) • y ∈ D
+  absorb : ∀ x ∈ T, ∀ y ∈ T, ∀ t : ℝ, 0 < t → t < 1 → t • x + (1-t) • y ∈ D → x ∈ D
+
+def NewFacet (B : Sys X I) (A : Sys X J) (D : Set X) :=
+  ProperFace (target B A) D ∧
+  (∀ E, ProperFace (target B A) E → D ⊆ E → E = D) ∧
+  ¬ ∃ i, 0 < (B i).b ∧ ∀ x ∈ D, (B i).f x = (B i).b
+
+def edge (B : Sys X I) (A : Sys X J) (i : J) : Set X :=
+  {x | x ∈ target B A ∧ (A i).f x = (A i).b}
+
+omit [Fintype I] in
+theorem convexBound (x y : X) (u : Bound B x 1) (v : Bound B y 1)
+    (t : ℝ) (p : 0 ≤ t) (q : t ≤ 1) : Bound B (t • x + (1-t) • y) 1 := by
+  intro i
+  rw [map_add,map_smul,map_smul,smul_eq_mul,smul_eq_mul]
+  linarith [mul_le_mul_of_nonneg_left (u i) p,mul_le_mul_of_nonneg_left (v i) (sub_nonneg.mpr q)]
+
+omit [Fintype I] [Fintype J] in
+theorem edgeFace (h : Facets B A S) (j : ↥S) :
+    ProperFace (target B A) (edge B A j.val) := by
+  obtain ⟨x,_,_,b,a,e,_⟩ := boundary h j
+  refine ⟨fun _ h => h.1,⟨x,⟨b,a⟩,e⟩,?_,?_,?_⟩
+  · intro eq
+    have z : (0:X) ∈ target B A := ⟨fun i => by simpa using (B i).pos,
+      fun i => by simpa using (A i).pos⟩
+    have v := (show (0:X) ∈ edge B A j.val from eq.symm ▸ z).2
+    rw [map_zero] at v
+    exact (h.positive j.val j.property).ne v
+  · intro x u y v t p q
+    refine ⟨⟨convexBound x y u.1.1 v.1.1 t p q,convexBound x y u.1.2 v.1.2 t p q⟩,?_⟩
+    rw [map_add,map_smul,map_smul,smul_eq_mul,smul_eq_mul,u.2,v.2]
+    ring
+  intro x u y v t p q w
+  refine ⟨u,?_⟩
+  have g := w.2
+  rw [map_add,map_smul,map_smul,smul_eq_mul,smul_eq_mul] at g
+  have le := u.2 j.val
+  rw [one_mul] at le
+  apply le.antisymm
+  apply le_of_mul_le_mul_left _ p
+  linarith [mul_le_mul_of_nonneg_left (v.2 j.val) (sub_nonneg.mpr q.le)]
+
+theorem excludesZero (c : Centered B A) {D : Set X} (h : ProperFace (target B A) D) :
+    (0:X) ∉ D := by
+  intro z
+  apply h.proper
+  apply Set.Subset.antisymm h.sub
+  intro x hx
+  have hn := (Core B ⊓ Core A).neg_mem (c x hx.1 hx.2)
+  obtain ⟨t,ht,b,a⟩ := along (coreTang hn.1) (coreTang hn.2)
+  let r := 1/(t+1)
+  have p : 0 < r := div_pos one_pos (by linarith)
+  have l : r < 1 := (div_lt_one (by linarith : 0 < t+1)).mpr (by linarith)
+  apply h.absorb x hx _ ⟨(scale B _ ht).mpr b,(scale A _ ht).mpr a⟩ r p l
+  have e : (1-r)*t⁻¹ = r := by
+    unfold r
+    have tp : t+1 ≠ 0 := by linarith
+    field_simp
+    ring
+  rw [smul_smul,e,smul_neg,add_neg_cancel]
+  exact z
+
+theorem faceCover (c : Centered B A) (h : Facets B A S) {D : Set X}
+    (d : ProperFace (target B A) D) :
+    (∃ i, 0 < (B i).b ∧ ∀ x ∈ D, (B i).f x = (B i).b) ∨
+    ∃ j : ↥S, D ⊆ edge B A j.val := by
+  let R : Sys X (I ⊕ ↥S) := Sum.elim B (Restrict A S)
+  have mix (x) (hx : x ∈ D) (y) (hy : y ∈ D) : mid x y ∈ D := by
+    simpa [mid,show (1:ℝ)-1/2 = 1/2 by norm_num] using
+      d.convex x hx y hy (1/2) (by norm_num) (by norm_num)
+  have valid (x) (hx : x ∈ D) (i : I ⊕ ↥S) : (R i).f x ≤ (R i).b := by
+    cases i with
+    | inl i => simpa [R] using (d.sub hx).1 i
+    | inr i => simpa [R,Restrict] using (d.sub hx).2 i.val
+  obtain ⟨z,hz,univ⟩ := center d.ne mix (fun i => (R i).f) (fun i => (R i).b) valid
+  have g := c z (d.sub hz).1 (d.sub hz).2
+  by_contra! n
+  have b : Strict B z 1 := by
+    refine ⟨coreTang g.1,?_⟩
+    intro i p
+    rw [one_mul]
+    apply lt_of_le_of_ne (valid z hz (.inl i))
+    intro eq
+    obtain ⟨x,hx,bad⟩ := n.1 i p
+    exact bad (univ (.inl i) eq x hx)
+  have a : Strict (Restrict A S) z 1 := by
+    refine ⟨fun j hj => (g.2 j.val hj).le,?_⟩
+    intro j _
+    rw [one_mul]
+    apply lt_of_le_of_ne (valid z hz (.inr j))
+    intro eq
+    exact n.2 j (fun x hx => ⟨d.sub hx,univ (.inr j) eq x hx⟩)
+  obtain ⟨t,p,q,u,v⟩ := contract one_pos b a
+  have u' := (scale B z p).mpr u
+  have v' := h.cover _ ((Core B ⊓ Core A).smul_mem _ g) u' ((scale _ z p).mpr v)
+  have zero : (0:X) ∈ target B A := ⟨fun i => by simpa using (B i).pos,
+    fun i => by simpa using (A i).pos⟩
+  apply excludesZero c d
+  apply d.absorb _ zero _ ⟨u',v'⟩ (1-t) (by linarith) (by linarith)
+  simpa [smul_smul,p.ne'] using hz
+
+theorem facetEquiv (c : Centered B A) (h : Facets B A S) :
+    ∃ f : ↥S → Set X, Function.Injective f ∧ ∀ D, NewFacet B A D ↔ D ∈ Set.range f := by
+  have unique (i j : ↥S) (sub : edge B A i.val ⊆ edge B A j.val) : i = j := by
+    obtain ⟨x,_,_,b,a,e,o⟩ := boundary h i
+    by_contra n
+    exact (o j.val j.property (fun z => n (Subtype.ext z.symm))).ne
+      (sub (show x ∈ edge B A i.val from ⟨⟨b,a⟩,e⟩)).2
+  have fresh (i : ↥S) (E : Set X) (sub : edge B A i.val ⊆ E) :
+      ¬ ∃ j, 0 < (B j).b ∧ ∀ x ∈ E, (B j).f x = (B j).b := by
+    obtain ⟨x,_,l,b,a,e,_⟩ := boundary h i
+    rintro ⟨j,p,t⟩
+    have eq := t x (sub ⟨⟨b,a⟩,e⟩)
+    linarith [l.2 j p]
+  refine ⟨fun i => edge B A i.val,fun i j e => unique i j (Set.Subset.of_eq e),?_⟩
+  intro D
+  constructor
+  · rintro ⟨d,maximal,n⟩
+    obtain ⟨j,s⟩ := (faceCover c h d).resolve_left n
+    exact ⟨j,maximal _ (edgeFace h j) s⟩
+  rintro ⟨i,rfl⟩
+  refine ⟨edgeFace h i,?_,fresh i _ (Set.Subset.refl _)⟩
+  intro E d sub
+  obtain ⟨j,s⟩ := (faceCover c h d).resolve_left (fresh i E sub)
+  have eq := unique i j (sub.trans s)
+  subst j
+  exact Set.Subset.antisymm s sub
+end Universal
+
 end
 end VSA.Faces
 #print axioms VSA.Faces.force
@@ -496,3 +661,4 @@ end VSA.Faces
 #print axioms VSA.Faces.leastFace
 #print axioms VSA.Faces.gapRank
 #print axioms VSA.Faces.dimensionDrop
+#print axioms VSA.Faces.facetEquiv

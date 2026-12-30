@@ -308,3 +308,12 @@ end VSA.Pool
 #print axioms VSA.Pool.termSpec
 #print axioms VSA.Pool.splitIff
 #print axioms VSA.Pool.correct
+
+namespace VSA.Pool
+private def examplePanel : Panel Bool Bool := fun i j =>
+  if j.1 then (if i = j.2 then 9/10 else 1/10) else 1/2
+private def exampleEdge (_ : ℕ) := (true,false)
+#guard check 3 8 exampleEdge (0,0) 0 examplePanel == Verdict.unknown
+#guard check 3 8 exampleEdge (0,0) 1 examplePanel == Verdict.yes
+#guard check 3 8 exampleEdge (10,11) 1 examplePanel == Verdict.no
+end VSA.Pool
