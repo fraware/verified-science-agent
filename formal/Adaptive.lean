@@ -168,7 +168,7 @@ theorem scan (D : Family) (valid : ∀ t ∈ D, t ⊆ s)
       · exact e.symm ▸ pt
       exact pass v (Finset.mem_erase.mpr ⟨e,hv⟩) lt
     · apply grow (no t ht) (Nat.le_add_right _ _)
-      exact fun _ h => ⟨h.1,h.2,fun u hu lt => (lt.not_ge (least u hu)).elim⟩
+      exact fun _ h => ⟨h.1,h.2,fun u hu lt => (not_le.mpr lt (least u hu)).elim⟩
 
 def small (s : Panel) (r : ℕ) := s.powerset.filter fun u => u.card < r
 def star (s : Panel) (r i : ℕ) := (s.powersetCard r).filter fun u => i ∈ u
@@ -225,6 +225,8 @@ theorem layers (i : ℕ) (hi : i ∈ s) (rs : r ≤ s.card)
   have asub : A ⊆ s.powersetCard r \ paid := Finset.sdiff_subset_sdiff
     (Finset.filter_subset _ _) (Finset.Subset.refl _)
   have ac := Finset.card_le_card al
+  have acl := Finset.card_le_card asub
+  rw [Finset.card_sdiff sub] at acl
   have bc : B.card = (s.powersetCard r).card - paid.card - A.card := by
     rw [← Finset.card_sdiff sub,← Finset.card_sdiff asub]
   apply phase A (fun _ h => (Finset.mem_powersetCard.mp
@@ -238,7 +240,7 @@ theorem layers (i : ℕ) (hi : i ∈ s) (rs : r ≤ s.card)
       exact h.2 t (Finset.mem_sdiff.mpr ⟨ht,e⟩)
     have mem : B ⊆ s.powersetCard r := Finset.sdiff_subset.trans Finset.sdiff_subset
     apply phase B (fun _ h => (Finset.mem_powersetCard.mp (mem h)).1) (by omega)
-    · apply grow next (by omega)
+    · apply grow next (by rw [bc]; omega)
       rintro p ⟨h,g⟩
       refine ⟨h.1,?_⟩
       intro t ht le
