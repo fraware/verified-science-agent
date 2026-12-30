@@ -38,10 +38,10 @@ def width (n r : ℕ) := n.choose (min r (n/2))
 theorem uniform (s : Panel) (r : ℕ) (pos : 0 < r) (big : 2 ≤ s.card) :
     Win s (Valid s r) (width s.card r+1) := by
   unfold width
-  rcases le_total (s.card/2) r with h|h
+  rcases le_or_gt (s.card/2) r with h|h
   · rw [min_eq_right h]
     exact high s r big
-  rw [min_eq_left h]
+  rw [min_eq_left h.le]
   by_cases one : r = 1
   · subst r
     rw [Nat.choose_one_right]
