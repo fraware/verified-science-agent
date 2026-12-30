@@ -66,7 +66,7 @@ theorem partnerSpec {j : ℕ} (o : Order s A n) (lt : j < n) (cost : cap m j ≤
     by_contra no
     apply nt (v.1 _ _ _ pass)
     intro y hy
-    exact o.mono ca ((mem_insert.mp (ib (ts hy))).resolve_left (fun e => no (e ▸ hy)))
+    exact o.mono ca ((mem_insert.mp (ib (ts hy))).resolve_left (fun e => no ((show y = x from e) ▸ hy)))
   have eq := eq_of_subset_of_card_le (insert_subset it (singleton_subset_iff.mpr xt))
     (by simp [ix]; omega)
   rwa [eq]

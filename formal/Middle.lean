@@ -112,3 +112,128 @@ theorem omit (v : Down w) (mid : 2*(j+1) ≤ s.card) (pos : 0 < j)
     rw [erase_eq_of_not_mem hit] at cost
     omega
 
+
+theorem afterYes {P : Panel} {h n : ℕ} (even : s.card = 2*h)
+    (pos : 0 < h) (sub : P ⊆ s) (sz : P.card = h+1) (v : Down w)
+    (pass : ∀ p, w p → p P) (cost : s.card.choose h ≤ n+1) : Win s w n := by
+  obtain ⟨f,c⟩ := chains P h even.le pos s.card (by omega)
+  have := outsideCount sub sz
+  apply sweepBudget c (by omega) (by omega) pos n s.card (outside s P h) v pass _
+    (by omega) 1 le_rfl (Or.inr even.ge) (by omega)
+    ⟨none,fun _ _ g => g _ (Finset.Subset.refl _) le_rfl⟩
+  rintro a sa l u ⟨p,hp,bad⟩
+  exact c.1 a sa (fun e => bad (v p hp _ _ e (pass p hp))) l u
+
+/-- A strategy of depth W that loses only when x itself is a correct answer. -/
+theorem insure (even : s.card = 2*(j+1)) (pos : 0 < j) (r : ℕ)
+    (x : Panel) (mx : x ∈ s.powersetCard (j+1)) :
+    Win s (fun q => Valid s r q ∧ ¬Solves s q (some x)) (s.card.choose (j+1)) := by
+  have nz := Nat.choose_pos (by omega : j+1 ≤ s.card)
+  obtain ⟨P,ps,sz⟩ := exists_subset_card_eq (by omega : j+1+1 ≤ s.card)
+  rw [← Nat.sub_add_cancel nz]
+  apply query P ps
+  · exact afterYes even (by omega) ps sz (fun _ h => h.1.1.1) (fun _ h => h.2) (by omega)
+  apply omit (fun _ h => h.1.1.1) even.ge pos x
+  · apply le_trans (b := ((s.powersetCard (j+1)).erase x).card)
+    · apply card_le_card
+      intro a ha
+      obtain ⟨ne,m⟩ := mem_erase.mp ha
+      exact mem_erase.mpr ⟨ne,(mem_filter.mp m).1⟩
+    rw [card_erase_of_mem mx,card_powersetCard]
+  refine ⟨some P,fun q h safe ok => ⟨ps,h.2,?_⟩⟩
+  intro t st lt
+  by_cases small : t.card ≤ j
+  · exact safe t st small
+  have eq : t.card = j+1 := by omega
+  by_cases same : t = x
+  · subst t
+    by_contra fail
+    exact h.1.2 ⟨st,fail,fun u hu l => safe u hu (by omega)⟩
+  exact ok t (mem_erase.mpr ⟨same,mem_powersetCard.mpr ⟨st,eq⟩⟩)
+
+theorem reindex {ι : Type} [Fintype ι] (T : ι → Tree) (w : ι → ℝ)
+    {p c : ℝ} (l : ∀ i, legal s (T i)) (pos : ∀ i, 0 ≤ w i)
+    (unit : ∑ i, w i = 1) (hit : Success s r T w p)
+    (cost : ∑ i, w i * depth (T i) ≤ c) : Expected s r p c := by
+  let e := (Fintype.equivFin ι).symm
+  refine ⟨_,fun i => T (e i),fun i => w (e i),fun i => l _,fun i => pos _,
+    (Equiv.sum_comp e w).trans unit,?_,?_⟩
+  · intro q v
+    exact (hit q v).trans (Equiv.sum_comp e (fun i => w i * score s q (T i))).symm.le
+  intro q _
+  apply le_trans _ ((Equiv.sum_comp e (fun i => w i * (depth (T i) : ℝ))).le.trans cost)
+  exact sum_le_sum fun i _ => mul_le_mul_of_nonneg_left
+    (by exact_mod_cast (charges q (T (e i))).2) (pos _)
+
+set_option maxHeartbeats 800000 in
+theorem mixOmissions (C : Family) (nz : 0 < C.card) (big : 2 ≤ s.card)
+    (rank : 0 < r) (eq : C.card = width s.card r)
+    (plan : ∀ x ∈ C, Win s (fun q => Valid s r q ∧ ¬Solves s q (some x)) C.card)
+    (p c : ℝ) (lo : 1 ≤ 2*p) (hi : p ≤ 1) :
+    Expected s r p c ↔ ((width s.card r : ℝ)+2)*p-1 ≤ c := by
+  constructor
+  · intro h
+    linarith [Risk.lower s r p c big h]
+  intro le
+  obtain ⟨U,lu,du,gu⟩ := uniform s r rank big
+  rw [← eq] at le du
+  have h (x : ↥C) := plan x x.property
+  unfold Win at h
+  choose T lt dt gt using h
+  let a := (1-p)/(C.card : ℝ)
+  have nn : 0 ≤ a := div_nonneg (by linarith) (Nat.cast_nonneg _)
+  have scale : (C.card : ℝ)*a = 1-p := by
+    unfold a
+    exact mul_div_cancel₀ _ (by exact_mod_cast nz.ne')
+  let B : Unit ⊕ (↥C ⊕ ↥C) → Tree := Sum.elim (fun _ => U)
+    (Sum.elim T (fun x => Tree.leaf (some x.val)))
+  let w : Unit ⊕ (↥C ⊕ ↥C) → ℝ := Sum.elim (fun _ => 2*p-1)
+    (Sum.elim (fun _ => a) (fun _ => a))
+  apply reindex B w
+  · rintro (_ | (x | x))
+    · exact lu
+    · exact lt _
+    trivial
+  · rintro (_ | (x | x))
+    · change 0 ≤ 2*p-1
+      linarith
+    · exact nn
+    exact nn
+  · simp [w,Fintype.sum_sum_type,scale]
+    <;> linarith
+  · intro q v
+    have ge (x : ↥C) :
+        a ≤ a*score s q (T x) + a*score s q (.leaf (some x.val)) := by
+      by_cases good : Solves s q (some x.val)
+      · simp [score,play,good]
+        split <;> linarith
+      simp [score,play,good,gt x q ⟨v,good⟩]
+    have bound := sum_le_sum (s := (univ : Finset ↥C)) (fun x _ => ge x)
+    rw [sum_add_distrib,sum_const,nsmul_eq_mul,card_univ,Fintype.card_coe,scale] at bound
+    have hit : score s q U = 1 := by simp [score,gu q v]
+    simp only [B,w,Fintype.sum_sum_type,Sum.elim_inl,Sum.elim_inr,Fintype.sum_unique,hit,mul_one]
+    linarith
+  have b := sum_le_sum (s := (univ : Finset ↥C)) (fun x _ =>
+    mul_le_mul_of_nonneg_left (show (depth (T x) : ℝ) ≤ C.card by exact_mod_cast dt x) nn)
+  rw [sum_const,nsmul_eq_mul,card_univ,Fintype.card_coe,← mul_assoc,scale] at b
+  have d := mul_le_mul_of_nonneg_left
+    (show (depth U : ℝ) ≤ (C.card : ℝ)+1 by exact_mod_cast du) (sub_nonneg.mpr lo)
+  simp [B,w,Fintype.sum_sum_type,depth]
+  linarith
+
+theorem evenExpected (even : s.card = 2*(j+1)) (pos : 0 < j) (rank : j+1 ≤ r)
+    (p c : ℝ) (lo : 1 ≤ 2*p) (hi : p ≤ 1) :
+    Expected s r p c ↔ ((width s.card r : ℝ)+2)*p-1 ≤ c := by
+  apply mixOmissions (s.powersetCard (j+1)) _ (by omega) (by omega) _ _ p c lo hi
+  · rw [card_powersetCard]
+    exact Nat.choose_pos (by omega)
+  · rw [card_powersetCard,width,min_eq_right (by omega : s.card/2 ≤ r),
+      show s.card/2 = j+1 by omega]
+  intro x hx
+  rw [card_powersetCard]
+  exact insure even pos r x hx
+end
+end VSA.Middle
+#print axioms VSA.Middle.twoSpare
+#print axioms VSA.Middle.insure
+#print axioms VSA.Middle.evenExpected
