@@ -55,7 +55,8 @@ theorem partnerSpec {j : ℕ} (o : Order s A n) (lt : j < n) (cost : cap m j ≤
   intro c i xc ic ib yes noPair
   have pair : insert i ({x} : Panel) ⊆ insert i c := insert_subset_insert _ xc
   have ix : i ≠ x := fun e => ic (e.symm ▸ singleton_subset_iff.mp xc)
-  refine ⟨by simp,le_rfl,pair.trans (ib.trans sub),?_,fun u hu lt' => sf u hu (by simp [ix] at lt'; omega)⟩
+  change Good s f 0 ([],some (insert i {x}))
+  refine ⟨by simp,le_rfl,pair.trans (ib.trans sub),?_,fun u hu lt' => sf u hu (by change u.card < (insert i ({x} : Panel)).card at lt'; simp [ix] at lt'; omega)⟩
   obtain ⟨t,ts,nt,sz⟩ := v.2 _ (ib.trans sub) noPair
   have it : i ∈ t := by
     by_contra no
@@ -82,8 +83,8 @@ theorem interpretSpec {a b : ℕ} (o : Order s A n) (pl : Plan m n a b k)
     (pass : prop f (A a)) (stop : if b ≤ n then ¬prop f (A b) else prop f (A n) → prop f s) :
     Good s f k (interpret A f pl) := by
   induction pl with
-  | edge lt cost =>
-    rw [if_pos lt] at stop
+  | @edge j k lt cost =>
+    rw [if_pos (show j+1 ≤ n from lt)] at stop
     rw [interpret]
     exact partnerSpec o lt cost v sf g pass stop
   | ok =>
@@ -131,8 +132,9 @@ theorem eightSpec (o : Order s A 8) (eq : s.card = 8)
     simp only [if_neg (by decide : ¬9 ≤ 8)]
     rw [eq_of_subset_of_card_le (ord.sub 8) (by rw [ord.size _ le_rfl,eq])]
     exact id
-  next no => exact interpretSpec o startPlan v (safe o eq v g (by decide)) g
-    (Pairs.first o (by decide : 0 < 4) g.1) (by rw [if_pos (by decide : 6 ≤ 8)]; exact no)
+  next no =>
+    exact interpretSpec o startPlan v (safe o eq v g (by decide)) g
+      (Pairs.first o (by decide : 0 < 4) g.1) (by rw [if_pos (by decide : 6 ≤ 8)]; exact no)
 
 def finishRun (A : ℕ → Panel) (f : Test) (n : ℕ) :=
   if e : n = 8 then eightRun A f
@@ -145,7 +147,7 @@ theorem finishSpec (o : Order s A n) (eq : s.card = n) (lo : 4 ≤ n) (hi : n < 
   unfold finishRun
   split
   next e =>
-    subst n
+    subst e
     exact eightSpec o eq v g
   next e =>
     rw [dif_pos (And.intro lo hi)]
