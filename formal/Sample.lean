@@ -64,6 +64,7 @@ theorem partition (s : Panel) (r : ℕ) (large : 2 ≤ s.card) (pos : 0 < r) :
     · simpa only [if_pos h] using (low a sa h).1
     simpa only [if_neg h] using (top a sa (by omega)).1
   intro a sa b sb le _ eq
+  change (if a.card ≤ d then v a else f a) = (if b.card ≤ d then v b else f b) at eq
   by_cases h : b.card ≤ d
   · rw [if_pos h,if_pos (le.trans h)] at eq
     exact chain a sa b sb le h eq
@@ -195,3 +196,45 @@ theorem sampleBound (s : Panel) (r m L : ℕ) (large : 2 ≤ s.card) (pos : 0 < 
 end
 end VSA.Sample
 #print axioms VSA.Sample.sampleBound
+
+namespace VSA.Sample
+open VSA.Adaptive VSA.Width VSA.Mix Finset
+noncomputable section
+
+def overhead (n r L : ℕ) := if n/2 ≤ r then n+1 else (r+1)*L+1+r+1
+
+theorem uniformBudget (s : Panel) (r m L : ℕ) (large : 2 ≤ s.card) (pos : 0 < r)
+    (pow : s.card ≤ 2^L) (room : m ≤ width s.card r) :
+    ∃ (S : Finset Family) (T : Family → Tree), 0 < S.card ∧
+      (∀ D ∈ S, legal s (T D) ∧ depth (T D) ≤ m+overhead s.card r L) ∧
+      ∀ p, Valid s r p → (S.card : ℝ)*m ≤ (width s.card r : ℝ) * ∑ D ∈ S, score s p (T D) := by
+  by_cases high : s.card/2 ≤ r
+  · have eq : width s.card s.card = width s.card r := by
+      unfold width
+      rw [min_eq_right high,min_eq_right (by omega : s.card/2 ≤ s.card)]
+    obtain ⟨ne,T,b,g⟩ := sampleBound s s.card m L large (by omega) pow (eq.symm ▸ room)
+    refine ⟨_,T,ne,?_,?_⟩
+    · intro D hD
+      have := b D hD
+      simpa [overhead,high,tailCost,Nat.add_assoc] using this
+    intro p v
+    rw [← eq]
+    unfold width
+    rw [← card_powersetCard]
+    exact g p ⟨v.1,fun t ht bad => ⟨t,Finset.Subset.refl _,bad,
+      (card_le_card ht).trans (Nat.le_succ _)⟩⟩
+  obtain ⟨ne,T,b,g⟩ := sampleBound s r m L large pos pow room
+  refine ⟨_,T,ne,?_,?_⟩
+  · intro D hD
+    obtain ⟨ok,cost⟩ := b D hD
+    unfold tailCost at cost
+    unfold overhead
+    rw [if_neg high]
+    rw [if_neg (by omega : ¬s.card ≤ r)] at cost
+    exact ⟨ok,by omega⟩
+  unfold width
+  rw [← card_powersetCard]
+  exact g
+end
+end VSA.Sample
+#print axioms VSA.Sample.uniformBudget

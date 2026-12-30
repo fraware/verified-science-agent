@@ -319,3 +319,45 @@ theorem optimalSpec (s : Panel) (r : ℕ) (pos : 0 < r) (big : 2 ≤ s.card) :
 end VSA.Search
 #print axioms VSA.Search.optimalSpec
 #print axioms VSA.Search.succeeds
+
+namespace VSA.Search
+open VSA.Adaptive
+
+def leaves : Tree → ℕ
+  | .leaf _ => 1
+  | .ask _ l r => leaves l + leaves r
+
+theorem leafSize {s fs T} (h : leaf s fs = some T) : leaves T = 1 := by
+  obtain ⟨a,_,e⟩ := found h
+  split at e
+  · cases e; rfl
+  contradiction
+
+theorem outputSize {s qs k fs T} (h : build s qs k fs = some T) (ne : fs ≠ []) :
+    leaves T ≤ fs.length := by
+  induction k generalizing fs T with
+  | zero => rw [leafSize h]; exact List.length_pos_of_ne_nil ne
+  | succ k ih =>
+    rw [build] at h
+    cases e : leaf s fs with
+    | some t =>
+      rw [e] at h
+      cases h
+      rw [leafSize e]
+      exact List.length_pos_of_ne_nil ne
+    | none =>
+      rw [e] at h
+      change qs.findSome? _ = some T at h
+      obtain ⟨a,_,br⟩ := found h
+      unfold branch at br
+      dsimp only at br
+      split at br
+      · contradiction
+      rename_i good
+      cases l : build s qs k (fs.filter fun f => f a) <;> simp [l] at br
+      cases r : build s qs k (fs.filter fun f => !f a) <;> simp [r] at br
+      subst T
+      rw [leaves,List.length_eq_length_filter_add (l := fs) (fun f => f a)]
+      exact Nat.add_le_add (ih l (fun z => good (by simp [z]))) (ih r (fun z => good (by simp [z])))
+end VSA.Search
+#print axioms VSA.Search.outputSize
