@@ -49,7 +49,7 @@ theorem twoSpare (v : Down w) (mid : 2*(j+1) ≤ s.card) (pos : 0 < j)
   omega
 
 /-- Omit x. If all other middle panels pass, use the continuation. -/
-theorem omit (v : Down w) (mid : 2*(j+1) ≤ s.card) (pos : 0 < j)
+theorem skipOne (v : Down w) (mid : 2*(j+1) ≤ s.card) (pos : 0 < j)
     (x : Panel) (n : ℕ) (cost : ((live s w (j+1)).erase x).card ≤ n)
     (finish : ∃ ans, ∀ p, w p → Safe s j p →
       (∀ a ∈ (s.powersetCard (j+1)).erase x, p a) → Solves s p ans) :
@@ -133,7 +133,7 @@ theorem insure (even : s.card = 2*(j+1)) (pos : 0 < j) (r : ℕ)
   rw [← Nat.sub_add_cancel nz]
   apply query P ps
   · exact afterYes even (by omega) ps sz (fun _ h => h.1.1.1) (fun _ h => h.2) (by omega)
-  apply omit (fun _ h => h.1.1.1) even.ge pos x
+  apply skipOne (fun _ h => h.1.1.1) even.ge pos x
   · apply le_trans (b := ((s.powersetCard (j+1)).erase x).card)
     · apply card_le_card
       intro a ha
