@@ -362,6 +362,7 @@ theorem packIff {D : Type} [Fintype D] (L : X →ₗ[ℝ] (D → ℝ))
     simp [pack]
   simp [pack,hl]
 
+omit [Fintype J] in
 theorem synthesize (c : Centered B A) (h : Facets B A S) :
     ∃ (K : Type) (_ : Fintype K) (C : Sys X K), Same B A C ∧ Fintype.card K = cost B A S := by
   by_cases pr : Proper B A

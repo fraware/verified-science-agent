@@ -1,3 +1,4 @@
+import Mathlib.Tactic.Tauto
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Data.Finset.Lattice.Fold
 import Mathlib.Tactic.Linarith
@@ -146,7 +147,7 @@ theorem part (v : Cell I J) (p : J → ℝ) (w : I → ℝ) (z : ∀ i, 0 ≤ w 
     simpa [shift,e,f] using z i
   intro j
   rw [changeVertex,shiftSum w (fun i => (v i j : ℝ)),← m]
-  simp only [shift,if_pos rfl,if_neg ne]
+  simp [shift,ne]
   ring
 
 theorem splitIff (v : Cell I J) (p : J → ℝ) {a b : I} (ne : a ≠ b) :
@@ -157,7 +158,153 @@ theorem splitIff (v : Cell I J) (p : J → ℝ) {a b : I} (ne : a ≠ b) :
       (part v p w z s m b a ne.symm)
   exact fun h => h.elim (embed ne) (embed ne.symm)
 
+variable [Nonempty I] [Fintype J]
+
+section
+omit [DecidableEq I]
+
+def limits (v : Cell I J) (j : J) : Box :=
+  (Finset.univ.inf' Finset.univ_nonempty (fun i => v i j),
+   Finset.univ.sup' Finset.univ_nonempty (fun i => v i j))
+
+def Positive (v : Cell I J) := ∀ i j, 0 < v i j
+
+omit [Fintype J] in
+theorem enclose {v : Cell I J} {p : J → ℝ} (pos : Positive v)
+    (h : InCell v p) (j : J) :
+    0 < (limits v j).1 ∧ ((limits v j).1 : ℝ) ≤ p j ∧ p j ≤ (limits v j).2 := by
+  obtain ⟨w,z,s,m⟩ := h
+  have l (i : I) : (limits v j).1 ≤ v i j :=
+    Finset.inf'_le (fun i => v i j) (Finset.mem_univ _)
+  have u (i : I) : v i j ≤ (limits v j).2 :=
+    Finset.le_sup' (fun i => v i j) (Finset.mem_univ _)
+  constructor
+  · obtain ⟨i,_,e⟩ := Finset.exists_mem_eq_inf' Finset.univ Finset.univ_nonempty (fun i => v i j)
+    exact (pos i j).trans_eq e.symm
+  rw [← m]
+  constructor
+  · have g := Finset.sum_le_sum (s := Finset.univ) fun i _ =>
+      mul_le_mul_of_nonneg_left (show ((limits v j).1 : ℝ) ≤ v i j by exact_mod_cast l i) (z i)
+    rwa [← Finset.sum_mul,s,one_mul] at g
+  have g := Finset.sum_le_sum (s := Finset.univ) fun i _ =>
+    mul_le_mul_of_nonneg_left (show (v i j : ℝ) ≤ (limits v j).2 by exact_mod_cast u i) (z i)
+  rwa [← Finset.sum_mul,s,one_mul] at g
+
+abbrev Panel (I J : Type) := Cell I (Bool × J)
+noncomputable def KL (p : Bool × J → ℝ) :=
+  ∑ j, p (true,j) * Real.log (p (true,j) / p (false,j))
+
+def bounds (k f : ℕ) (v : Panel I J) : Box :=
+  let t := fun j => term k f (limits v (true,j)) (limits v (false,j))
+  (∑ j, (t j).1,∑ j, (t j).2)
+
+theorem sound (k f : ℕ) {v : Panel I J} {p : Bool × J → ℝ} (pos : Positive v)
+    (h : InCell v p) :
+    ((bounds k f v).1 : ℝ) ≤ KL p ∧ KL p ≤ ((bounds k f v).2 : ℝ) := by
+  have g (j : J) := termSpec k f (enclose pos h (true,j)).1
+    (enclose pos h (false,j)).1 (enclose pos h (true,j)).2.1 (enclose pos h (true,j)).2.2
+    (enclose pos h (false,j)).2.1 (enclose pos h (false,j)).2.2
+  simp only [bounds,KL,Rat.cast_sum]
+  exact ⟨Finset.sum_le_sum fun j _ => (g j).1,Finset.sum_le_sum fun j _ => (g j).2⟩
+end
+
+inductive Verdict where
+  | yes | no | unknown
+  deriving DecidableEq, Repr
+
+open Verdict
+def merge : Verdict → Verdict → Verdict
+  | yes, _ | _, yes => yes
+  | no, no => no
+  | _, _ => unknown
+
+def Hit (v : Panel I J) (band : Box) :=
+  ∃ p, InCell v p ∧ band.1 ≤ KL p ∧ KL p ≤ band.2
+
+def Right (v : Panel I J) (band : Box) : Verdict → Prop
+  | yes => Hit v band
+  | no => ¬ Hit v band
+  | unknown => True
+
+omit [Nonempty I] [Fintype J] in
+theorem vertex (v : Cell I J) (i : I) : InCell v (fun j => (v i j : ℝ)) := by
+  refine ⟨fun l => if l = i then 1 else 0,?_,by simp,?_⟩
+  · intro l; split <;> norm_num
+  intro j
+  simp [ite_mul]
+
+omit [Fintype I] [Nonempty I] [Fintype J] in
+theorem childPos {v : Cell I J} (pos : Positive v) (a b : I) :
+    Positive (child v a b) := by
+  intro i j
+  rw [child]
+  split
+  · exact div_pos (add_pos (pos a j) (pos b j)) (by norm_num)
+  exact pos i j
+
+omit [Nonempty I] in
+theorem mergeSpec {v : Panel I J} {band : Box} {a b : I} (ne : a ≠ b)
+    {l r : Verdict} (hl : Right (child v a b) band l)
+    (hr : Right (child v b a) band r) : Right v band (merge l r) := by
+  have e : Hit v band ↔ Hit (child v a b) band ∨ Hit (child v b a) band := by
+    simp only [Hit,splitIff v _ ne,or_and_right,exists_or]
+  cases l <;> cases r <;> simp only [Right,merge,e] at * <;> tauto
+
+def inside (b t : Box) : Bool := decide (b.1 ≤ t.1 ∧ t.2 ≤ b.2)
+def outside (b t : Box) : Bool := decide (t.2 < b.1 ∨ b.2 < t.1)
+
+def corners (k f : ℕ) (v : Panel I J) (b : Box) : Bool :=
+  decide (∃ i : I, inside b (bounds k f (fun _ : Unit => v i)) = true)
+
+def check (k f : ℕ) (edge : ℕ → I × I) (b : Box) : ℕ → Panel I J → Verdict
+  | 0, v => if outside b (bounds k f v) then no else if corners k f v b then yes else unknown
+  | n+1, v =>
+    if outside b (bounds k f v) then no else if corners k f v b then yes else
+      let (a,c) := edge n
+      if a = c then unknown else
+        merge (check k f edge b n (child v a c)) (check k f edge b n (child v c a))
+
+omit [DecidableEq I] in
+theorem exclude {v : Panel I J} (k f : ℕ) (b : Box) (pos : Positive v)
+    (h : outside b (bounds k f v) = true) : ¬Hit v b := by
+  rintro ⟨p,hp,u,w⟩
+  obtain ⟨l,r⟩ := sound k f pos hp
+  rcases of_decide_eq_true h with a|a
+  · exact (not_lt.mpr (u.trans r)) (by exact_mod_cast a)
+  exact (not_lt.mpr (l.trans w)) (by exact_mod_cast a)
+
+omit [Nonempty I] in
+theorem includeCorner {v : Panel I J} (k f : ℕ) (b : Box) (pos : Positive v)
+    (h : corners k f v b = true) : Hit v b := by
+  simp only [corners,inside,decide_eq_true_eq] at h
+  obtain ⟨i,lo,hi⟩ := h
+  let u := fun _ : Unit => v i
+  obtain ⟨l,r⟩ := sound k f (show Positive u from fun _ => pos i) (vertex u ())
+  exact ⟨_,vertex v i,le_trans (by exact_mod_cast lo) l,r.trans (by exact_mod_cast hi)⟩
+
+theorem correct (k f : ℕ) (edge : ℕ → I × I) (b : Box) (n : ℕ) (v : Panel I J)
+    (pos : Positive v) : Right v b (check k f edge b n v) := by
+  induction n generalizing v with
+  | zero =>
+    rw [check]
+    split
+    next h => exact exclude k f b pos h
+    split
+    next h => exact includeCorner k f b pos h
+    trivial
+  | succ n ih =>
+    rw [check]
+    split
+    next h => exact exclude k f b pos h
+    split
+    next h => exact includeCorner k f b pos h
+    dsimp only
+    split
+    · trivial
+    next ne => exact mergeSpec ne (ih _ (childPos pos _ _)) (ih _ (childPos pos _ _))
+
 end VSA.Pool
 #print axioms VSA.Pool.logSpec
 #print axioms VSA.Pool.termSpec
 #print axioms VSA.Pool.splitIff
+#print axioms VSA.Pool.correct
