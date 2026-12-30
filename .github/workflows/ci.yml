@@ -23,7 +23,7 @@ jobs:
           MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
           lake exe cache get $(awk '/^import / {print $2}' *.lean | sort -u)
           failed=0
-          for f in Projection.lean Regions.lean; do
+          for f in Minimum.lean Projection.lean Divergence.lean; do
             [[ -e "$f" ]] || continue
             lake env lean -t0 -DwarningAsError=true "$f" || failed=1
           done

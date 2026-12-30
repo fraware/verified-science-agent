@@ -3,7 +3,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 python inputs.py
 python row.py
-files=(Table1.lean Compatibility.lean Median.lean Row.lean Projection.lean)
+python compiler_fixture.py
+files=(Table1.lean Compatibility.lean Median.lean Row.lean Projection.lean Regions.lean)
 # Fetch only transitive imports of the checked proofs.
 MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
 mapfile -t imports < <(awk '/^import / {print $2}' "${files[@]}" | sort -u)
@@ -22,11 +23,15 @@ for result in attainable exact_radius fixed_shift_iff relaxed_shift_iff panel_ex
   Compatibility.coverMinimum Compatibility.dualFailure Projection.pruneIff Projection.orthantDominance \
   Projection.eliminate Projection.prune Projection.minimum Projection.certifiedIff \
   Projection.scan Projection.cell Row.segment Row.tripleFrontier Row.panelFrontier \
+  Compiler.dropIff Compiler.correct Regions.canonical Regions.minimum Regions.packing \
+  Regions.sizeBound Regions.transversals Regions.localCover Regions.robustIff Regions.combination \
+  Aggregation.pooled Aggregation.squareBand Aggregation.worst Aggregation.pooledWeights \
+  Oracle.baseline Oracle.flip Oracle.queryLower Oracle.different Oracle.recover \
   Median.universal_iff Median.hull_iff Median.projection_iff Median.counterexample \
   Row.center_votes Row.witnesses Row.minima Row.gaps Row.pairwise_only \
   Row.fullMin Row.thresholds Row.hiddenWindow Row.oneMillisecond; do
   expected='[propext, Classical.choice, Quot.sound]'
-  if [[ $result == Compatibility.coverMinimum ]]; then
+  if [[ $result == Compatibility.coverMinimum || $result == Oracle.recover ]]; then
     expected='[propext, Quot.sound]'
   fi
   grep -Fxq "'VSA.$result' depends on axioms: $expected" axioms.log || {

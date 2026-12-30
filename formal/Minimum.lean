@@ -1,0 +1,138 @@
+import Mathlib.LinearAlgebra.Lagrange
+import Mathlib.Data.Nat.PrimeFin
+import Mathlib.Data.Nat.Nth
+import Mathlib.Algebra.BigOperators.Associated
+import Mathlib.Data.Real.Basic
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
+
+namespace VSA.Smallest
+open Polynomial Lagrange
+noncomputable section
+
+def primeAt (i : ℕ) := Nat.nth Nat.Prime i
+def node (i : ℕ) : ℝ := -(primeAt i : ℝ)
+def code (s : Finset ℕ) : ℝ := ∏ i ∈ s, (primeAt i : ℝ)
+
+theorem isPrime (i : ℕ) : (primeAt i).Prime :=
+  Nat.nth_mem_of_infinite Nat.infinite_setOf_prime i
+
+theorem nodes : Function.Injective node := by
+  intro i j e
+  apply (Nat.nth_strictMono Nat.infinite_setOf_prime).injective
+  unfold node at e
+  exact_mod_cast neg_injective e
+
+theorem positive (s : Finset ℕ) : 0 < code s :=
+  Finset.prod_pos fun i _ => by exact_mod_cast (isPrime i).pos
+
+theorem codes : Function.Injective code := by
+  have sub (s t : Finset ℕ) (e : code s = code t) : s ⊆ t := by
+    have eq : ∏ i ∈ s, primeAt i = ∏ i ∈ t, primeAt i := by
+      unfold code at e
+      exact_mod_cast e
+    intro i hi
+    have dvd : primeAt i ∣ ∏ j ∈ t, primeAt j := eq ▸ Finset.dvd_prod_of_mem primeAt hi
+    obtain ⟨j,hj,h⟩ := ((Nat.prime_iff.mp (isPrime i)).dvd_finset_prod_iff primeAt).mp dvd
+    have eij := (Nat.prime_dvd_prime_iff_eq (isPrime i) (isPrime j)).mp h
+    have ij : i = j := (Nat.nth_strictMono Nat.infinite_setOf_prime).injective eij
+    exact ij.symm ▸ hj
+  exact fun s t e => Finset.Subset.antisymm (sub s t e) (sub t s e.symm)
+
+/-- In degree at most r the normalization eliminates the constant coefficient
+when r is positive. Each selected report imposes one evaluation equation. -/
+def fits (r : ℕ) (c : ℝ) (s : Finset ℕ) :=
+  ∃ p : ℝ[X], p.natDegree ≤ r ∧ p.eval 0 - c * p.coeff r = 1 ∧
+    ∀ i ∈ s, p.eval (node i) = 0
+
+theorem zeroOn {p : ℝ[X]} {s : Finset ℕ} (h : ∀ i ∈ s, p.eval (node i) = 0)
+    (lt : p.natDegree < s.card) : p = 0 := by
+  apply eq_zero_of_natDegree_lt_card_of_eval_eq_zero p (f := fun i : s => node i.val)
+  · exact nodes.comp Subtype.val_injective
+  · exact fun i => h i.val i.property
+  · simpa using lt
+
+theorem constantTerm (s : Finset ℕ) : (nodal s node).eval 0 = code s := by
+  simp [eval_nodal,code,node]
+
+theorem top (s : Finset ℕ) : (nodal s node).coeff s.card = 1 := by
+  simpa using (nodal_monic (s := s) (v := node)).coeff_natDegree
+
+theorem rigid {p : ℝ[X]} {s : Finset ℕ} (pos : 0 < s.card)
+    (deg : p.natDegree ≤ s.card) (h : ∀ i ∈ s, p.eval (node i) = 0) :
+    p.eval 0 = p.coeff s.card * code s := by
+  let q := p - p.coeff s.card • nodal s node
+  have le : q.natDegree ≤ s.card :=
+    (natDegree_sub_le _ _).trans (max_le deg ((natDegree_smul_le _ _).trans
+      (le_of_eq (natDegree_nodal (s := s) (v := node)))))
+  have z : q.coeff s.card = 0 := by simp [q,coeff_smul,top]
+  have lt : q.natDegree < s.card := by
+    rcases le.eq_or_lt with e|e
+    · rw [← e] at z
+      have q0 : q = 0 := by
+        by_contra hn
+        exact leadingCoeff_ne_zero.mpr hn ((coeff_natDegree).symm.trans z)
+      simp [q0,pos]
+    exact e
+  have eq : q = 0 := zeroOn (s := s) (by
+    intro i hi
+    simp [q,eval_sub,eval_smul,h i hi,eval_nodal_at_node hi]) lt
+  have ev := congrArg (fun f : ℝ[X] => f.eval 0) eq
+  simpa [q,eval_sub,eval_smul,constantTerm,sub_eq_zero] using ev
+
+theorem profile (r : ℕ) (hr : 0 < r) (c : ℝ) (s : Finset ℕ) :
+    fits r c s ↔ s.card ≤ r ∧ (s.card = r → code s ≠ c) := by
+  constructor
+  · rintro ⟨p,deg,e,h⟩
+    constructor
+    · by_contra! big
+      rw [zeroOn h (deg.trans_lt big)] at e
+      simp at e
+    · rintro rfl eq
+      rw [rigid hr deg h,eq,mul_comm] at e
+      linarith
+  rintro ⟨le,sep⟩
+  let q := nodal s node
+  let d := code s - c*q.coeff r
+  have hd : d ≠ 0 := by
+    rcases le.eq_or_lt with eq|lt
+    · have hq : q.coeff r = 1 := eq ▸ top s
+      simpa [d,hq,sub_eq_zero] using sep eq
+    · have hq : q.coeff r = 0 := coeff_eq_zero_of_natDegree_lt (by simpa [q] using lt)
+      simpa [d,hq] using (positive s).ne'
+  refine ⟨d⁻¹ • q,(natDegree_smul_le _ _).trans (by simpa [q] using le),?_,?_⟩
+  · rw [eval_smul,coeff_smul,smul_eq_mul,smul_eq_mul,show q.eval 0 = code s from constantTerm s]
+    calc
+      _ = d⁻¹*d := by unfold d; ring
+      _ = 1 := inv_mul_cancel₀ hd
+  · intro i hi
+    simp [q,eval_smul,eval_nodal_at_node hi]
+
+theorem flip (r : ℕ) (hr : 0 < r) {t : Finset ℕ} (ht : t.card = r) (s : Finset ℕ) :
+    fits r (code t) s ↔ fits r 0 s ∧ s ≠ t := by
+  rw [profile r hr,profile r hr]
+  have pos := (positive s).ne'
+  constructor
+  · exact fun h => ⟨⟨h.1,fun _ => pos⟩,fun e => h.2 ((congrArg Finset.card e).trans ht) (congrArg code e)⟩
+  exact fun h => ⟨h.1.1,fun _ eq => h.2 (codes eq)⟩
+
+/-- On the baseline transcript a correct minimum-size decision must
+distinguish every hidden r-set. Each answer distinguishes at most one. -/
+theorem lower (r : ℕ) (hr : 0 < r) (s : Finset ℕ) (Q : Finset (Finset ℕ))
+    (dist : ∀ t ∈ s.powersetCard r, ∃ u ∈ Q, ¬ (fits r 0 u ↔ fits r (code t) u)) :
+    s.card.choose r ≤ Q.card := by
+  rw [← Finset.card_powersetCard]
+  apply Finset.card_le_card
+  intro t ht
+  obtain ⟨u,hu,ne⟩ := dist t ht
+  by_cases e : u = t
+  · exact e ▸ hu
+  exact (ne (by rw [flip r hr (Finset.mem_powersetCard.mp ht).2]; simp [e])).elim
+
+end
+end VSA.Smallest
+#print axioms VSA.Smallest.codes
+#print axioms VSA.Smallest.rigid
+#print axioms VSA.Smallest.profile
+#print axioms VSA.Smallest.flip
+#print axioms VSA.Smallest.lower
