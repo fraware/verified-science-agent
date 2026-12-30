@@ -4,7 +4,8 @@ cd "$(dirname "$0")"
 python inputs.py
 python row.py
 python compiler_fixture.py
-files=(Table1.lean Compatibility.lean Median.lean Row.lean Projection.lean Regions.lean Minimum.lean Divergence.lean Adaptive.lean Width.lean Low.lean Pairs.lean Exact.lean Affine.lean Faces.lean Subdivision.lean)
+files=(Table1.lean Compatibility.lean Median.lean Row.lean Projection.lean Regions.lean Minimum.lean Divergence.lean Adaptive.lean Width.lean Low.lean Pairs.lean Exact.lean Affine.lean Faces.lean Subdivision.lean
+       Search.lean Game.lean Mix.lean Promises.lean Polyhedra.lean Distribution.lean Risk.lean Sample.lean Grouped.lean)
 # Fetch only transitive imports of the checked proofs.
 MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
 mapfile -t imports < <(awk '/^import Mathlib/ {print $2}' "${files[@]}" | sort -u)
@@ -13,7 +14,7 @@ mkdir -p .lake/build/lib/lean
 : > axioms.log
 for f in "${files[@]}"; do
   args=()
-  if [[ $f =~ ^(Minimum|Adaptive|Width|Low|Pairs|Exact)\.lean$ ]]; then
+  if [[ $f =~ ^(Minimum|Adaptive|Width|Low|Pairs|Exact|Affine|Compatibility|Projection|Search|Mix|Game|Distribution)\.lean$ ]]; then
     args=(-o ".lake/build/lib/lean/${f%.lean}.olean")
   fi
   lake env lean -t0 -DwarningAsError=true "${args[@]}" "$f" | tee -a axioms.log
@@ -43,6 +44,10 @@ for result in attainable exact_radius fixed_shift_iff relaxed_shift_iff panel_ex
   Adaptive.shrink Adaptive.layers Adaptive.upper Adaptive.binomial \
   Adaptive.sharp Adaptive.eventual Width.high Width.low Pairs.rankOne \
   Width.minimax Width.hardExact Width.threshold Affine.criterion Affine.affineExact Affine.family Affine.obstruction \
+  Search.optimalSpec Search.succeeds Search.outputSize Game.decision Game.dominates \
+  Mix.expected Mix.bounded Promises.tightCap Promises.impossible Promises.failed \
+  Polyhedra.classification Distribution.complete Risk.finiteGame Risk.zeroError \
+  Risk.upper Risk.lower Sample.sampleBound Sample.uniformBudget Grouped.minimax \
   Faces.force Faces.lower \
   Faces.synthesize Faces.isFace Faces.leastFace Faces.gapRank \
   Faces.dimensionDrop Faces.facetEquiv Faces.minimum Faces.empty \

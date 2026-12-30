@@ -152,7 +152,7 @@ theorem frequency (C : Family) (m : ℕ) {c : Panel} (hc : c ∈ C) :
     apply le_trans _ (Nat.mul_le_mul_left _ (card_le_card sub))
     rw [card_image_of_injOn inj,card_powersetCard,card_powersetCard]
     have e := Nat.succ_mul_choose_eq (C.erase c).card m
-    rw [card_erase_add_one hc] at e
+    rw [show (C.erase c).card.succ = C.card from card_erase_add_one hc] at e
     exact e.ge
 
 def tailCost (n r L : ℕ) := if n ≤ r then 0 else (r+1)*L+1
