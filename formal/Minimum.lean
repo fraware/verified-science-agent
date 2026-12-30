@@ -285,3 +285,60 @@ theorem dualSize {X : Type} (s : Finset ℕ) (r : ℕ) (panels : Finset (Finset 
 
 end VSA.Smallest
 #print axioms VSA.Smallest.dualSize
+
+namespace VSA.Smallest
+
+/-- A deterministic adaptive protocol. The output is the minimum size
+or none when every query is feasible. -/
+inductive Tree where
+  | answer (k : Option ℕ)
+  | ask (s : Finset ℕ) (yes no : Tree)
+
+noncomputable def play (P : Finset ℕ → Prop) : Tree → Finset (Finset ℕ) × Option ℕ := by
+  classical
+  exact Tree.rec (motive := fun _ => Finset (Finset ℕ) × Option ℕ) (fun k => (∅,k)) (fun s _ _ a b =>
+    let next := if P s then a else b
+    (insert s next.1, next.2))
+
+theorem same (P R : Finset ℕ → Prop) (T : Tree)
+    (agree : ∀ s ∈ (play P T).1, P s ↔ R s) :
+    (play P T).2 = (play R T).2 := by
+  classical
+  induction T with
+  | answer k => rfl
+  | ask s yes no a b =>
+    have e := agree s (by simp [play])
+    by_cases h : P s
+    · simp [play,h,e.mp h] at agree ⊢
+      apply a
+      intro t ht
+      exact agree.2 t ht
+    · have n := mt e.mpr h
+      simp [play,h,n] at agree ⊢
+      apply b
+      intro t ht
+      exact agree.2 t ht
+
+theorem adaptive {s : Finset ℕ} {r : ℕ} (hr : 0 < r) (big : r < s.card) (T : Tree)
+    (correct : ∀ c k, Minimum (fits r c) s k → (play (fits r c) T).2 = some k)
+    (success : (play (fun _ => True) T).2 = none) :
+    s.card.choose r + 1 ≤ (play (fits r 0) T).1.card := by
+  classical
+  obtain ⟨t,ht⟩ := Finset.powersetCard_nonempty.mpr big.le
+  obtain ⟨sub,eq⟩ := Finset.mem_powersetCard.mp ht
+  have base := correct 0 _ (sizes hr big sub eq).1
+  apply exactLower r hr s
+  · intro u hu
+    obtain ⟨su,eu⟩ := Finset.mem_powersetCard.mp hu
+    have other := correct (code u) _ (sizes hr big su eu).2
+    by_contra! h
+    have e := same (fits r 0) (fits r (code u)) T h
+    rw [base,other] at e
+    simp at e
+  by_contra! h
+  have e := same (fits r 0) (fun _ => True) T (fun u hu => iff_true_intro (h u hu))
+  rw [base,success] at e
+  contradiction
+
+end VSA.Smallest
+#print axioms VSA.Smallest.adaptive
