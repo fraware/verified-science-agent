@@ -1,0 +1,210 @@
+import Mathlib.Data.Real.Basic
+import Mathlib.Analysis.Convex.Radon
+import Mathlib.Tactic.Linarith
+
+/-! Labelled elimination. A label denotes a whole report, not a row.
+The residual parameter type may include any remaining unknowns and budgets. -/
+namespace VSA.Projection
+
+variable {ι J B : Type} [DecidableEq ι]
+
+/-- Every activation query uses the same finite collection of cuts. -/
+structure Cut (ι B : Type) where
+  uses : Finset ι
+  rhs : B → ℝ
+
+def Holds (C : J → Cut ι B) (s : Finset ι) (p : B) :=
+  ∀ j, (C j).uses ⊆ s → 0 ≤ (C j).rhs p
+
+/-- Eliminate t from a j * t ≤ rhs j. Invalid sign combinations are tautologies. -/
+noncomputable def step (a : J → ℝ) (C : J → Cut ι B) :
+    J ⊕ (J × J) → Cut ι B
+  | .inl j => ⟨(C j).uses, fun p => if a j = 0 then (C j).rhs p else 0⟩
+  | .inr (j,k) => ⟨(C j).uses ∪ (C k).uses, fun p =>
+      if a j < 0 ∧ 0 < a k then a k * (C j).rhs p - a j * (C k).rhs p else 0⟩
+
+theorem eliminate [Fintype J] (a : J → ℝ) (C : J → Cut ι B)
+    (s : Finset ι) (p : B) :
+    Holds (step a C) s p ↔ ∃ t : ℝ, ∀ j, (C j).uses ⊆ s → a j * t ≤ (C j).rhs p := by
+  classical
+  constructor
+  · intro h
+    let L := Finset.univ.filter (fun j => (C j).uses ⊆ s ∧ a j < 0)
+    let U := Finset.univ.filter (fun j => (C j).uses ⊆ s ∧ 0 < a j)
+    let v := fun j => (C j).rhs p / a j
+    have pair (j k : J) (hj : j ∈ L) (hk : k ∈ U) : v j ≤ v k := by
+      obtain ⟨sj,n⟩ := (Finset.mem_filter.mp hj).2
+      obtain ⟨sk,m⟩ := (Finset.mem_filter.mp hk).2
+      have e := h (.inr (j,k)) (Finset.union_subset sj sk)
+      simp only [step, if_pos (And.intro n m)] at e
+      unfold v
+      rw [div_le_iff_of_neg n, div_mul_eq_mul_div, div_le_iff₀ m]
+      linarith only [e]
+    have between : ∃ t : ℝ, (∀ j ∈ L, v j ≤ t) ∧ ∀ k ∈ U, t ≤ v k := by
+      by_cases hl : L.Nonempty
+      · obtain ⟨j,hj,b⟩ := L.exists_max_image v hl
+        exact ⟨_,b,fun k hk => pair j k hj hk⟩
+      by_cases hu : U.Nonempty
+      · obtain ⟨k,_,b⟩ := U.exists_min_image v hu
+        exact ⟨_,fun j hj => (hl ⟨j,hj⟩).elim,b⟩
+      exact ⟨0,fun j hj => (hl ⟨j,hj⟩).elim,fun k hk => (hu ⟨k,hk⟩).elim⟩
+    obtain ⟨t,lo,hi⟩ := between
+    refine ⟨t,fun j sj => ?_⟩
+    rcases lt_trichotomy (a j) 0 with n|z|m
+    · rw [mul_comm]
+      exact (div_le_iff_of_neg n).mp (lo j (Finset.mem_filter.mpr ⟨Finset.mem_univ _,sj,n⟩))
+    · simpa [step,z] using h (.inl j) sj
+    · rw [mul_comm]
+      exact (le_div_iff₀ m).mp (hi j (Finset.mem_filter.mpr ⟨Finset.mem_univ _,sj,m⟩))
+  · rintro ⟨t,h⟩ (j|⟨j,k⟩) sub
+    · simp only [step]
+      split
+      next z => simpa [z] using h j sub
+      next => exact le_rfl
+    · change (C j).uses ∪ (C k).uses ⊆ s at sub
+      obtain ⟨sj,sk⟩ := Finset.union_subset_iff.mp sub
+      simp only [step]
+      split
+      next signs =>
+        linarith only [mul_le_mul_of_nonneg_left (h j sj) signs.2.le,
+          mul_le_mul_of_nonpos_left (h k sk) signs.1.le]
+      next => exact le_rfl
+
+omit [DecidableEq ι] in
+/-- A retained row can replace a removed one only where it is active.
+The implication can be restricted to a designated parameter domain. -/
+theorem prune {K : Type} (C : J → Cut ι B) (D : K → Cut ι B) (p : B)
+    (keep : ∀ k, ∃ j, D k = C j)
+    (cover : ∀ j, Holds D (C j).uses p → 0 ≤ (C j).rhs p)
+    (s : Finset ι) : Holds C s p ↔ Holds D s p := by
+  constructor
+  · intro h k
+    obtain ⟨j,hj⟩ := keep k
+    rw [hj]
+    exact h j
+  · intro h j hj
+    exact cover j fun k hk => h k (hk.trans hj)
+
+omit [DecidableEq ι] in
+/-- Exact minimum cardinality by scanning violated supports. -/
+theorem minimum {C : J → Cut ι B} {s : Finset ι} {p : B} {j : J}
+    (inside : (C j).uses ⊆ s) (bad : (C j).rhs p < 0)
+    (least : ∀ k, (C k).uses ⊆ s → (C k).rhs p < 0 →
+      (C j).uses.card ≤ (C k).uses.card) :
+    (C j).uses ⊆ s ∧ ¬ Holds C (C j).uses p ∧
+    ∀ t ⊆ s, ¬ Holds C t p → (C j).uses.card ≤ t.card := by
+  refine ⟨inside,fun h => not_le_of_gt bad (h j (by rfl)),?_⟩
+  intro t ht hn
+  unfold Holds at hn
+  push_neg at hn
+  obtain ⟨k,hk,b⟩ := hn
+  exact (least k (hk.trans ht) b).trans (Finset.card_le_card hk)
+
+
+/-- Elimination certificates can be composed over arbitrary products.
+The source is a predicate on active reports and parameters. Each stage
+discharges one unrestricted real variable or checks a pruning implication. -/
+inductive Certified {ι : Type} [DecidableEq ι] :
+    {P K : Type} → (Finset ι → P → Prop) → (K → Cut ι P) → Prop
+  | start {P K : Type} (C : K → Cut ι P) : Certified (Holds C) C
+  | project {P K : Type} [Fintype K] {R : Finset ι → P × ℝ → Prop}
+      {a : K → ℝ} {C : K → Cut ι P}
+      (prev : Certified R (fun j => ⟨(C j).uses,
+        fun z : P × ℝ => (C j).rhs z.1 - a j * z.2⟩ : K → Cut ι (P × ℝ))) :
+      Certified (fun s p => ∃ t, R s (p,t)) (step a C)
+  | reduce {P K L : Type} {R : Finset ι → P → Prop}
+      {C : K → Cut ι P} {D : L → Cut ι P}
+      (prev : Certified R C) (keep : ∀ l, ∃ k, D l = C k)
+      (cover : ∀ p k, Holds D (C k).uses p → 0 ≤ (C k).rhs p) :
+      Certified R D
+
+theorem certifiedIff {R : Finset ι → B → Prop} {C : J → Cut ι B}
+    (proof : Certified R C) : ∀ s p, R s p ↔ Holds C s p := by
+  induction proof with
+  | start => exact fun _ _ => Iff.rfl
+  | project prev ih =>
+    intro s p
+    rw [eliminate]
+    apply exists_congr
+    intro t
+    rw [ih]
+    simp only [Holds, sub_nonneg]
+  | reduce prev keep cover ih =>
+    exact fun s p => (ih s p).trans (prune _ _ p keep (cover p) s)
+
+/-- The whole failure family is the upward closure of violated supports.
+Taking a minimum over these supports is exact even for shared labels. -/
+theorem scan [Fintype J] {R : Finset ι → B → Prop} {C : J → Cut ι B}
+    (proof : Certified R C) (s : Finset ι) (p : B) :
+    ¬ R s p ↔ ∃ j, (C j).uses ⊆ s ∧ (C j).rhs p < 0 ∧
+      ¬ R (C j).uses p ∧ ∀ t ⊆ s, ¬ R t p → (C j).uses.card ≤ t.card := by
+  classical
+  simp only [certifiedIff proof]
+  constructor
+  · intro hn
+    let bad := Finset.univ.filter (fun j => (C j).uses ⊆ s ∧ (C j).rhs p < 0)
+    have mem (j : J) : j ∈ bad ↔ (C j).uses ⊆ s ∧ (C j).rhs p < 0 := by simp [bad]
+    unfold Holds at hn
+    push_neg at hn
+    obtain ⟨k,hk⟩ := hn
+    obtain ⟨j,hj,b⟩ := bad.exists_min_image (fun l => (C l).uses.card) ⟨k,(mem k).mpr hk⟩
+    obtain ⟨sub,neg⟩ := (mem j).mp hj
+    exact ⟨j,sub,neg,(minimum (C := C) (j := j) sub neg
+      (fun l h n => b l ((mem l).mpr ⟨h,n⟩))).2⟩
+  · rintro ⟨j,sub,neg,_⟩ h
+    exact not_le_of_gt neg (h j sub)
+
+
+/-- The parameter cell for a minimal obstruction needs a strict violation
+on exactly its support and weak satisfaction on all strictly smaller supports. -/
+theorem cell {R : Finset ι → B → Prop} {C : J → Cut ι B}
+    (proof : Certified R C) (s : Finset ι) (p : B) :
+    (¬ R s p ∧ ∀ t : Finset ι, t ⊂ s → R t p) ↔
+    (∃ j, (C j).uses = s ∧ (C j).rhs p < 0) ∧
+      ∀ k, (C k).uses ⊂ s → 0 ≤ (C k).rhs p := by
+  classical
+  simp only [certifiedIff proof]
+  constructor
+  · rintro ⟨fail,smaller⟩
+    have ok : ∀ k, (C k).uses ⊂ s → 0 ≤ (C k).rhs p :=
+      fun k hk => smaller _ hk k (by rfl)
+    unfold Holds at fail
+    push_neg at fail
+    obtain ⟨j,sub,neg⟩ := fail
+    refine ⟨⟨j,Finset.Subset.antisymm sub ?_,neg⟩,ok⟩
+    by_contra hn
+    exact not_le_of_gt neg (ok j ⟨sub,hn⟩)
+  · rintro ⟨⟨j,eq,neg⟩,ok⟩
+    exact ⟨fun h => not_le_of_gt neg (h j (by rw [eq])),
+      fun t ht k hk => ok k ⟨hk.trans ht.1,fun rev => ht.2 (rev.trans hk)⟩⟩
+
+
+omit [DecidableEq ι] in
+/-- Exact, local test for whether pruning preserves every subset query.
+A proof on the full panel alone does not suffice. -/
+theorem pruneIff {K : Type} (C : J → Cut ι B) (D : K → Cut ι B) (p : B)
+    (keep : ∀ k, ∃ j, D k = C j) :
+    (∀ s, Holds C s p ↔ Holds D s p) ↔
+    ∀ j, Holds D (C j).uses p → 0 ≤ (C j).rhs p := by
+  constructor
+  · intro h j hj
+    exact (h _).mpr hj j (by rfl)
+  · intro cover s
+    exact prune C D p keep cover s
+
+/-- On the nonnegative orthant, smaller normalized coefficients yield a
+stronger inequality with the same unit threshold. -/
+theorem orthantDominance {K : Type} [Fintype K] (a b p : K → ℝ)
+    (ab : ∀ k, a k ≤ b k) (hp : ∀ k, 0 ≤ p k)
+    (h : 1 ≤ ∑ k, a k * p k) : 1 ≤ ∑ k, b k * p k :=
+  h.trans (Finset.sum_le_sum fun k _ => mul_le_mul_of_nonneg_right (ab k) (hp k))
+
+end VSA.Projection
+#print axioms VSA.Projection.eliminate
+#print axioms VSA.Projection.prune
+#print axioms VSA.Projection.minimum
+#print axioms VSA.Projection.certifiedIff
+#print axioms VSA.Projection.scan
+#print axioms VSA.Projection.cell
+#print axioms VSA.Projection.pruneIff
+#print axioms VSA.Projection.orthantDominance

@@ -234,6 +234,117 @@ theorem sharp (d : ℕ) : Conflict (fun i => (cap d i).region) Finset.univ := by
         refine ⟨hx,?_⟩
         rw [cap_some]
         simp [x,ne,cap]
+
+section Geometry
+variable {V : Type} [AddCommGroup V] [Module ℝ V] [FiniteDimensional ℝ V]
+  {F : ι → Set V} {s : Finset ι} {A : Set V}
+
+/-- One achievable vector after deleting each report. -/
+def Deletions (A : Set V) (F : ι → Set V) (s : Finset ι) (w : s → V) :=
+  ∀ i, w i ∈ A ∧ ∀ j : s, j ≠ i → w i ∈ F j
+
+omit [FiniteDimensional ℝ V] in
+/-- All choices of deletion witnesses are independent, even when minimizers
+are nonunique. Radon dependence would construct a joint witness. -/
+theorem deletionIndependent (conv : ∀ j ∈ s, Convex ℝ (F j))
+    (fail : ¬ Fits F s) {w : s → V} (hw : Deletions A F s w) :
+    AffineIndependent ℝ w := by
+  classical
+  by_contra dep
+  obtain ⟨I,p,h,k⟩ := Convex.radon_partition dep
+  apply fail
+  refine ⟨p,fun j hj => ?_⟩
+  let i : s := ⟨j,hj⟩
+  have side (J : Set s) (hi : i ∈ J) : convexHull ℝ (w '' Jᶜ) ⊆ F j := by
+    rw [Convex.convexHull_subset_iff (conv j hj)]
+    rintro _ ⟨l,hl,rfl⟩
+    exact (hw l).2 i (fun e => hl (e ▸ hi))
+  by_cases e : i ∈ I
+  · exact side I e k
+  · apply side Iᶜ e
+    rwa [compl_compl]
+
+omit [AddCommGroup V] [Module ℝ V] [FiniteDimensional ℝ V] in
+theorem deletionExists (ne : A.Nonempty) (inside : ∀ j ∈ s, F j ⊆ A)
+    (bad : Conflict F s) : ∃ w, Deletions A F s w := by
+  classical
+  have one (i : s) : ∃ x ∈ A, ∀ j : s, j ≠ i → x ∈ F j := by
+    obtain ⟨x,hx⟩ := bad.2 _ (Finset.erase_ssubset i.property)
+    by_cases h : (s.erase i.val).Nonempty
+    · obtain ⟨j,hj⟩ := h
+      exact ⟨x,inside j (Finset.mem_of_mem_erase hj) (hx j hj),
+        fun l hl => hx _ (Finset.mem_erase.mpr ⟨fun e => hl (Subtype.ext e), l.property⟩)⟩
+    obtain ⟨y,hy⟩ := ne
+    exact ⟨y,hy,fun l hl => (h ⟨l.val,Finset.mem_erase.mpr
+      ⟨fun e => hl (Subtype.ext e),l.property⟩⟩).elim⟩
+  choose w hw hk using one
+  exact ⟨w,fun i => ⟨hw i,hk i⟩⟩
+
+/-- The effective dimension is measured inside the achievable set. -/
+theorem rankCriterion (conv : ∀ j ∈ s, Convex ℝ (F j))
+    (fail : ¬ Fits F s) {w : s → V} (hw : Deletions A F s w) :
+    s.card ≤ Module.finrank ℝ (vectorSpan ℝ A) + 1 ∧
+    (s.card = Module.finrank ℝ (vectorSpan ℝ A) + 1 ↔
+      vectorSpan ℝ (Set.range w) = vectorSpan ℝ A) := by
+  classical
+  haveI : Nonempty s := by
+    by_contra h
+    exact fail ⟨0,fun j hj => (h ⟨⟨j,hj⟩⟩).elim⟩
+  have ind := deletionIndependent conv fail hw
+  have sub : vectorSpan ℝ (Set.range w) ≤ vectorSpan ℝ A := by
+    apply vectorSpan_mono
+    rintro _ ⟨i,rfl⟩
+    exact (hw i).1
+  rw [← Fintype.card_coe]
+  refine ⟨?_,ind.vectorSpan_eq_of_le_of_card_eq_finrank_add_one sub,?_⟩
+  · rw [← ind.finrank_vectorSpan_add_one]
+    exact Nat.add_le_add_right (Submodule.finrank_mono sub) _
+  · intro h
+    rw [← h,ind.finrank_vectorSpan_add_one]
+
+theorem tightIff (ne : A.Nonempty) (inside : ∀ j ∈ s, F j ⊆ A)
+    (conv : ∀ j ∈ s, Convex ℝ (F j)) :
+    Conflict F s ∧ s.card = Module.finrank ℝ (vectorSpan ℝ A) + 1 ↔
+    ¬ Fits F s ∧ ∃ w, Deletions A F s w ∧ vectorSpan ℝ (Set.range w) = vectorSpan ℝ A := by
+  classical
+  constructor
+  · rintro ⟨bad,size⟩
+    obtain ⟨w,hw⟩ := deletionExists ne inside bad
+    exact ⟨bad.1,w,hw,(rankCriterion conv bad.1 hw).2.mp size⟩
+  rintro ⟨fail,w,hw,eq⟩
+  refine ⟨⟨fail,?_⟩,(rankCriterion conv fail hw).2.mpr eq⟩
+  intro t ht
+  obtain ⟨i,hi,hn⟩ := Finset.exists_of_ssubset ht
+  refine ⟨w ⟨i,hi⟩,fun j hj => (hw _).2 ⟨j,ht.1 hj⟩ ?_⟩
+  intro e
+  exact hn ((show j = i from congrArg Subtype.val e) ▸ hj)
+end Geometry
+
+/-- Independent global optimality check. A feasible witness for a superset
+covers every one of its subsets. No completeness of a search trace assumed. -/
+theorem coverMinimum {X : Type} {F : ι → Set X} {s t : Finset ι}
+    (bad : ¬ Fits F t) (inside : t ⊆ s)
+    (cover : ∀ u ⊆ s, u.card < t.card → ∃ v, u ⊆ v ∧ Fits F v) :
+    Conflict F t ∧ ∀ u ⊆ s, ¬ Fits F u → t.card ≤ u.card := by
+  have ok (u : Finset ι) (sub : u ⊆ s) (lt : u.card < t.card) : Fits F u := by
+    obtain ⟨_,h,x,hx⟩ := cover u sub lt
+    exact ⟨x,fun i hi => hx i (h hi)⟩
+  exact ⟨⟨bad,fun u hu => ok u (hu.1.trans inside) (Finset.card_lt_card hu)⟩,
+    fun u sub hn => le_of_not_gt fun lt => hn (ok u sub lt)⟩
+
+/-- A negative combined slack excludes every candidate for the selected
+reports, independently of the method that found the multipliers. -/
+theorem dualFailure {X J : Type} [Fintype J] {F : ι → Set X} {s : Finset ι}
+    (slack : J → X → ℝ) (price : J → ℝ) (hp : ∀ j, 0 ≤ price j)
+    (valid : ∀ x, (∀ i ∈ s, x ∈ F i) → ∀ j, price j ≠ 0 → 0 ≤ slack j x)
+    (strict : ∀ x, ∑ j, price j * slack j x < 0) : ¬ Fits F s := by
+  rintro ⟨x,hx⟩
+  apply not_le_of_gt (strict x)
+  apply Finset.sum_nonneg
+  intro j _
+  by_cases e : price j = 0
+  · rw [e,zero_mul]
+  exact mul_nonneg (hp j) (valid x hx j e)
 end VSA.Compatibility
 #print axioms VSA.Compatibility.hidden_iff
 #print axioms VSA.Compatibility.from_data
@@ -241,3 +352,8 @@ end VSA.Compatibility
 #print axioms VSA.Compatibility.sharp
 #print axioms VSA.Compatibility.nestedConflict
 #print axioms VSA.Compatibility.criticalSubset
+#print axioms VSA.Compatibility.deletionIndependent
+#print axioms VSA.Compatibility.rankCriterion
+#print axioms VSA.Compatibility.tightIff
+#print axioms VSA.Compatibility.coverMinimum
+#print axioms VSA.Compatibility.dualFailure

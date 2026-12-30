@@ -31,6 +31,8 @@ If the two models use different dataset weights, at least **6.98%** of total wei
 
 **Every pair fits, yet three metrics fail together.** In the archived multi-scale L1 run, each pair of four printed means has an exact dataset mixture. No single mixture fits KL and both timings even after rounding. With 1 ms added to the inference ceiling, every triple fits while all four metrics still fail together. The full row needs about 1.171 ms. [See the assumptions, three witnesses and Lean proofs](formal/Pairwise.md).
 
+[Joint timing trade-offs and exact conflict search](formal/Projection.md) cover simultaneous changes in training and inference allowances. Two inequalities describe every subset of the four reports across the entire nonnegative timing plane.
+
 [Lean proof and sharp interval bound](formal/README.md) · [Check the proof and replay instructions](research/uncertainty/table1/) · [Inspect all six archived runs](https://github.com/SakanaAI/AI-Scientist/tree/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/grid_based_noise_adaptation)
 
 ## Try a published comparison

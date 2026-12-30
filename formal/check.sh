@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 python inputs.py
 python row.py
-files=(Table1.lean Compatibility.lean Median.lean Row.lean)
+files=(Table1.lean Compatibility.lean Median.lean Row.lean Projection.lean)
 # Fetch only transitive imports of the checked proofs.
 MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
 mapfile -t imports < <(awk '/^import / {print $2}' "${files[@]}" | sort -u)
@@ -18,10 +18,18 @@ for result in attainable exact_radius fixed_shift_iff relaxed_shift_iff panel_ex
   fixed_frontier relaxed_frontier panel_radius Compatibility.hidden_iff \
   Compatibility.from_data Compatibility.panel_cutoff Compatibility.sharp \
   Compatibility.nestedConflict Compatibility.criticalSubset \
+  Compatibility.deletionIndependent Compatibility.rankCriterion Compatibility.tightIff \
+  Compatibility.coverMinimum Compatibility.dualFailure Projection.pruneIff Projection.orthantDominance \
+  Projection.eliminate Projection.prune Projection.minimum Projection.certifiedIff \
+  Projection.scan Projection.cell Row.segment Row.tripleFrontier Row.panelFrontier \
   Median.universal_iff Median.hull_iff Median.projection_iff Median.counterexample \
   Row.center_votes Row.witnesses Row.minima Row.gaps Row.pairwise_only \
   Row.fullMin Row.thresholds Row.hiddenWindow Row.oneMillisecond; do
-  grep -Fxq "'VSA.$result' depends on axioms: [propext, Classical.choice, Quot.sound]" axioms.log || {
+  expected='[propext, Classical.choice, Quot.sound]'
+  if [[ $result == Compatibility.coverMinimum ]]; then
+    expected='[propext, Quot.sound]'
+  fi
+  grep -Fxq "'VSA.$result' depends on axioms: $expected" axioms.log || {
     echo "Missing or unexpected axiom dependencies for $result" >&2
     exit 1
   }
