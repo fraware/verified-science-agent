@@ -2,17 +2,25 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 python inputs.py
-# Fetch only the transitive imports of this proof.
+python row.py
+files=(Table1.lean Compatibility.lean Median.lean Row.lean)
+# Fetch only transitive imports of the checked proofs.
 MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
-mapfile -t imports < <(awk '/^import / {print $2}' Table1.lean)
+mapfile -t imports < <(awk '/^import / {print $2}' "${files[@]}" | sort -u)
 lake exe cache get "${imports[@]}"
-lake env lean -t0 -DwarningAsError=true Table1.lean | tee axioms.log
-! grep -Eq 'sorryAx|ofReduceBool|implemented_by' axioms.log || exit 1
-grep -q 'VSA.attainable' axioms.log
-grep -q "VSA.exact_radius" axioms.log
-grep -q "VSA.fixed_shift_iff" axioms.log
-grep -q "VSA.relaxed_shift_iff" axioms.log
-grep -q "VSA.panel_exclusion" axioms.log
-grep -q "VSA.fixed_frontier" axioms.log
-grep -q "VSA.relaxed_frontier" axioms.log
-grep -q "VSA.panel_radius" axioms.log
+: > axioms.log
+for f in "${files[@]}"; do
+  lake env lean -t0 -DwarningAsError=true "$f" | tee -a axioms.log
+done
+if grep -Eq 'sorryAx|ofReduceBool|implemented_by' axioms.log; then exit 1; fi
+# Require explicit dependency reports for the public results.
+for result in attainable exact_radius fixed_shift_iff relaxed_shift_iff panel_exclusion \
+  fixed_frontier relaxed_frontier panel_radius Compatibility.hidden_iff \
+  Compatibility.from_data Compatibility.panel_cutoff Compatibility.sharp \
+  Median.universal_iff Median.hull_iff Median.projection_iff Median.counterexample \
+  Row.center_votes Row.witnesses Row.minima Row.gaps Row.pairwise_only; do
+  grep -Fxq "'VSA.$result' depends on axioms: [propext, Classical.choice, Quot.sound]" axioms.log || {
+    echo "Missing or unexpected axiom dependencies for $result" >&2
+    exit 1
+  }
+done

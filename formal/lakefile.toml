@@ -1,6 +1,6 @@
 name = "VSA"
 version = "0.9.0"
-defaultTargets = ["Table1"]
+defaultTargets = ["Table1", "Compatibility", "Median", "Row"]
 
 [[require]]
 name = "mathlib"
@@ -9,3 +9,12 @@ rev = "c44e0c8ee63ca166450922a373c7409c5d26b00b"
 
 [[lean_lib]]
 name = "Table1"
+
+[[lean_lib]]
+name = "Compatibility"
+
+[[lean_lib]]
+name = "Median"
+
+[[lean_lib]]
+name = "Row"

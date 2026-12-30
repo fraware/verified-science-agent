@@ -1,5 +1,7 @@
 # A certificate for paired aggregates
 
+[When pair checks suffice and where they fail](Pairwise.md) covers the general results and the run 4 timing analysis.
+
 Run `bash formal/check.sh` from the repository with Python 3.10+, Git and Elan. The project pins Lean 4.19.0 and Mathlib at c44e0c8. The first run downloads build dependencies. Reproduce the upstream byte check separately with `python research/uncertainty/table1/verify.py --source /path/to/AI-Scientist`.
 
 **General facts.** An affine inequality holds on every finite binary mixture if and only if it holds on each input point. The separate finite-sum theorem accepts arbitrary nonnegative real weights summing to one. The strip theorem allows either sign of slope. The rectangle theorem proves an exact overlap test given attained lower and upper extrema. It covers zero-height and singleton cases. It does not assert that a particular algorithm always finds those extrema.

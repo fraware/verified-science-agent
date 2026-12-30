@@ -29,6 +29,8 @@ For all four reported KL rows together, a single dataset distribution needs at l
 
 If the two models use different dataset weights, at least **6.98%** of total weight must move for the named comparison to fit. Allowing a different archived run on each dataset lowers the threshold to **4.60%**. [Reconstruct both witnesses](research/uncertainty/table1/shift.json). These are sensitivity bounds under closed rounding intervals.
 
+**Every pair fits, yet three metrics fail together.** In the archived multi-scale L1 run, each pair of four printed means has an exact dataset mixture. No single mixture fits KL and both timings even after rounding. An extra 0.812 ms of inference-time tolerance restores feasibility for that triple. [See the assumptions, three witnesses and Lean proofs](formal/Pairwise.md).
+
 [Lean proof and sharp interval bound](formal/README.md) · [Check the proof and replay instructions](research/uncertainty/table1/) · [Inspect all six archived runs](https://github.com/SakanaAI/AI-Scientist/tree/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/grid_based_noise_adaptation)
 
 ## Try a published comparison
