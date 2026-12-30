@@ -255,6 +255,7 @@ def Proper (B : Sys X I) (A : Sys X J) :=
 
 variable [Fintype I] [Fintype J] [Fintype K] [FiniteDimensional ℝ X]
 
+omit [Fintype J] in
 theorem activeLower (c : Centered B A) (eq : Same B A C) (pr : Proper B A) :
     finrank ℝ (Gap B A) + 1 ≤ Fintype.card {j // (C j).b = 0} := by
   let T := {j // (C j).b = 0}
@@ -304,6 +305,7 @@ theorem lower (h : Facets B A S) (c : Centered B A) (eq : Same B A C) :
   next p => exact activeLower c eq p
   exact Nat.zero_le _
 
+omit [Fintype I] [Fintype J] in
 /-- Coordinates of the quotient of the inherited face by the target
 directions. Extend the coordinates arbitrarily outside the face. -/
 theorem coordinates (B : Sys X I) (A : Sys X J) :
@@ -326,6 +328,7 @@ def pack {D : Type} [Fintype D] (B : Sys X I) (L : X →ₗ[ℝ] (D → ℝ)) :
     | some j => l j
     | none => -((∑ i : Z, (B i.val).f) + ∑ j, l j), 0, le_refl _⟩
 
+omit [FiniteDimensional ℝ X] in
 theorem packIff {D : Type} [Fintype D] (L : X →ₗ[ℝ] (D → ℝ))
     (b : Bound B x 1) : Bound (pack B L) x 1 ↔ x ∈ Core B ∧ L x = 0 := by
   let Z := {i // (B i).b = 0}
@@ -352,7 +355,8 @@ theorem packIff {D : Type} [Fintype D] (L : X →ₗ[ℝ] (D → ℝ))
       (fun j _ => neg_nonneg.mpr (l j)) (Finset.mem_univ j)
     rw [Finset.sum_neg_distrib] at u
     change L x j = 0
-    linarith [l j]
+    change -L x j ≤ -(∑ k, L x k) at u
+    exact le_antisymm (l j) (by linarith only [z,a,u])
   rintro ⟨hb,hl⟩ (_|j)
   · rw [zero,Finset.sum_eq_zero (fun (i : Z) _ => hb i.val i.property),hl]
     simp [pack]
