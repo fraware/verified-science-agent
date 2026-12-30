@@ -370,6 +370,7 @@ theorem highSpec (v : Valid s r (prop f)) (big : 2 ≤ s.card) :
   let d := s.card/2
   let t := takeSet s (d+1)
   obtain ⟨st,sz⟩ := takeSpec (by omega : d+1 ≤ s.card)
+  change t.card = d+1 at sz
   have g : history [] (prop f) := ⟨v.1,by simp⟩
   unfold highSearch
   apply paidStep st
