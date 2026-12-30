@@ -1,3 +1,5 @@
+import Mathlib.Data.Real.Basic
+import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Dimension.RankNullity
 import Mathlib.LinearAlgebra.Dimension.Constructions
@@ -245,6 +247,144 @@ theorem force [Fintype I] [Fintype J] [Fintype K] (h : Facets B A S)
   rw [map_add,fi,hf j] at bad
   nlinarith [lt_of_le_of_ne (C (f j).val).pos (Ne.symm (f j).property)]
 
+def H (B : Sys X I) (A : Sys X J) : Submodule ℝ (Core B) :=
+  (Core A).comap (Core B).subtype
+abbrev Gap (B : Sys X I) (A : Sys X J) := (Core B) ⧸ H B A
+def Proper (B : Sys X I) (A : Sys X J) :=
+  ∃ x, Bound B x 1 ∧ x ∉ Core B ⊓ Core A
+
+variable [Fintype I] [Fintype J] [Fintype K] [FiniteDimensional ℝ X]
+
+theorem activeLower (c : Centered B A) (eq : Same B A C) (pr : Proper B A) :
+    finrank ℝ (Gap B A) + 1 ≤ Fintype.card {j // (C j).b = 0} := by
+  let T := {j // (C j).b = 0}
+  have kill (u : Core B) (ok : Tang C u.val) : (H B A).mkQ u = 0 := by
+    obtain ⟨t,ht,b,w⟩ := along (coreTang u.property) ok
+    have hu := radial c ht b ((transfer eq ht b).mpr w)
+    exact (Submodule.Quotient.mk_eq_zero _).mpr hu.2
+  obtain ⟨j,hj⟩ : ∃ j, (C j).b = 0 := by
+    by_contra! h
+    obtain ⟨x,b,bad⟩ := pr
+    obtain ⟨t,ht,u,v⟩ := along (tight b)
+      (show Tang C x from fun i z => (h i z).elim)
+    exact bad (radial c ht u ((transfer eq ht u).mpr v))
+  obtain ⟨g,hg⟩ := (H B A).mkQ.exists_rightInverse_of_surjective (H B A).range_mkQ
+  let L : Gap B A →ₗ[ℝ] (T → ℝ) :=
+    LinearMap.pi fun i => (C i.val).f.comp ((Core B).subtype.comp g)
+  have zero (u : Gap B A) (hu : ∀ i, L u i ≤ 0) : u = 0 := by
+    have h := kill (g u) (fun i z => hu ⟨i,z⟩)
+    exact (LinearMap.congr_fun hg u).symm.trans h
+  have inj : Function.Injective L := by
+    intro x y e
+    exact sub_eq_zero.mp (zero (x-y) (by simp [map_sub,e]))
+  have h := LinearMap.finrank_le_finrank_of_injective inj
+  rw [Module.finrank_pi] at h
+  rcases h.eq_or_lt with same|lt
+  · have sur := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+      (f := L) (by rw [Module.finrank_pi,same])).mp inj
+    obtain ⟨v,hv⟩ := sur (fun _ => -1)
+    have z := zero v (by rw [hv]; intro; norm_num)
+    have e := congrFun hv (⟨j,hj⟩ : T)
+    simp [z] at e
+  exact lt
+
+def cost (B : Sys X I) (A : Sys X J) (S : Finset J) :=
+  S.card + if Proper B A then finrank ℝ (Gap B A) + 1 else 0
+
+theorem lower (h : Facets B A S) (c : Centered B A) (eq : Same B A C) :
+    cost B A S ≤ Fintype.card K := by
+  obtain ⟨f,inj⟩ := force h eq
+  have b := Fintype.card_le_of_injective f inj
+  rw [Fintype.card_coe] at b
+  have e := Fintype.card_congr (Equiv.sumCompl fun j => (C j).b = 0)
+  rw [Fintype.card_sum] at e
+  rw [cost,← e,add_comm]
+  apply Nat.add_le_add _ b
+  split
+  next p => exact activeLower c eq p
+  exact Nat.zero_le _
+
+/-- Coordinates of the quotient of the inherited face by the target
+directions. Extend the coordinates arbitrarily outside the face. -/
+theorem coordinates (B : Sys X I) (A : Sys X J) :
+    ∃ L : X →ₗ[ℝ] (Fin (finrank ℝ (Gap B A)) → ℝ),
+      ∀ x ∈ Core B, L x = 0 ↔ x ∈ Core A := by
+  let e := (Module.finBasis ℝ (Gap B A)).equivFun
+  obtain ⟨L,eq⟩ := (e.toLinearMap.comp (H B A).mkQ).exists_extend
+  refine ⟨L,?_⟩
+  intro x hx
+  let u : Core B := ⟨x,hx⟩
+  have le : L x = e ((H B A).mkQ u) := LinearMap.congr_fun eq u
+  rw [le,map_eq_zero_iff e e.injective]
+  exact Submodule.Quotient.mk_eq_zero _
+
+def pack {D : Type} [Fintype D] (B : Sys X I) (L : X →ₗ[ℝ] (D → ℝ)) :
+    Sys X (Option D) :=
+  let Z := {i // (B i).b = 0}
+  let l := fun j => (LinearMap.proj j).comp L
+  fun k => ⟨match k with
+    | some j => l j
+    | none => -((∑ i : Z, (B i.val).f) + ∑ j, l j), 0, le_refl _⟩
+
+theorem packIff {D : Type} [Fintype D] (L : X →ₗ[ℝ] (D → ℝ))
+    (b : Bound B x 1) : Bound (pack B L) x 1 ↔ x ∈ Core B ∧ L x = 0 := by
+  let Z := {i // (B i).b = 0}
+  have bz (i : Z) := tight b i.val i.property
+  have zero : (pack B L none).f x =
+      -((∑ i : Z, (B i.val).f x) + ∑ j, L x j) := by
+    simp [pack,LinearMap.sum_apply,Z]
+  constructor
+  · intro h
+    have l (j) : L x j ≤ 0 := by simpa [pack] using h (some j)
+    have z := h none
+    rw [zero,show (pack B L none).b = 0 from rfl,mul_zero] at z
+    have a := Finset.sum_nonpos (s := Finset.univ) (fun i _ => bz i)
+    have d := Finset.sum_nonpos (s := Finset.univ) (fun j _ => l j)
+    constructor
+    · intro i hi
+      have u := Finset.single_le_sum (f := fun i : Z => -(B i.val).f x)
+        (fun i _ => neg_nonneg.mpr (bz i)) (Finset.mem_univ (⟨i,hi⟩ : Z))
+      rw [Finset.sum_neg_distrib] at u
+      change -(B i).f x ≤ _ at u
+      linarith [tight b i hi]
+    ext j
+    have u := Finset.single_le_sum (f := fun j => -L x j)
+      (fun j _ => neg_nonneg.mpr (l j)) (Finset.mem_univ j)
+    rw [Finset.sum_neg_distrib] at u
+    change L x j = 0
+    linarith [l j]
+  rintro ⟨hb,hl⟩ (_|j)
+  · rw [zero,Finset.sum_eq_zero (fun (i : Z) _ => hb i.val i.property),hl]
+    simp [pack]
+  simp [pack,hl]
+
+theorem synthesize (c : Centered B A) (h : Facets B A S) :
+    ∃ (K : Type) (_ : Fintype K) (C : Sys X K), Same B A C ∧ Fintype.card K = cost B A S := by
+  by_cases pr : Proper B A
+  · obtain ⟨L,hl⟩ := coordinates B A
+    let D := Option (Fin (finrank ℝ (Gap B A)))
+    let R : Sys X (D ⊕ ↥S) := Sum.elim (pack B L) (Restrict A S)
+    refine ⟨_,inferInstance,R,?_,?_⟩
+    · intro x b
+      constructor
+      · intro a j
+        have g := c x b a
+        cases j with
+        | inl i => exact (packIff L b).mpr ⟨g.1,(hl x g.1).mpr g.2⟩ i
+        | inr i => exact a i.val
+      intro r
+      obtain ⟨u,v⟩ := (packIff L b).mp (fun j => r (.inl j))
+      exact h.cover _ ⟨u,(hl x u).mp v⟩ b (fun j => r (.inr j))
+    simp [cost,pr,D,add_comm]
+  refine ⟨↥S,inferInstance,Restrict A S,?_,by simp [cost,pr]⟩
+  intro x b
+  have g : x ∈ Core B ⊓ Core A := by
+    by_contra n
+    exact pr ⟨x,b,n⟩
+  exact ⟨fun a j => a j.val,h.cover x g b⟩
+
 end
 end VSA.Faces
 #print axioms VSA.Faces.force
+#print axioms VSA.Faces.lower
+#print axioms VSA.Faces.synthesize
