@@ -288,7 +288,7 @@ theorem blocks (i : ℕ) (hi : i ∈ s) (rs : r ≤ s.card) (hr : 0 < r)
       omega) valid
     exact finish L size fun p h => ⟨(valid p h.1).1,h.2⟩
   | succ m ih =>
-    rw [Nat.succ_mul] at room late
+    rw [Nat.succ_mul m] at room late
     obtain ⟨b,hb,eq⟩ := Finset.exists_subset_card_eq
       (show r+1 ≤ pool.card by omega)
     have bs := hb.trans ps
