@@ -109,3 +109,25 @@ theorem interval {I : Type} [Fintype I] (l x u : I → ℝ)
 end VSA.Bounds
 #print axioms VSA.Bounds.bisect
 #print axioms VSA.Bounds.interval
+
+namespace VSA.Bounds
+/-- Count active equations separately from the rows forced at relative
+facets. The two geometric inputs are exclusion of nonzero directions
+and an injection into the inactive tests. -/
+theorem relativeCost {V J F : Type} [AddCommGroup V] [Module ℝ V]
+    [FiniteDimensional ℝ V] [Fintype J] [Fintype F] (active : J → Prop)
+    [DecidablePred active] (A : V →ₗ[ℝ] (Subtype active → ℝ))
+    (kill : ∀ v, (∀ j, A v j ≤ 0) → v = 0)
+    (proper : Nonempty (Subtype active))
+    (facet : F → {j // ¬ active j}) (inj : Function.Injective facet) :
+    Module.finrank ℝ V + 1 + Fintype.card F ≤ Fintype.card J := by
+  have bound : Module.finrank ℝ V + 1 ≤ Fintype.card (Subtype active) := by
+    rcases Nat.eq_zero_or_pos (Module.finrank ℝ V) with z|p
+    · rw [z]
+      exact Fintype.card_pos_iff.mpr proper
+    exact positiveSpan A p kill
+  have sum := Nat.add_le_add bound (Fintype.card_le_of_injective facet inj)
+  rw [Fintype.card_subtype_add_card_subtype_neg active] at sum
+  exact sum
+end VSA.Bounds
+#print axioms VSA.Bounds.relativeCost

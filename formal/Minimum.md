@@ -1,0 +1,82 @@
+# The cost of finding one smallest conflict
+
+A query asks whether a subset of n labelled reports admits one shared solution. It returns one bit. Assume downward closure and that every inclusion-minimal failure has size at most r+1. Closed affine bands in effective dimension r have this property by Helly, including grouped constraints and a fixed convex domain. The algorithms use a promised upper bound r. The lower bound uses instances realizable in dimension r. No coefficient inspection, solution, dual, IIS or violation score is supplied.
+
+## Exact deterministic complexity for sufficiently large n (P0.2.10)
+
+For fixed r ≥ 1 and all sufficiently large n, the exact worst-case number of queries to return one minimum-cardinality conflict or certify feasibility is
+
+**C(n,r) + 1.**
+
+The same number holds for returning just the size or a feasible verdict. It differs from [recovering every conflict](Regions.md), of order n^(r+1). The threshold question “is any subset of size at most r infeasible?” alone costs exactly C(n,r) for n > r. With a promise that the full panel fails, omit the extra lower-bound query. We make no exact finite search claim outside the conditions below.
+
+### Lower bound by changing one answer
+
+Index reports by distinct positive primes qᵢ. Take real polynomials of degree at most r subject to
+
+    p(0) − c [X^r]p = 1.
+
+The constant coefficient is determined by the other r. Report i imposes p(−qᵢ)=0, one affine equation. For t a set of reports write Q(t) for the product of their primes. The feasible subsets are precisely
+
+    |s| ≤ r and (|s| = r implies Q(s) ≠ c).
+
+More than r roots force the zero polynomial. At r roots the polynomial is a multiple of the monic product of (X+qᵢ), and normalization is possible precisely when the displayed exception does not occur. Below r roots divide that product by its nonzero constant coefficient. This also handles the empty set.
+
+For c=0 the minimum is r+1. Taking c=Q(t) for any r-set t changes only the answer at t by uniqueness of prime products. An adaptive deterministic algorithm must ask every r-set on the baseline path. It must also obtain a negative answer to distinguish the system accepting every subset. That answer needs another query. Counting distinct queries already suffices. For threshold alone query the whole r-layer. Any smaller set extends to it.
+
+For a finite instance these examples also fit into shared nonnegative dataset weights. Choose one witness for each feasible subset, enclose their finite union in a full-dimensional simplex, and use barycentric coordinates. Each report becomes an equality on a weighted average. A positive band width is possible too. On this compact simplex each infeasible subset has strictly positive minimum maximum absolute residual. Use a uniform width below the smallest such residual across all systems. This embedding is a mathematical argument outside the polynomial formalization. It does not impose a common preassigned rounding scale or coefficient bound.
+
+### Matching algorithm
+
+Let h=floor(n/(r+1)), L=ceil(log₂ n), K=C(n,r). The following sufficient conditions are directly testable in [search.py](../research/uncertainty/search.py).
+
+    h r ≥ (r+1)(1+L) + 1
+    h + C(n−1,r−1) + Σ_{k=0}^{r−1} C(n,k) ≤ K+1
+
+1. Test h disjoint blocks of size r+1 until the first failure. Retain that block as a candidate. Each passing block certifies r+1 distinct r-sets, marked for skipping.
+2. Visit remaining r-sets in lexicographic order. If the first failure contains the first label, scan all smaller layers from size zero upwards and return the first failure, defaulting to this r-set. This branch costs at most the second left-hand side above.
+3. If the first failure omits the first label, every r-set containing that label passed or was certified. Every smaller set extends to one containing it. Return this failure.
+4. If the entire r-layer passes, return the retained failing block when available. With p passing blocks followed by a failure the cost through this step is at most p+1+K−p(r+1) ≤ K+1. This bound also covers step 3.
+5. If every block passed, test the full panel. If it fails, isolate a minimal failure. It necessarily has size r+1. Maintain mandatory B and ordered pool U with B∪U failing. While B passes, binary-search the shortest failing prefix appended to B. Move the last element into B and keep only its predecessors in U. Removing that last element now restores feasibility, and remains sufficient under any subsequent shrinking. Thus termination yields an inclusion-minimal failure. At most r+1 moves cost at most (r+1)(1+L)+1 queries including the final B test. Together with the full query this fits K+1 by the first condition.
+
+For r=1 the second condition grows as n/2+2. For fixed r≥2 it grows as O(n^(r−1)). The first condition also holds eventually. For r=0 one hidden failing singleton or no failure already gives a logarithmic lower bound, and binary search suffices up to constant overhead. Permanent infeasibility is represented by the empty conflict. Query counts exclude the cost of each feasibility decision. The exhaustive fallback and marked layer need substantial resources as r grows.
+
+[Minimum.lean](Minimum.lean) checks the polynomial classification, sizes, single flip, deterministic decision-tree lower bound, threshold equivalence, Helly implication given the rank promise and counting inequalities. The block schedule, isolation invariants and finite regime argument above are paper proofs. The Python control flow is tested separately.
+
+## Sparse recovery (P0.2.13)
+
+Let m count minimal failures, D maximal successes, k the maximum conflict size (zero for no failures). Maintain the minimal transversals of the known conflicts. Start with the empty transversal. On adding an edge, extend each disjoint transversal by one member of the new edge and retain the inclusion-minimal results along with the already hitting ones, minimizing the union. Every new minimal transversal contains an old minimal one, proving completeness of this update.
+
+Query complements, skipping previously successful panels. A passing complement is already maximal for the true system since every strict superset contains a known conflict. A failed complement yields a fresh edge by isolation. When all complements pass, every panel avoiding the known edges is covered. For n≥1 this gives at most
+
+    D + m [2 + k (1 + ceil(log₂ n))]
+
+queries. The product of edge sizes bounds D by choosing one label per edge, with the empty product equal to one. Disjoint edges attain that product. Materializing intermediate transversals and testing containment need not be output-polynomial. This is a query bound for two outputs, with no delay guarantee.
+
+For closed convex constraints in dimension r also D ≤ Σ_{i=0}^r C(n,i), interpreting out-of-range coefficients as zero. For each maximal feasible panel minimize squared Euclidean norm over its intersection with the closed domain. Coercivity gives existence and strict convexity gives uniqueness. Add the open strict sublevel set at that optimum. Helly yields an empty subfamily with at most r reports besides the sublevel set, which must be present. Include the fixed domain for free. Those reports determine the identical unique minimizer. Two maximal panels with the same basis share a point and hence coincide. For r≥1, r coordinate groups each offering approximately n/r distinct levels by equality constraints give order n^r maximal panels. The Lean proof checks maximality, coverage and the injection given basis existence and uniqueness. It does not mechanize the analytic existence argument.
+
+## Signed uncertainty and relative dimension (P0.2.11)
+
+The model is finite conjunctions of closed affine halfspaces on a fixed polyhedral domain. A rule applies when its support is included in the query. Synthesizing arbitrary affine rows is allowed. Cost counts inequalities only. Equalities cost two when written as opposite rows. There is no charge for the fixed domain. For each support H write B for the fixed domain intersected with all constraints of strict subsets and G for the result after adding H's own rows. Both sets are semantic invariants of any equivalent representation: B is the intersection of proper-subpanel verdict regions, with the fixed domain used for the empty support. No support absent from the source can contribute a necessary new restriction.
+
+If B=G, cost is zero. If G is empty and B nonempty, cost is one constant false row. Otherwise let F be the smallest face of B containing G, with dimensions k=dim B, f=dim F and g=dim G. Let m count the relative facets of G whose supporting halfspaces in aff G are not inherited from B restricted to aff G. The exact local cost is
+
+    m + (0 if g = k else f − g + 1).
+
+Sum over supports. This handles signed slopes, coupled polyhedral budgets, unbounded domains and lower-dimensional feasible sets. It says nothing about storage bits, nonlinear predicates or extension variables.
+
+**Construction.** Use slacks ≥0. At a relative interior point of G exactly the rows identically zero on G are tight. Indeed a nonconstant affine slack vanishing there would change sign locally in aff G. Conversely, in the affine space defined by the tight equations the other finitely many inequalities are strict in a neighborhood. Thus those equations define aff G. The tight B rows alone define aff F by the same argument. Their zero face contains G and the point is in its relative interior, proving minimality of that face.
+
+Select f−g independent new tight slacks modulo the tight B equations. Linear independence on augmented coefficient vectors works because all equations have a common zero. Keep these new inequalities. When g<k also impose the negative sum of selected and tight B slacks ≥0. Every summand is nonnegative, forcing all to vanish. Within aff G remove redundant nonimplicit rows one at a time. Each survivor cuts out a facet: join a relative interior point to a witness violating only this row. At the crossing every other nonimplicit row is strict. Two survivors cannot define the same relative supporting halfspace. A facet already supported by B needs no new row.
+
+**Necessity.** Any alternative description uses at least one nonimplicit row per new relative facet. At a relative interior point of that facet some nonimplicit row must vanish, since otherwise the relative boundary would be interior. Its hyperplane contains the facet by the relative interior argument. Distinct facets force distinct rows. Separately, at a relative interior point of G, restrict active new rows to a linear complement of the direction space of G inside that of F. Its dimension is d=f−g. Every sufficiently small step in F respects B and the inactive rows. Thus the active homogeneous inequalities must exclude every nonzero direction in this complement. For d>0 at least d+1 are necessary: the evaluation map is injective, and if square, is surjective and attains a strictly feasible nonzero vector. When d=0 and g<k at least one active new test is still necessary, by moving a short distance toward a point of B outside aff G. The active rows are implicit and distinct from the facet rows. These arguments prove the formula.
+
+[signed.py](../research/uncertainty/signed.py) implements the construction for rational data and rechecks both directions of implication at each target support. The same elimination engine checks those implications. This is a consistency check with shared implementation risk. A strict slack is tested by homogenizing all rows, imposing scale ≥1 and strict slack ≥1. Division by scale and positive rescaling give the two implications. Exceeding the projection budget raises an exception. Four signed coordinate bounds pinning a point in the plane reduce to three synthesized inequalities. If the two lower bounds are inherited, a single additional inequality suffices. [Divergence.lean](Divergence.lean) checks the sum enforcer and positive-spanning lower bound. The face and facet arguments, rank selection and Python implementation remain outside Lean.
+
+## Executable minimum certificate (P0.2.12)
+
+[Projection.lean](Projection.lean) implements a separate, kernel-checked path in VSA.Minimize. Supply typed rational vectors on the first dim coordinates, fixed frame inequalities v·x ≤ −|b|, a finite list of rule identifiers, homogeneous inequalities vᵢ·x ≤0 and their finite supports. For affine inputs substitute (p,t), include −t ≤ −1 in the frame and interpret parameters as p/t. All other fixed affine rows homogenize with right side zero. Include nonnegative axes only when intended. The formal theorem starts at these typed homogeneous inputs.
+
+The function run returns a finite set and a Boolean. Its set preserves every panel and parameter verdict on the frame, even when the flag is false. To delete i, run exact compiled elimination at its own support against every other applicable row and a violation ≥1. Any strict violation scales up to one or more. A surviving witness stays valid under later deletions. The flag checks for each surviving support a point z where all applicable output inequalities have value ≤−1. This is a sufficient certificate. False leaves the global minimum undecided.
+
+When true, take each survivor's private violating x and add a positive multiple of x to z so its own value becomes 1 while every other applicable value remains ≤−1. Rejection there forces a competing rule of exactly that support, since every proper subpanel accepts. For different survivors with equal support the sum of their marked points passes every applicable inequality. A single competing rule rejecting both would reject the sum. This injects survivors into any equivalent finite competitor with addition-closed rejection, including homogenized affine tests. The theorem runCorrect combines executable reduction, the Boolean check and this cardinal lower bound. A concrete three-row execution checks that two remain and the flag passes. The broader signed synthesis routine above is separate.

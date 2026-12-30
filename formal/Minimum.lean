@@ -312,12 +312,12 @@ theorem same (P R : Finset ℕ → Prop) (T : Tree)
     · simp [play,h,e.mp h] at agree ⊢
       apply a
       intro t ht
-      exact agree.2 t ht
+      exact agree t ht
     · have n := mt e.mpr h
       simp [play,h,n] at agree ⊢
       apply b
       intro t ht
-      exact agree.2 t ht
+      exact agree t ht
 
 theorem adaptive {s : Finset ℕ} {r : ℕ} (hr : 0 < r) (big : r < s.card) (T : Tree)
     (correct : ∀ c k, Minimum (fits r c) s k → (play (fits r c) T).2 = some k)
