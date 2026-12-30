@@ -79,10 +79,12 @@ theorem upper (s : Panel) (r : ℕ) (big : 2 ≤ s.card) (pos : 0 < r)
   obtain ⟨T,l,d,g⟩ := uniform s r pos big
   refine ⟨2,fun i => if i = 0 then T else .leaf none,fun i => if i = 0 then p else 1-p,?_,?_,?_,?_,?_⟩
   · intro i
+    change legal s (if i = 0 then T else .leaf none)
     split
     · exact l
     trivial
   · intro i
+    change 0 ≤ (if i = 0 then p else 1-p)
     split
     · exact lo
     exact sub_nonneg.mpr hi

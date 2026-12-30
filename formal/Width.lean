@@ -240,7 +240,7 @@ theorem outsideMem {a P : Panel} :
     a ∈ outside s P j ↔ a ⊆ s ∧ a.card = j ∧ ¬a ⊆ P := by
   simp only [outside,mem_filter,mem_powersetCard,and_assoc]
 
-theorem parent (P : Panel) (mid : s.card ≤ 2*j) (pos : 0 < j) :
+theorem parent (P : Panel) (mid : s.card ≤ 2*j ∨ (P = ∅ ∧ s.card ≤ 2*j+1)) (pos : 0 < j) :
     ∃ f : Panel → Panel, Set.InjOn f (outside s P (j+1)) ∧
       ∀ a ∈ outside s P (j+1), f a ∈ outside s P j ∧ f a ⊆ a := by
   let D := outside s P (j+1)
@@ -260,6 +260,24 @@ theorem parent (P : Panel) (mid : s.card ≤ 2*j) (pos : 0 < j) :
     exact (mem_bipartiteBelow _).mpr ⟨outsideMem.mpr ⟨(erase_subset _ _).trans sub,
       by rw [card_erase_of_mem h,eq]; omega,fun he => ip (he (mem_erase.mpr ⟨ne.symm,hi⟩))⟩,
       erase_subset _ _⟩
+  let q := max j (s.card-j)
+  have lower (a : ↥D) : q ≤ (N a).card := by
+    by_cases h : s.card ≤ 2*j
+    · exact le_trans (by unfold q; omega : q ≤ j) (large a)
+    obtain ⟨ep,bound⟩ := mid.resolve_left h
+    obtain ⟨sub,eq,_⟩ := outsideMem.mp a.property
+    apply le_trans (show q ≤ a.val.card by unfold q; omega)
+    rw [← card_image_of_injOn a.val.erase_injOn]
+    apply card_le_card
+    intro b hb
+    obtain ⟨l,hl,rfl⟩ := mem_image.mp hb
+    have sz : (a.val.erase l).card = j := by rw [card_erase_of_mem hl,eq]; omega
+    refine (mem_bipartiteBelow _).mpr ⟨outsideMem.mpr
+      ⟨(erase_subset _ _).trans sub,sz,?_⟩,erase_subset _ _⟩
+    intro inside
+    have := card_le_card inside
+    rw [ep,card_empty] at this
+    omega
   have hall (U : Finset (↥D)) : U.card ≤ (U.biUnion N).card := by
     let V := U.image Subtype.val
     have vs : V ⊆ s.powersetCard (j+1) := by
@@ -268,18 +286,18 @@ theorem parent (P : Panel) (mid : s.card ≤ 2*j) (pos : 0 < j) :
       exact (mem_filter.mp a.property).1
     have card : V.card = U.card := card_image_of_injective _ Subtype.val_injective
     rw [← card]
-    apply le_of_mul_le_mul_right _ pos
+    apply le_of_mul_le_mul_right _ (show 0 < q by unfold q; omega)
     apply card_mul_le_card_mul' (· ⊆ ·)
     · intro b hb
       obtain ⟨a,ha,rfl⟩ := mem_image.mp hb
-      apply (large a).trans
+      apply (lower a).trans
       apply card_le_card
       exact fun _ h => (mem_bipartiteBelow _).mpr
         ⟨mem_biUnion.mpr ⟨a,ha,h⟩,((mem_bipartiteBelow _).mp h).2⟩
     intro b hb
     obtain ⟨a,_,h⟩ := mem_biUnion.mp hb
     obtain ⟨bs,sz,_⟩ := outsideMem.mp ((mem_bipartiteBelow _).mp h).1
-    exact (degree vs sz bs).trans (by omega)
+    exact (degree vs sz bs).trans (le_max_right _ _)
   obtain ⟨f,inj,ok⟩ := (all_card_le_biUnion_card_iff_existsInjective' N).mp hall
   let g := fun a : Panel => if h : a ∈ D then f ⟨a,h⟩ else ∅
   refine ⟨g,?_,?_⟩
@@ -300,17 +318,20 @@ def Chains (s P : Panel) (h j : ℕ) (f : Panel → Panel) :=
   ∀ a ⊆ s, ¬a ⊆ P → h ≤ a.card → ∀ b ⊆ s, ¬b ⊆ P →
     a.card ≤ b.card → b.card ≤ j → f a = f b → a ⊆ b
 
-theorem chains (P : Panel) (h : ℕ) (mid : s.card ≤ 2*h) (pos : 0 < h)
-    (j : ℕ) (hj : h ≤ j) : ∃ f, Chains s P h j f := by
+theorem anchored (P : Panel) (h : ℕ) (mid : s.card ≤ 2*h ∨ (P = ∅ ∧ s.card ≤ 2*h+1)) (pos : 0 < h)
+    (j : ℕ) (hj : h ≤ j) : ∃ f : Panel → Panel, (∀ a : Panel, a.card = h → f a = a) ∧ Chains s P h j f := by
   induction j, hj using Nat.le_induction with
   | base =>
-    exact ⟨id,⟨fun a sub no l u => outsideMem.mpr ⟨sub,le_antisymm u l,no⟩,
+    exact ⟨id,fun _ _ => rfl,⟨fun a sub no l u => outsideMem.mpr ⟨sub,le_antisymm u l,no⟩,
       fun _ _ _ _ _ _ _ _ _ eq => by change _ = _ at eq; exact le_of_eq eq⟩⟩
   | succ k hk ih =>
-    obtain ⟨f,c,g⟩ := ih
-    obtain ⟨p,inj,ok⟩ := parent P (by omega : s.card ≤ 2*k) (by omega)
+    obtain ⟨f,fix,c,g⟩ := ih
+    obtain ⟨p,inj,ok⟩ := parent (s := s) (j := k) P
+      (mid.imp (by omega) (fun u => ⟨u.1,by omega⟩)) (by omega)
     let t := fun a : Panel => if a.card = k+1 then f (p a) else f a
-    refine ⟨t,?_,?_⟩
+    refine ⟨t,?_,?_,?_⟩
+    · intro a e
+      simp only [t,if_neg (show a.card ≠ k+1 by omega),fix a e]
     · intro a sub no l u
       unfold t
       split
@@ -334,6 +355,12 @@ theorem chains (P : Panel) (h : ℕ) (mid : s.card ≤ 2*h) (pos : 0 < h)
     have ae : a.card ≠ k+1 := by omega
     simp only [t,if_neg ae,if_neg be] at eq
     exact g _ sa na la _ sb nb ab (by omega) eq
+
+theorem chains (P : Panel) (h : ℕ) (mid : s.card ≤ 2*h) (pos : 0 < h)
+    (j : ℕ) (hj : h ≤ j) : ∃ f, Chains s P h j f := by
+  obtain ⟨f,_,c⟩ := anchored (s := s) P h (Or.inl mid) pos j hj
+  exact ⟨f,c⟩
+
 def track (s : Panel) (w : World) (h j : ℕ) (f : Panel → Panel) (C : Family) :=
   ∀ t ⊆ s, h ≤ t.card → t.card ≤ j → (∃ p, w p ∧ ¬p t) → f t ∈ C
 
