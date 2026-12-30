@@ -130,17 +130,17 @@ theorem target {f : Panel → Panel} (L : Layer s h r f) (size : h ≤ s.card) (
   exact ⟨f a,L.1 a sa le,fun _ g b sb sz nb =>
     ⟨a,sa,least b (mem_filter.mpr ⟨mem_powerset.mpr sb,sz,nb⟩),g,bad⟩⟩
 
-theorem frequency (C : Family) (m : ℕ) {c : Panel} (hc : c ∈ C) :
+theorem frequency {α : Type} [DecidableEq α] (C : Finset α) (m : ℕ) {c : α} (hc : c ∈ C) :
     (C.powersetCard m).card * m ≤
       C.card * ((C.powersetCard m).filter fun D => c ∈ D).card := by
   cases m with
   | zero => simp
   | succ m =>
-    have inj : Set.InjOn (fun D : Family => insert c D) ((C.erase c).powersetCard m) := by
+    have inj : Set.InjOn (fun D : Finset α => insert c D) ((C.erase c).powersetCard m) := by
       intro A ha B hb eq
       have nA : c ∉ A := fun h => not_mem_erase _ _ ((mem_powersetCard.mp ha).1 h)
       have nB : c ∉ B := fun h => not_mem_erase _ _ ((mem_powersetCard.mp hb).1 h)
-      simpa [nA,nB] using congrArg (fun D : Family => D.erase c) eq
+      simpa [nA,nB] using congrArg (fun D : Finset α => D.erase c) eq
     have sub : ((C.erase c).powersetCard m).image (fun D => insert c D) ⊆
         (C.powersetCard (m+1)).filter fun D => c ∈ D := by
       intro A ha
