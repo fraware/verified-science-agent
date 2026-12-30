@@ -4,14 +4,19 @@ cd "$(dirname "$0")"
 python inputs.py
 python row.py
 python compiler_fixture.py
-files=(Table1.lean Compatibility.lean Median.lean Row.lean Projection.lean Regions.lean Minimum.lean Divergence.lean)
+files=(Table1.lean Compatibility.lean Median.lean Row.lean Projection.lean Regions.lean Minimum.lean Divergence.lean Adaptive.lean Faces.lean Subdivision.lean)
 # Fetch only transitive imports of the checked proofs.
 MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
-mapfile -t imports < <(awk '/^import / {print $2}' "${files[@]}" | sort -u)
+mapfile -t imports < <(awk '/^import Mathlib/ {print $2}' "${files[@]}" | sort -u)
 lake exe cache get "${imports[@]}"
+mkdir -p .lake/build/lib/lean
 : > axioms.log
 for f in "${files[@]}"; do
-  lake env lean -t0 -DwarningAsError=true "$f" | tee -a axioms.log
+  args=()
+  if [[ $f == Minimum.lean ]]; then
+    args=(-o .lake/build/lib/lean/Minimum.olean)
+  fi
+  lake env lean -t0 -DwarningAsError=true "${args[@]}" "$f" | tee -a axioms.log
 done
 if grep -Eq 'sorryAx|ofReduceBool|implemented_by' axioms.log; then exit 1; fi
 # Require explicit dependency reports for the public results.
@@ -35,6 +40,12 @@ for result in attainable exact_radius fixed_shift_iff relaxed_shift_iff panel_ex
   Bounds.bracket Bounds.tangent Bounds.pooled Bounds.term \
   Bounds.enforce Bounds.positiveSpan Bounds.bisect Bounds.interval \
   Bounds.relativeCost \
+  Adaptive.shrink Adaptive.layers Adaptive.upper Adaptive.binomial \
+  Adaptive.sharp Adaptive.eventual Faces.force Faces.lower \
+  Faces.synthesize Faces.isFace Faces.leastFace Faces.gapRank \
+  Faces.dimensionDrop Faces.facetEquiv Faces.minimum Faces.empty \
+  Faces.localIff Faces.sumMinimum Pool.logSpec Pool.termSpec \
+  Pool.splitIff Pool.correct Pool.width \
   Median.universal_iff Median.hull_iff Median.projection_iff Median.counterexample \
   Row.center_votes Row.witnesses Row.minima Row.gaps Row.pairwise_only \
   Row.fullMin Row.thresholds Row.hiddenWindow Row.oneMillisecond; do
