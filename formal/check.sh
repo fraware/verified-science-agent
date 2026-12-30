@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 python inputs.py
 python row.py
 python compiler_fixture.py
-files=(Table1.lean Compatibility.lean Median.lean Row.lean Projection.lean Regions.lean)
+files=(Table1.lean Compatibility.lean Median.lean Row.lean Projection.lean Regions.lean Minimum.lean Divergence.lean)
 # Fetch only transitive imports of the checked proofs.
 MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
 mapfile -t imports < <(awk '/^import / {print $2}' "${files[@]}" | sort -u)
@@ -27,11 +27,20 @@ for result in attainable exact_radius fixed_shift_iff relaxed_shift_iff panel_ex
   Regions.sizeBound Regions.transversals Regions.localCover Regions.robustIff Regions.combination \
   Aggregation.pooled Aggregation.squareBand Aggregation.worst Aggregation.pooledWeights \
   Oracle.baseline Oracle.flip Oracle.queryLower Oracle.different Oracle.recover \
+  Minimize.testIff Minimize.reduceSpec Minimize.mark Minimize.optimal \
+  Minimize.certifyIff Minimize.runCorrect Smallest.codes Smallest.rigid \
+  Smallest.profile Smallest.flip Smallest.lower Smallest.sizes \
+  Smallest.maximal Smallest.covered Smallest.threshold Smallest.upper \
+  Smallest.exactLower Smallest.account Smallest.dualSize Smallest.adaptive Smallest.traceCover \
+  Bounds.bracket Bounds.tangent Bounds.pooled Bounds.term \
+  Bounds.enforce Bounds.positiveSpan Bounds.bisect Bounds.interval \
+  Bounds.relativeCost \
   Median.universal_iff Median.hull_iff Median.projection_iff Median.counterexample \
   Row.center_votes Row.witnesses Row.minima Row.gaps Row.pairwise_only \
   Row.fullMin Row.thresholds Row.hiddenWindow Row.oneMillisecond; do
   expected='[propext, Classical.choice, Quot.sound]'
-  if [[ $result == Compatibility.coverMinimum || $result == Oracle.recover ]]; then
+  if [[ $result == Compatibility.coverMinimum || $result == Oracle.recover ||
+        $result == Smallest.covered || $result == Smallest.maximal || $result == Smallest.account ]]; then
     expected='[propext, Quot.sound]'
   fi
   grep -Fxq "'VSA.$result' depends on axioms: $expected" axioms.log || {

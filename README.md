@@ -35,6 +35,8 @@ If the two models use different dataset weights, at least **6.98%** of total wei
 
 [Executable Lean compiler and minimum representations](formal/Regions.md) · [Exact solver comparison](research/uncertainty/regions.md). In effective dimension r, reconstructing all conflicts from subset feasibility bits has sharp worst-case query order Θ(n^(r+1)) for fixed r.
 
+[Smallest conflicts and signed affine representations](formal/Minimum.md) · [Pooled KL and larger solver trials](research/uncertainty/minimum.md). With only feasibility bits and fixed positive dimension r, finding one smallest conflict or certifying feasibility costs exactly C(n,r)+1 queries for sufficiently large n.
+
 [Lean proof and sharp interval bound](formal/README.md) · [Check the proof and replay instructions](research/uncertainty/table1/) · [Inspect all six archived runs](https://github.com/SakanaAI/AI-Scientist/tree/22eb79b747d6df6cef821d495b5e99996c9771ee/example_papers/grid_based_noise_adaptation)
 
 ## Try a published comparison

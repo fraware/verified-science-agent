@@ -381,3 +381,303 @@ def runArchive : Bool :=
   accepts cs s (1/2,0) && accepts cs s (1/4,6/10000)
 #guard runArchive
 end VSA.Compiler
+
+namespace VSA.Minimize
+open VSA.Compiler
+abbrev Vec := ℕ → ℚ
+abbrev Point := ℕ → ℝ
+structure Model where
+  dim : ℕ
+  coeff : ℕ → Vec
+  labels : ℕ → Finset ℕ
+  frame : List (Vec × ℚ)
+
+variable (M : Model)
+
+def row (v : Vec) (b : ℚ) : Row Unit := ⟨∅,v,fun _ => b⟩
+noncomputable def val (v : Vec) (x : Point) : ℝ :=
+  ∑ k ∈ Finset.range M.dim, (v k : ℝ)*x k
+
+/-- Fixed constraints have nonpositive right sides after homogenization.
+Include -t ≤ -1 for the affine scale. -/
+def Dom (x : Point) := ∀ d ∈ M.frame, val M d.1 x ≤ -(↑|d.2| : ℝ)
+def Good (ids : List ℕ) (s : Finset ℕ) (x : Point) :=
+  ∀ j ∈ ids, M.labels j ⊆ s → val M (M.coeff j) x ≤ 0
+def Private (ids : List ℕ) (i : ℕ) (x : Point) :=
+  Dom M x ∧ 0 < val M (M.coeff i) x ∧
+  ∀ j ∈ ids, j ≠ i → M.labels j ⊆ M.labels i → val M (M.coeff j) x ≤ 0
+
+def test (ids : List ℕ) (i : ℕ) : Bool :=
+  let rows := (M.frame.map fun d => row d.1 (-|d.2|)) ++
+    [row (fun k => -(M.coeff i k)) (-1)] ++
+    ((ids.filter fun j => decide (j ≠ i ∧ M.labels j ⊆ M.labels i)).map
+      fun j => row (M.coeff j) 0)
+  accepts (compile M.dim rows) ∅ ()
+
+def reduce : List ℕ → List ℕ → List ℕ
+  | [], ids => ids
+  | i::todo, ids => reduce todo (if test M ids i then ids else ids.filter (· != i))
+
+def minimize (ids : List ℕ) := (reduce M ids ids).toFinset
+
+theorem slackEq (v : Vec) (b : ℚ) (x : Point) (n : ℕ) :
+    slack (row v b) () x n = (b : ℝ) - ∑ k ∈ Finset.range n, (v k : ℝ)*x k := by
+  induction n with
+  | zero => simp [slack,row]
+  | succ n ih =>
+    rw [slack,ih,Finset.sum_range_succ]
+    simp only [row]
+    ring
+
+theorem linear (v : Vec) (x y : Point) (a b : ℝ) :
+    val M v (fun k => a*x k + b*y k) = a*val M v x + b*val M v y := by
+  simp only [val, Finset.mul_sum, ← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro i _
+  ring
+
+theorem scale (v : Vec) (x : Point) (a : ℝ) :
+    val M v (fun k => a*x k) = a*val M v x := by
+  simpa using linear M v x x a 0
+
+theorem scaledDom {x : Point} {a : ℝ} (h : Dom M x) (ha : 1 ≤ a) :
+    Dom M (fun k => a*x k) := by
+  intro d hd
+  rw [scale]
+  have z : (0:ℝ) ≤ ↑|d.2| := by exact_mod_cast abs_nonneg d.2
+  nlinarith [h d hd]
+
+theorem testIff (ids : List ℕ) (i : ℕ) :
+    test M ids i = true ↔ ∃ x, Private M ids i x := by
+  have neg (x : Point) :
+      val M (fun k => -(M.coeff i k)) x = -val M (M.coeff i) x := by
+    simp [val,neg_mul,Finset.sum_neg_distrib]
+  unfold test
+  rw [correct]
+  unfold Fits
+  simp only [List.forall_mem_append,List.forall_mem_map,List.forall_mem_singleton]
+  simp only [List.mem_filter,decide_eq_true_eq,and_imp]
+  constructor
+  · rintro ⟨x,h⟩
+    refine ⟨x,?_,?_,?_⟩
+    · intro d hd
+      have e := h.1.1 d hd (Finset.empty_subset _)
+      simpa [slackEq,val] using e
+    · have e := h.1.2 (Finset.empty_subset _)
+      rw [slackEq, Rat.cast_neg, Rat.cast_one] at e
+      have hneg := neg x
+      unfold val at *
+      linarith
+    · intro j hj ne sub
+      have e := h.2 j hj ne sub (Finset.empty_subset _)
+      simpa [slackEq,val] using e
+  rintro ⟨x,hx,pos,ok⟩
+  let a := max 1 (val M (M.coeff i) x)⁻¹
+  have ha : 1 ≤ a := le_max_left _ _
+  let y : Point := fun k => a*x k
+  refine ⟨y,⟨?_,?_⟩,?_⟩
+  · intro d hd _
+    simpa [slackEq,val,y] using scaledDom M hx ha d hd
+  · intro _
+    have bound : 1 ≤ a * val M (M.coeff i) x :=
+      (inv_mul_cancel₀ pos.ne').symm.le.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) pos.le)
+    have hneg := neg y
+    have e : val M (M.coeff i) y = a * val M (M.coeff i) x := scale M _ _ _
+    rw [slackEq,Rat.cast_neg,Rat.cast_one]
+    unfold val at *
+    linarith
+  · intro j hj ne sub _
+    have le : val M (M.coeff j) y ≤ 0 := by
+      unfold y
+      rw [scale]
+      exact mul_nonpos_of_nonneg_of_nonpos (by linarith) (ok j hj ne sub)
+    simpa [slackEq,val] using le
+
+theorem reduceSpec (todo ids : List ℕ) :
+    reduce M todo ids ⊆ ids ∧
+    (∀ s x, Dom M x → (Good M (reduce M todo ids) s x ↔ Good M ids s x)) ∧
+    ∀ i ∈ reduce M todo ids, i ∈ todo → ∃ x, Private M (reduce M todo ids) i x := by
+  induction todo generalizing ids with
+  | nil => simp [reduce]
+  | cons i todo ih =>
+    rw [reduce]
+    split
+    next yes =>
+      obtain ⟨sub,eq,priv⟩ := ih ids
+      refine ⟨sub,eq,?_⟩
+      intro j hj mem
+      rcases List.mem_cons.mp mem with e|m
+      · subst j
+        obtain ⟨x,d,p,h⟩ := (testIff M ids i).mp yes
+        exact ⟨x,d,p,fun k hk => h k (sub hk)⟩
+      exact priv j hj m
+    next no =>
+      obtain ⟨sub,eq,priv⟩ := ih (ids.filter (· != i))
+      refine ⟨fun _ h => (List.mem_filter.mp (sub h)).1,?_,?_⟩
+      · intro s x d
+        rw [eq s x d]
+        constructor
+        · intro good j hj hjsub
+          by_cases e : j = i
+          · subst j
+            by_contra! p
+            apply no
+            apply (testIff M ids i).mpr
+            exact ⟨x,d,p,fun k hk ne ss => good k
+              (List.mem_filter.mpr ⟨hk,by simpa using ne⟩) (ss.trans hjsub)⟩
+          exact good j (List.mem_filter.mpr ⟨hj,by simpa using e⟩) hjsub
+        exact fun good j hj => good j (List.mem_filter.mp hj).1
+      · intro j hj mem
+        have ne : j ≠ i := by simpa using (List.mem_filter.mp (sub hj)).2
+        exact priv j hj ((List.mem_cons.mp mem).resolve_left ne)
+
+end VSA.Minimize
+#print axioms VSA.Minimize.testIff
+#print axioms VSA.Minimize.reduceSpec
+
+namespace VSA.Minimize
+variable (M : Model)
+
+def Anchors (ids : List ℕ) :=
+  ∀ i ∈ ids, ∃ z, Dom M z ∧ ∀ j ∈ ids, M.labels j ⊆ M.labels i →
+    val M (M.coeff j) z ≤ -1
+
+theorem addDom {x y : Point} {a : ℝ} (hx : Dom M x) (hy : Dom M y)
+    (ha : 0 ≤ a) : Dom M (fun k => x k + a*y k) := by
+  intro d hd
+  have e := linear M d.1 x y 1 a
+  simp only [one_mul] at e
+  rw [e]
+  have z : (0:ℝ) ≤ ↑|d.2| := by exact_mod_cast abs_nonneg d.2
+  exact add_le_of_le_of_nonpos (hx d hd)
+    (mul_nonpos_of_nonneg_of_nonpos ha ((hy d hd).trans (neg_nonpos.mpr z)))
+
+def Mark (ids : List ℕ) (i : ℕ) (x : Point) :=
+  Dom M x ∧ val M (M.coeff i) x = 1 ∧
+  ∀ j ∈ ids, j ≠ i → M.labels j ⊆ M.labels i → val M (M.coeff j) x ≤ -1
+
+theorem mark (ids : List ℕ) (h : Anchors M (reduce M ids ids))
+    (i : ℕ) (hi : i ∈ reduce M ids ids) :
+    ∃ x, Mark M (reduce M ids ids) i x := by
+  obtain ⟨sub,_,priv⟩ := reduceSpec M ids ids
+  obtain ⟨x,dx,pos,ok⟩ := priv i hi (sub hi)
+  obtain ⟨z,dz,neg⟩ := h i hi
+  let a := (1-val M (M.coeff i) z)/val M (M.coeff i) x
+  have ha : 0 ≤ a := div_nonneg (by linarith [neg i hi (Finset.Subset.refl _)]) pos.le
+  have e (v : Vec) : val M v (fun k => z k + a*x k) = val M v z + a*val M v x := by
+    simpa using linear M v z x 1 a
+  refine ⟨_,addDom M dz dx ha,?_,?_⟩
+  · rw [e,show a * val M (M.coeff i) x = _ from div_mul_cancel₀ _ pos.ne']
+    ring
+  intro j hj ne ss
+  rw [e]
+  exact add_le_of_le_of_nonpos (neg j hj ss)
+    (mul_nonpos_of_nonneg_of_nonpos ha (ok j hj ne ss))
+
+/-- Competing tests need only be closed under addition on rejection.
+Their coefficients and labels need not occur in the input. -/
+theorem optimal {J : Type} [Fintype J] (ids : List ℕ)
+    (h : Anchors M (reduce M ids ids)) (lab : J → Finset ℕ) (ok : J → Point → Prop)
+    (closed : ∀ j x y, ¬ ok j x → ¬ ok j y → ¬ ok j (fun k => x k + y k))
+    (eq : ∀ s x, Dom M x → (Good M ids s x ↔ ∀ j, lab j ⊆ s → ok j x)) :
+    (minimize M ids).card ≤ Fintype.card J := by
+  classical
+  let I := ↥(minimize M ids)
+  let out := reduce M ids ids
+  have mem (i : I) : i.val ∈ out := List.mem_toFinset.mp i.property
+  choose x hx using fun i : I => mark M ids h i.val (mem i)
+  have iff' (s : Finset ℕ) (y : Point) (d : Dom M y) :=
+    ((reduceSpec M ids ids).2.1 s y d).trans (eq s y d)
+  have find (i : I) : ∃ j, lab j = M.labels i.val ∧ ¬ ok j (x i) := by
+    have ng : ¬ Good M out (M.labels i.val) (x i) := by
+      intro g
+      linarith [g i.val (mem i) (Finset.Subset.refl _),(hx i).2.1]
+    rw [show out = reduce M ids ids from rfl,iff' _ _ (hx i).1] at ng
+    push_neg at ng
+    obtain ⟨j,s,bad⟩ := ng
+    refine ⟨j,Finset.Subset.antisymm s ?_,bad⟩
+    by_contra n
+    apply bad
+    apply (iff' _ _ (hx i).1).mp _ j (Finset.Subset.refl _)
+    intro k hk sk
+    have ne : k ≠ i.val := by intro eqk; rw [eqk] at sk; exact n sk
+    exact ((hx i).2.2 k hk ne (sk.trans s)).trans (by norm_num)
+  choose f hf using find
+  rw [← Fintype.card_coe]
+  apply Fintype.card_le_of_injective f
+  intro i j e
+  by_contra ne
+  have same := (hf i).1.symm.trans ((congrArg lab e).trans (hf j).1)
+  have d : Dom M (fun k => x i k + x j k) := by
+    simpa using addDom M (hx i).1 (hx j).1 (zero_le_one : (0:ℝ) ≤ 1)
+  apply closed (f i) _ _ (hf i).2 (e.symm ▸ (hf j).2)
+  apply (iff' (M.labels i.val) _ d).mp _ (f i) (hf i).1.le
+  intro k hk sub
+  have lin := linear M (M.coeff k) (x i) (x j) 1 1
+  simp only [one_mul] at lin
+  rw [lin]
+  have bound (u : I) (su : M.labels k ⊆ M.labels u.val) :
+      val M (M.coeff k) (x u) ≤ 1 := by
+    by_cases b : k = u.val
+    · rw [b,(hx u).2.1]
+    linarith [(hx u).2.2 k hk b su]
+  have sj := sub.trans same.le
+  by_cases b : k = i.val
+  · have c : k ≠ j.val := fun a => ne (Subtype.ext (b.symm.trans a))
+    linarith [bound i sub,(hx j).2.2 k hk c sj]
+  linarith [bound j sj,(hx i).2.2 k hk b sub]
+
+end VSA.Minimize
+#print axioms VSA.Minimize.mark
+#print axioms VSA.Minimize.optimal
+
+namespace VSA.Minimize
+open VSA.Compiler
+def certify (M : Model) (ids : List ℕ) : Bool :=
+  ids.all fun i => accepts (compile M.dim (
+    (M.frame.map fun d => row d.1 (-|d.2|)) ++
+    ((ids.filter fun j => decide (M.labels j ⊆ M.labels i)).map
+      fun j => row (M.coeff j) (-1)))) ∅ ()
+
+theorem certifyIff (M : Model) (ids : List ℕ) :
+    certify M ids = true ↔ Anchors M ids := by
+  simp only [certify,List.all_eq_true,correct,Fits,List.forall_mem_append,
+    List.forall_mem_map,List.mem_filter,decide_eq_true_eq,and_imp]
+  unfold Anchors Dom
+  simp [show ∀ v b x, slack (row v b) () x M.dim = (b : ℝ) - val M v x
+    from fun v b x => slackEq v b x M.dim,sub_nonneg,show ∀ v b, (row v b).uses = ∅ from fun _ _ => rfl]
+
+private def demo : Model where
+  dim := 3
+  labels := fun _ => {0}
+  coeff := fun i k => if k = 2 then (if i = 2 then 2 else 1)
+    else if k = i ∨ i = 2 then -1 else 0
+  frame := [(fun k => if k = 2 then -1 else 0,1)]
+
+#guard (minimize demo [0,1,2]).card == 2
+#guard certify demo (reduce demo [0,1,2] [0,1,2])
+end VSA.Minimize
+#print axioms VSA.Minimize.certifyIff
+
+namespace VSA.Minimize
+
+def run (M : Model) (ids : List ℕ) : Finset ℕ × Bool :=
+  let out := reduce M ids ids
+  (out.toFinset, certify M out)
+
+theorem runCorrect (M : Model) (ids : List ℕ) :
+    (∀ s x, Dom M x → ((∀ j ∈ (run M ids).1, M.labels j ⊆ s →
+      val M (M.coeff j) x ≤ 0) ↔ Good M ids s x)) ∧
+    ((run M ids).2 = true → ∀ {J : Type} [Fintype J] (lab : J → Finset ℕ)
+      (ok : J → Point → Prop),
+      (∀ j x y, ¬ ok j x → ¬ ok j y → ¬ ok j (fun k => x k + y k)) →
+      (∀ s x, Dom M x → (Good M ids s x ↔ ∀ j, lab j ⊆ s → ok j x)) →
+      (run M ids).1.card ≤ Fintype.card J) := by
+  constructor
+  · intro s x d
+    simpa only [run,List.mem_toFinset,Good] using (reduceSpec M ids ids).2.1 s x d
+  intro flag J inst lab ok cl eq
+  exact optimal M ids ((certifyIff M _).mp flag) lab ok cl eq
+
+end VSA.Minimize
+#print axioms VSA.Minimize.runCorrect
