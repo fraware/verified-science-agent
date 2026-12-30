@@ -28,7 +28,7 @@ theorem ordering (s : Panel) : ∃ A, Order s A s.card := by
       · exact u.mono ij
       · exact (show F i ⊆ F n from u.mono (by omega)).trans ab
       · omega
-      · exact le_rfl
+      · exact Finset.Subset.refl _
     · intro i
       split
       · exact u.sub _
@@ -435,7 +435,7 @@ theorem eight (o : Order s A 8) (eq : s.card = 8)
 theorem complete (o : Order s A n) (eq : s.card = n) (lo : 4 ≤ n) (hi : n < 20)
     (inv : ∀ p, w p → Valid s 1 p ∧ Groups A (count n) n p) : Win s w (n/2+1) := by
   by_cases e : n = 8
-  · subst n
+  · subst e
     exact eight o eq inv
   have pos : 0 < count n := by unfold count extra; split_ifs <;> omega
   apply execute o (smallPlan lo hi e)
@@ -580,3 +580,19 @@ theorem smallCase (s : Panel) (lo : 4 ≤ s.card) (hi : s.card < 20) :
         le_rfl le_rfl _ (singleton_subset_iff.mpr hx) (card_singleton _))
     rw [card_powersetCard,Nat.choose_one_right,card_sdiff (o.sub _),o.size _ (by omega)]
     omega
+
+theorem rankOne (s : Panel) (lo : 4 ≤ s.card) : Win s (Valid s 1) (s.card+1) := by
+  by_cases small : s.card < 20
+  · exact smallCase s lo small
+  let L := s.card/4
+  have bound : s.card ≤ 2^L := by
+    have := Adaptive.square L (by omega)
+    exact le_trans (show s.card ≤ L*L by
+      have := Nat.mul_le_mul_right L (by omega : 5 ≤ L)
+      omega) this
+  have win := binomial s 1 L (2*L) (by omega) (by decide) bound (by omega)
+    (by simp; omega) (by omega)
+  simpa using win
+end
+end VSA.Pairs
+#print axioms VSA.Pairs.rankOne
