@@ -1,5 +1,6 @@
 """Subset feasibility queries. The caller guarantees downward closure."""
 from itertools import combinations
+from math import comb
 
 
 def isolate(panel, fits):
@@ -30,12 +31,33 @@ def smallest(panel, fits, dimension):
     if type(dimension) is not int or dimension < 0:
         raise ValueError("Invalid dimension")
     panel = frozenset(panel)
-    if fits(panel):
+    labels = sorted(panel)
+    n = len(labels)
+    if not n:
+        return None if fits(panel) else panel
+    r = min(dimension, n)
+    if not r:
+        return None if fits(panel) else isolate(panel, fits)
+    paid, candidate = set(), None
+    for start in range(0, n-r, r+1):
+        block = labels[start:start+r+1]
+        if not fits(frozenset(block)):
+            candidate = frozenset(block)
+            break
+        paid.update(combinations(block, r))
+    for t in combinations(labels, r):
+        if t in paid or fits(frozenset(t)):
+            continue
+        if labels[0] in t:
+            for k in range(r):
+                for sub in combinations(labels, k):
+                    if not fits(frozenset(sub)):
+                        return frozenset(sub)
+        return frozenset(t)
+    if candidate is not None:
+        return candidate
+    if r == n or fits(panel):
         return None
-    for k in range(min(len(panel), dimension + 1)):
-        for t in combinations(sorted(panel), k):
-            if not fits(frozenset(t)):
-                return frozenset(t)
     result = isolate(panel, fits)
     if len(result) > dimension + 1:
         raise ValueError("Conflict exceeds promised bound")
@@ -75,3 +97,13 @@ def discover(panel, fits):
                 break
         else:
             return frozenset(edges), frozenset(passed)
+
+
+def tight_regime(n, r):
+    """Sufficient finite conditions for worst-case cost exactly C(n,r)+1."""
+    if not 0 < r < n:
+        return False
+    blocks = n//(r+1)
+    return (blocks*r >= (r+1)*(1+(n-1).bit_length())+1 and
+            blocks + comb(n-1, r-1) + sum(comb(n, k) for k in range(r))
+            <= comb(n, r)+1)

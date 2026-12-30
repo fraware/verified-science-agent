@@ -658,3 +658,26 @@ private def demo : Model where
 #guard certify demo (reduce demo [0,1,2] [0,1,2])
 end VSA.Minimize
 #print axioms VSA.Minimize.certifyIff
+
+namespace VSA.Minimize
+
+def run (M : Model) (ids : List ℕ) : Finset ℕ × Bool :=
+  let out := reduce M ids ids
+  (out.toFinset, certify M out)
+
+theorem runCorrect (M : Model) (ids : List ℕ) :
+    (∀ s x, Dom M x → ((∀ j ∈ (run M ids).1, M.labels j ⊆ s →
+      val M (M.coeff j) x ≤ 0) ↔ Good M ids s x)) ∧
+    ((run M ids).2 = true → ∀ {J : Type} [Fintype J] (lab : J → Finset ℕ)
+      (ok : J → Point → Prop),
+      (∀ j x y, ¬ ok j x → ¬ ok j y → ¬ ok j (fun k => x k + y k)) →
+      (∀ s x, Dom M x → (Good M ids s x ↔ ∀ j, lab j ⊆ s → ok j x)) →
+      (run M ids).1.card ≤ Fintype.card J) := by
+  constructor
+  · intro s x d
+    simpa only [run,List.mem_toFinset,Good] using (reduceSpec M ids ids).2.1 s x d
+  intro flag J inst lab ok cl eq
+  exact optimal M ids ((certifyIff M _).mp flag) lab ok cl eq
+
+end VSA.Minimize
+#print axioms VSA.Minimize.runCorrect

@@ -189,7 +189,7 @@ theorem threshold (P : Finset ℕ → Prop) (s : Finset ℕ) {r : ℕ} (h : r �
   constructor
   · intro test t sub le
     obtain ⟨u,hu,eq⟩ := Finset.exists_subset_card_eq
-      (show r - t.card ≤ (s \ t).card by rw [Finset.card_sdiff_of_subset sub]; omega)
+      (show r - t.card ≤ (s \ t).card by rw [Finset.card_sdiff sub]; omega)
     apply down t (t ∪ u) Finset.subset_union_left
     apply test
     apply Finset.mem_powersetCard.mpr
@@ -214,3 +214,40 @@ theorem upper (P : Finset ℕ → Prop) (s : Finset ℕ) {r : ℕ} (h : r ≤ s.
 end VSA.Smallest
 #print axioms VSA.Smallest.threshold
 #print axioms VSA.Smallest.upper
+
+namespace VSA.Smallest
+
+/-- Also distinguish the instance where every panel is feasible. -/
+theorem exactLower (r : ℕ) (hr : 0 < r) (s : Finset ℕ) (Q : Finset (Finset ℕ))
+    (dist : ∀ t ∈ s.powersetCard r, ∃ u ∈ Q, ¬ (fits r 0 u ↔ fits r (code t) u))
+    (allFit : ∃ u ∈ Q, ¬ fits r 0 u) :
+    s.card.choose r + 1 ≤ Q.card := by
+  obtain ⟨u,hu,fail⟩ := allFit
+  have bound : s.card.choose r ≤ (Q.erase u).card := by
+    apply lower r hr s
+    intro t ht
+    obtain ⟨v,hv,ne⟩ := dist t ht
+    refine ⟨v,Finset.mem_erase.mpr ⟨?_,hv⟩,ne⟩
+    intro e
+    subst v
+    exact ne (by rw [flip r hr (Finset.mem_powersetCard.mp ht).2]; simp [fail])
+  rw [← Finset.card_erase_add_one hu]
+  exact Nat.add_le_add_right bound 1
+
+/-- Each disjoint passing block pays for r further queries. The final
+failure (if any) pays for extraction by furnishing a candidate. -/
+theorem account {queries passed r total saved extra : ℕ}
+    (blocks : passed * (r+1) ≤ saved) (budget : extra ≤ passed*r + 1)
+    (cost : queries + saved ≤ passed + total + extra) :
+    queries ≤ total + 1 := by
+  rw [Nat.mul_add,Nat.mul_one] at blocks
+  omega
+
+theorem fallback {queries blocks star smaller total : ℕ}
+    (budget : blocks + star + smaller ≤ total + 1)
+    (cost : queries ≤ blocks + star + smaller) : queries ≤ total + 1 :=
+  cost.trans budget
+
+end VSA.Smallest
+#print axioms VSA.Smallest.exactLower
+#print axioms VSA.Smallest.account

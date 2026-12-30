@@ -1,6 +1,6 @@
 name = "VSA"
 version = "0.9.0"
-defaultTargets = ["Table1", "Compatibility", "Median", "Row", "Projection", "Regions"]
+defaultTargets = ["Table1", "Compatibility", "Median", "Row", "Projection", "Regions", "Minimum", "Divergence"]
 
 [[require]]
 name = "mathlib"
@@ -24,3 +24,9 @@ name = "Projection"
 
 [[lean_lib]]
 name = "Regions"
+
+[[lean_lib]]
+name = "Minimum"
+
+[[lean_lib]]
+name = "Divergence"
