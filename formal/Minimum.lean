@@ -145,7 +145,7 @@ def Minimum (P : Finset ℕ → Prop) (s : Finset ℕ) (k : ℕ) :=
 theorem sizes {r : ℕ} (hr : 0 < r) {s t : Finset ℕ}
     (big : r < s.card) (sub : t ⊆ s) (ht : t.card = r) :
     Minimum (fits r 0) s (r+1) ∧ Minimum (fits r (code t)) s r := by
-  obtain ⟨u,hu,eq⟩ := Finset.exists_subset_cardinality_eq big
+  obtain ⟨u,hu,eq⟩ := Finset.exists_subset_card_eq (show r+1 ≤ s.card from big)
   refine ⟨⟨⟨u,hu,?_,eq⟩,?_⟩,⟨⟨t,sub,?_,ht⟩,?_⟩⟩
   · rw [profile r hr,eq]
     simp

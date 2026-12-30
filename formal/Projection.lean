@@ -630,3 +630,31 @@ theorem optimal {J : Type} [Fintype J] (ids : List ℕ)
 end VSA.Minimize
 #print axioms VSA.Minimize.mark
 #print axioms VSA.Minimize.optimal
+
+namespace VSA.Minimize
+open VSA.Compiler
+def certify (M : Model) (ids : List ℕ) : Bool :=
+  ids.all fun i => accepts (compile M.dim (
+    (M.frame.map fun d => row d.1 (-|d.2|)) ++
+    ((ids.filter fun j => decide (M.labels j ⊆ M.labels i)).map
+      fun j => row (M.coeff j) (-1)))) ∅ ()
+
+theorem certifyIff (M : Model) (ids : List ℕ) :
+    certify M ids = true ↔ Anchors M ids := by
+  simp only [certify,List.all_eq_true,correct,Fits,List.forall_mem_append,
+    List.forall_mem_map,List.mem_filter,decide_eq_true_eq,and_imp]
+  unfold Anchors Dom
+  simp [row,show ∀ v b x, slack (row v b) () x M.dim = (b : ℝ) - val M v x
+    from fun v b x => slackEq v b x M.dim,sub_nonneg]
+
+private def demo : Model where
+  dim := 3
+  labels := fun _ => {0}
+  coeff := fun i k => if k = 2 then (if i = 2 then 2 else 1)
+    else if k = i ∨ i = 2 then -1 else 0
+  frame := [(fun k => if k = 2 then -1 else 0,1)]
+
+#guard (minimize demo [0,1,2]).card == 2
+#guard certify demo (reduce demo [0,1,2] [0,1,2])
+end VSA.Minimize
+#print axioms VSA.Minimize.certifyIff
