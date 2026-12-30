@@ -85,14 +85,14 @@ theorem sound (g : GameData m) (d : Prices m) (pos : ∀ i, 0 ≤ d.fee i)
     by_cases h : a ∈ terminals g.s
     · exact atMost _ h
     cases a with
-    | none => exact le_rfl
+    | none => exact (h (by simp [terminals])).elim
     | some a =>
       have no : ¬a ⊆ g.s := by simpa [terminals,panel] using h
       -- Both the illegal answer and the empty state have zero credit.
       have z : value g d A (.leaf (some a)) = 0 := by
         simp [value,payoff,run,check,no,steps]
       rw [z]
-      unfold maximum
+      unfold stop maximum
       suffices hh : ∀ xs : List (Option Panel), (0 : ℚ) ≤ xs.foldr (fun a z => max (value g d A (.leaf a)) z) 0 from hh _
       intro xs
       induction xs with
@@ -103,7 +103,7 @@ theorem sound (g : GameData m) (d : Prices m) (pos : ∀ i, 0 ≤ d.fee i)
     have fee : 0 ≤ ∑ i ∈ A, d.fee i := sum_nonneg fun i _ => pos i
     let B := A.filter fun i => g.input i a
     let C := A.filter fun i => ¬g.input i a = true
-    have card : B.card + C.card = A.card := card_filter_add_card_filter_not ..
+    have card : B.card + C.card = A.card := filter_card_add_filter_neg_card_eq_card _
     rw [depth] at room
     by_cases bz : B = ∅
     · have eq : C = A := eq_of_subset_of_card_le (filter_subset _ _) (by simp [bz] at card; omega)
@@ -144,10 +144,10 @@ theorem upper (g : GameData m) (T : Fin n → Tree) (w : Fin n → ℚ) (k : ℕ
     (h : primal g T w k p c = true) : Achieves g k p c := by
   obtain ⟨ok,u,b⟩ := of_decide_eq_true h
   refine ⟨n,T,fun i => (w i : ℝ),fun i =>
-    ⟨(admissibleIff _ _).mp (ok i).1,Or.inl (ok i).2.1,by exact_mod_cast (ok i).2.2⟩,
-    by exact_mod_cast u,fun j => ⟨?_,?_⟩⟩
-  · exact_mod_cast (b j).1
-  exact_mod_cast (b j).2
+    ⟨(admissibleIff _ _).mp (ok i).1,Or.inl (ok i).2.1,by dsimp only; exact_mod_cast (ok i).2.2⟩,
+    by dsimp only; exact_mod_cast u,fun j => ⟨?_,?_⟩⟩
+  · dsimp only; exact_mod_cast (b j).1
+  dsimp only; exact_mod_cast (b j).2
 
 theorem lower (g : GameData m) (d : Prices m) (k : ℕ) (b : ℚ)
     (h : dual g d k b = true) (p c : ℝ) (mix : Achieves g k p c) :

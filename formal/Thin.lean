@@ -64,6 +64,7 @@ theorem restricted (d : Dense s (j+1) E) (mid : 2*(j+1) ≤ s.card) (n : ℕ)
     | succ n =>
       apply query a sa
       · apply ih n (by omega) (fun p h => v p h.1) _ _
+        rotate_left
         · obtain ⟨ans,g⟩ := fin
           exact ⟨ans,fun p h => g p h.1⟩
         apply Nat.le_of_lt_succ
@@ -117,7 +118,7 @@ theorem anchors {A : Panel} (sub : A ⊆ s) (sz : A.card = r+1)
       i,mem_inter.mpr ⟨mem_insert_self _ _,hi⟩⟩
   have inj : Set.InjOn (fun i => insert i a) L := by
     intro x hx y _ e
-    have m : x ∈ insert y a := e ▸ mem_insert_self _ _
+    have m : x ∈ insert y a := by rw [← show insert x a = insert y a from e]; exact mem_insert_self _ _
     exact (mem_insert.mp m).resolve_right (ok _ hx).2.1
   apply size.trans_le
   rw [← card_image_of_injOn inj]
@@ -131,7 +132,7 @@ theorem anchors {A : Panel} (sub : A ⊆ s) (sz : A.card = r+1)
 def Star (s B : Panel) (r : ℕ) (E : Family) :=
   B ∈ E ∧ ∀ i ∈ s \ B, (insert i B).powersetCard r ⊆ E
 
-theorem credit {B u : Panel} (star : Star s B r E) (bs : B ⊆ s) (sz : B.card = r) (us : u ⊆ s \ B)
+theorem credit {B u : Panel} (star : Star s B r E) (_bs : B ⊆ s) (sz : B.card = r) (us : u ⊆ s \ B)
     (v : Down w) (ok : ∀ p, w p → ∀ i ∈ u, p (insert i B)) :
     (remaining s w r E).card + u.card*r + (if u.Nonempty then 1 else 0) ≤ E.card := by
   let F := fun i => ((insert i B).powersetCard r).erase B
@@ -197,10 +198,12 @@ theorem insured (B : Panel) (bs : B ⊆ s) (sz : B.card = r) (star : Star s B r 
     intro u us w val ok room
     have v : Down w := fun p h => (val p h).1.1
     have cost := credit star bs sz us v ok
+    change (remaining s w r E).card + u.card*r + (if u.Nonempty then 1 else 0) ≤ E.card at cost
     have enough : u.card*2 ≤ u.card*r := Nat.mul_le_mul_left _ hr
     have tail : prune s r w (remaining s w r E).card := by
       intro z sub fin
       apply restricted d mid _ (fun p h => v p (sub p h)) _ _
+      rotate_left
       · obtain ⟨ans,g⟩ := fin
         exact ⟨ans,fun p h safe ok' => g p h ((val p (sub p h)).2 safe ok')⟩
       apply card_le_card
@@ -241,3 +244,77 @@ end VSA.Thin
 #print axioms VSA.Thin.insured
 #print axioms VSA.Thin.guess
 #print axioms VSA.Thin.anchors
+
+namespace VSA.Thin
+open Finset VSA.Adaptive VSA.Width VSA.Mix
+noncomputable section
+open Classical
+
+/-- Each seed has a set of rank-r answers it protects. Insured seeds
+also solve all inputs with no failure of size at most r. -/
+def Target (s : Panel) (r : ℕ) (D : Family) (full : Bool) (q : Oracle) :=
+  Valid s r q ∧ (Safe s (r-1) q → (∃ t ∈ D, ¬q t) ∨ (full = true ∧ Safe s r q))
+
+theorem protect {s B : Panel} {E : Family} {r : ℕ} (bs : B ⊆ s) (sz : B.card = r)
+    (star : Star s B r E) (d : Dense s r E) (hr : 2 ≤ r) (mid : 2*r ≤ s.card) :
+    Win s (Target s r E true) (E.card+1) := by
+  apply grow (insured B bs sz star d hr mid) le_rfl
+  rintro p ⟨v,h⟩
+  refine ⟨v,fun safe ok => ?_⟩
+  rcases h safe with ⟨t,m,bad⟩|g
+  · exact (bad (ok t m)).elim
+  exact g.2
+
+theorem lastGuess {s a : Panel} {E : Family} {j : ℕ} (d : Dense s (j+1) E)
+    (mid : 2*(j+1) ≤ s.card) (sa : a ⊆ s) (sz : a.card = j+1) :
+    Win s (Target s (j+1) (insert a E) false) E.card := by
+  apply grow (guess d mid a sa sz) le_rfl
+  intro p h
+  exact ⟨h.1,fun safe => (h.2 safe).resolve_right (fun k => Bool.false_ne_true k.1)⟩
+
+theorem balance {ι : Type} [Fintype ι] (s : Panel) (r : ℕ)
+    (D : ι → Family) (full : ι → Bool) (k : ι → ℕ) (w : ι → ℝ) (p : ℝ)
+    (win : ∀ i, Win s (Target s r (D i) (full i)) (k i))
+    (pos : ∀ i, 0 ≤ w i) (hi : p ≤ 1) (unit : ∑ i, w i = 1)
+    (mass : p ≤ ∑ i, if full i then w i else 0)
+    (hit : ∀ t ∈ s.powersetCard r, p ≤ ∑ i, if t ∈ D i then w i else 0) :
+    ∃ T : ι → Tree, (∀ i, legal s (T i) ∧ depth (T i) ≤ k i) ∧ Success s r T w p := by
+  unfold Win at win
+  choose T legalT costT solves using win
+  refine ⟨T,fun i => ⟨legalT i,costT i⟩,?_⟩
+  intro q v
+  have cmp (i) (h : Target s r (D i) (full i) q) :
+      w i * score s q (T i) = w i := by simp [score,solves i q h]
+  have zero (i) : 0 ≤ w i * score s q (T i) := by
+    unfold score
+    split <;> simp [pos i]
+  by_cases safe : Safe s (r-1) q
+  · by_cases g : Safe s r q
+    · apply mass.trans
+      apply sum_le_sum
+      intro i _
+      split
+      next h => exact (cmp i ⟨v,fun _ => Or.inr ⟨h,g⟩⟩).ge
+      exact zero i
+    unfold Safe at g
+    push_neg at g
+    obtain ⟨t,st,le,bad⟩ := g
+    have sz : t.card = r := by
+      by_contra ne
+      exact bad (safe t st (by omega))
+    apply (hit t (mem_powersetCard.mpr ⟨st,sz⟩)).trans
+    apply sum_le_sum
+    intro i _
+    split
+    next h => exact (cmp i ⟨v,fun _ => Or.inl ⟨t,h,bad⟩⟩).ge
+    exact zero i
+  exact hi.trans (unit.symm.le.trans (sum_le_sum fun i _ =>
+    (cmp i ⟨v,fun h => (safe h).elim⟩).ge))
+
+theorem interpolation (W k p : ℝ) :
+    W*p ≤ p*(k-1)+(1-p)*(k+1) ↔ (W+2)*p ≤ k+1 := by constructor <;> intro h <;> linarith
+end
+end VSA.Thin
+#print axioms VSA.Thin.balance
+#print axioms VSA.Thin.protect
+#print axioms VSA.Thin.lastGuess
