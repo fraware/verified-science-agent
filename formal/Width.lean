@@ -112,5 +112,98 @@ theorem boundary {D : Family} (sub : D ⊆ s.powersetCard (j+1))
   have e := (mem_sdiff.mp (rev (mem_sdiff.mpr ⟨ib,iu⟩))).1
   exact (mem_insert.mp e).elim (fun z => lb (z ▸ ib)) (not_mem_erase _ _)
 
+theorem strict (v : Down w) (le : 2*j+1 ≤ s.card)
+    (ne : (live s w (j+1)).Nonempty)
+    (slack : 2*j+1 < s.card ∨ ∃ t ∈ s.powersetCard (j+1), t ∉ live s w (j+1)) :
+    (live s w j).card < (live s w (j+1)).card := by
+  let D := live s w j
+  let E := live s w (j+1)
+  have ds : D ⊆ s.powersetCard j := filter_subset _ _
+  have sub (b) (h : b ∈ E) := below ds (mem.mp h).2.1
+  have bound (b) (h : b ∈ E) : (D.bipartiteBelow (· ⊆ ·) b).card ≤ j+1 :=
+    (card_le_card (sub b h)).trans (by simp [(mem.mp h).2.1])
+  have inc : D.card * (s.card-j) ≤ ∑ b ∈ E, (D.bipartiteBelow (· ⊆ ·) b).card := by
+    rw [← sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow]
+    simpa using (sum_le_sum (s := D) fun a h => incidence v h)
+  rcases slack with h|h
+  · have g : D.card * (s.card-j) ≤ E.card*(j+1) :=
+      inc.trans (by simpa using (sum_le_sum (s := E) bound))
+    exact lt_of_mul_lt_mul_right (g.trans_lt (Nat.mul_lt_mul_of_pos_left
+      (show j+1 < s.card-j by omega) (card_pos.mpr ne))) (Nat.zero_le _)
+  obtain ⟨b,hb,a,ha,t,ht,at',nt⟩ := boundary (show E ⊆ s.powersetCard (j+1)
+    from filter_subset _ _) ne h
+  have small : (D.bipartiteBelow (· ⊆ ·) b).card < j+1 := by
+    have ss : D.bipartiteBelow (· ⊆ ·) b ⊂ b.powersetCard j := by
+      refine ⟨sub b hb,fun rev => nt ?_⟩
+      exact up v ((mem_bipartiteBelow _).mp (rev ha)).1 at'
+        (mem_powersetCard.mp ht).1 (mem_powersetCard.mp ht).2
+    simpa [(mem.mp hb).2.1] using card_lt_card ss
+  have lt : D.card*(s.card-j) < E.card*(j+1) :=
+    inc.trans_lt (by simpa using (sum_lt_sum bound ⟨b,hb,small⟩))
+  exact lt_of_mul_lt_mul_right ((Nat.mul_le_mul_left D.card
+    (by omega : j+1 ≤ s.card-j)).trans_lt lt) (Nat.zero_le _)
+
+def Finish (s : Panel) (w : World) (k : ℕ) :=
+  ∃ ans, ∀ p, w p → Safe s k p → Solves s p ans
+
+theorem solved {t : Panel} (ts : t ⊆ s) (sz : t.card ≤ j+1)
+    (bad : ∀ p, w p → ¬p t) : Finish s w j :=
+  ⟨some t, fun p h pass => ⟨ts,bad p h,fun u hu lt => pass u hu (by omega)⟩⟩
+
+theorem clear (v : Down w) (size : j ≤ s.card) (e : live s w j = ∅)
+    (p : Oracle) (h : w p) : Safe s j p := by
+  intro t ht le
+  obtain ⟨a,hs,ta,eq⟩ := project ht le size
+  apply v p h t a ta
+  by_contra n
+  exact not_mem_empty a (e ▸ (mem.mpr ⟨hs,eq,p,h,n⟩ : a ∈ live s w j))
+
+theorem spends {a : Panel} (ha : a ∈ live s w j) :
+    (live s (fun p => w p ∧ p a) j).card < (live s w j).card := by
+  apply card_lt_card
+  refine ⟨?_,fun sub => ?_⟩
+  · intro b h
+    obtain ⟨u,t,p,hp,bad⟩ := mem.mp h
+    exact mem.mpr ⟨u,t,p,hp.1,bad⟩
+  obtain ⟨_,_,p,h,bad⟩ := mem.mp (sub ha)
+  exact bad h.2
+
+theorem descend (j n : ℕ) (v : Down w) (size : j ≤ s.card)
+    (mid : 2*j ≤ s.card+1)
+    (slack : 2*j ≤ s.card ∨ ∃ t ∈ s.powersetCard j, t ∉ live s w j)
+    (budget : (live s w j).card ≤ n) (finish : Finish s w j) : Win s w n := by
+  induction n generalizing w j with
+  | zero =>
+    obtain ⟨ans,h⟩ := finish
+    exact done ans fun p hp => h p hp (clear v size (card_eq_zero.mp (by omega)) p hp)
+  | succ n ih =>
+    rcases (live s w j).eq_empty_or_nonempty with e|ne
+    · obtain ⟨ans,h⟩ := finish
+      exact done ans fun p hp => h p hp (clear v size e p hp)
+    obtain ⟨a,ha⟩ := ne
+    obtain ⟨asub,eq,_⟩ := mem.mp ha
+    apply query a asub
+    · apply ih j (fun p h => v p h.1) size mid
+        (Or.inr ⟨a,mem_powersetCard.mpr ⟨asub,eq⟩,?_⟩)
+        (Nat.le_of_lt_succ ((spends ha).trans_le budget))
+      · obtain ⟨ans,h⟩ := finish
+        exact ⟨ans,fun p g => h p g.1⟩
+      intro m
+      obtain ⟨_,_,p,h,bad⟩ := mem.mp m
+      exact bad h.2
+    cases j with
+    | zero =>
+      exact done (some a) fun _ h => ⟨asub,h.2,fun _ _ lt => by omega⟩
+    | succ k =>
+      have lt := strict v (by omega : 2*k+1 ≤ s.card) ne (slack.imp_left (by omega))
+      apply ih k (fun p h => v p h.1) (by omega) (by omega) (Or.inl (by omega))
+        _ (solved asub eq.le fun _ h => h.2)
+      apply le_trans _ (Nat.le_of_lt_succ (lt.trans_le budget))
+      apply card_le_card
+      intro t ht
+      obtain ⟨u,t',p,h,bad⟩ := mem.mp ht
+      exact mem.mpr ⟨u,t',p,h.1,bad⟩
+
 end
 end VSA.Width
+#print axioms VSA.Width.descend
