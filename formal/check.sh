@@ -17,8 +17,10 @@ if grep -Eq 'sorryAx|ofReduceBool|implemented_by' axioms.log; then exit 1; fi
 for result in attainable exact_radius fixed_shift_iff relaxed_shift_iff panel_exclusion \
   fixed_frontier relaxed_frontier panel_radius Compatibility.hidden_iff \
   Compatibility.from_data Compatibility.panel_cutoff Compatibility.sharp \
+  Compatibility.nestedConflict Compatibility.criticalSubset \
   Median.universal_iff Median.hull_iff Median.projection_iff Median.counterexample \
-  Row.center_votes Row.witnesses Row.minima Row.gaps Row.pairwise_only; do
+  Row.center_votes Row.witnesses Row.minima Row.gaps Row.pairwise_only \
+  Row.fullMin Row.thresholds Row.hiddenWindow Row.oneMillisecond; do
   grep -Fxq "'VSA.$result' depends on axioms: [propext, Classical.choice, Quot.sound]" axioms.log || {
     echo "Missing or unexpected axiom dependencies for $result" >&2
     exit 1

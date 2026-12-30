@@ -40,6 +40,34 @@ The score was selected retrospectively. [The test](../tests/test_joint_row.py) v
 
 These are separate three-metric calculations. Neither optimum imposes evaluation loss. Both use the archived values as exact decimal inputs. Timing variation of less than one millisecond matters here. An unarchived trial, distinct weights by metric, pooled predictions or a different run mapping would change the question. This internal, retrospective exercise cannot identify the original computation or establish misconduct, sampling error or prevalence.
 
+## When a smaller conflict disappears
+
+Keep evaluation loss, KL, training time and the inference lower endpoint fixed. Increase only the inference ceiling by δ ≥ 0 seconds. Write a = minI − inferHi and b = fullI − inferHi, with exact constants in [Row.lean](Row.lean). The endpoints below are rounded for display.
+
+| Extra allowance | Smallest failing subset |
+|---|---|
+| 0 ≤ δ < a (about 0.811587 ms) | KL, training, inference |
+| a ≤ δ < b (about 1.170929 ms) | All four metrics. Every triple passes. |
+| b ≤ δ | None |
+
+At exactly **1 ms** of additional allowance the four datasets realize the sharp four-constraint Helly bound. This is a retrospective perturbation of one endpoint. The original printed row lies in the first regime. The interval length of about 0.359343 ms measures sensitivity to the chosen cap. It has no statistical interpretation.
+
+**Why the answer changes.** The three-metric optimum assigns zero weight to line. Imposing the loss interval changes the optimizer. On the four datasets, inference time satisfies the affine identity
+
+$$ I \\approx 0.408147502 + 0.005909477 L - 0.014769356 K - 0.002623637 T. $$
+
+Here L denotes evaluation loss and the coefficients shown are rounded. The identity with exact coefficients holds for every mixture. Its smallest possible right side uses the lower loss endpoint and both upper KL and training endpoints. The corresponding mixture is feasible, with weights approximately (0.3820743, 0.1124760, 0.4311571, 0.0742925). This gives a minimum inference time of 0.198720929488 seconds. The loss constraint accounts for the extra 0.359343 ms. At the lower threshold the KL and timing triple becomes feasible, while the other triples retain their original witnesses.
+
+The Lean theorems `fullMin`, `thresholds`, `hiddenWindow` and `oneMillisecond` certify attainment, both equivalences, the half-open interval and its concrete interior example. The exact minimax solver independently checks the triples and full row at both endpoints, one picosecond below each and at the interior example.
+
+### A fixed witness for an entire range of caps
+
+For a finite family of convex constraints in dimension d, vary one constraint monotonically with a real cap. Assume the joint optimum r is finite, attained, and every smaller cap fails. Then **one fixed subset containing the varying constraint and at most d others has exactly the same threshold**. This statement needs neither continuity in the cap nor unique optimizers.
+
+Indeed, if each subset of size at most d + 1 worked at some smaller cap, the largest of these finitely many caps would still be strictly below r. By monotonicity every small subset would work there. Helly would give a joint solution, a contradiction. A subset failing at every lower cap must contain the varying constraint since all unchanged constraints fit at r. This is `Compatibility.criticalSubset`, a specialization of the Helly approach to optimization discussed by [Amenta (1994)](https://doi.org/10.1007/BF02574379).
+
+Moreover, if the unchanged panel is feasible, each minimal conflict after relaxation contains an earlier minimal conflict involving the varying index (`nestedConflict`). Thus the smallest failing size cannot decrease as the cap increases. A verifier that stops after repairing its first minimal conflict risks missing a larger one. Recheck the full panel after every repair. Here no three constraints certify the full threshold, even though three certify the original failure.
+
 ## Fixed report and sharp cutoff
 
 Let there be n ≥ 1 datasets. A report i specifies a closed interval for a linear mean. Use the first d = n − 1 weights as coordinates, with the remaining weight equal to one minus their sum. Each constraint cuts the simplex by a slab. In [Compatibility.lean](Compatibility.lean), `from_data` proves this coordinate change and `convex_region` proves convexity. A conflict is an infeasible subset for which every proper subset is feasible.

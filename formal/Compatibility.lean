@@ -19,6 +19,18 @@ def Local {E : Type} (F : ι → Set E) (s : Finset ι) (k : ℕ) :=
 def Conflict {E : Type} (F : ι → Set E) (t : Finset ι) :=
   ¬ Fits F t ∧ ∀ u : Finset ι, u ⊂ t → Fits F u
 
+theorem minimalConflict {X : Type} {F : ι → Set X} {u : Finset ι} (hu : ¬ Fits F u) : ∃ t ⊆ u, Conflict F t := by
+    classical
+    let bad := u.powerset.filter (fun t => ¬ Fits F t)
+    have mem (t : Finset ι) : t ∈ bad ↔ t ⊆ u ∧ ¬ Fits F t := by simp [bad]
+    obtain ⟨t,ht,hm⟩ := bad.exists_min_image Finset.card ⟨u,(mem u).mpr ⟨by rfl,hu⟩⟩
+    obtain ⟨sub,fail⟩ := (mem t).mp ht
+    refine ⟨t,sub,fail,?_⟩
+    intro v hv
+    apply Classical.byContradiction
+    intro hn
+    exact not_le_of_gt (Finset.card_lt_card hv) (hm v ((mem v).mpr ⟨hv.1.trans sub,hn⟩))
+
 section
 variable {E : Type} [AddCommGroup E] [Module ℝ E] [FiniteDimensional ℝ E]
     {F : ι → Set E} {s : Finset ι}
@@ -33,6 +45,74 @@ theorem cutoff (hc : ∀ i ∈ s, Convex ℝ (F i)) :
       simp only [Fits, Set.Nonempty, Set.mem_iInter]
     exact (eq s).mpr (Convex.helly_theorem' hc fun t ht hn => (eq t).mp (h t ht hn))
 
+/-- If only one constraint changes, the smallest obstruction cannot shrink.
+Every new minimal obstruction contains an earlier one, provided the unchanged
+panel fits. In particular every obstruction contains the changing index. -/
+theorem nestedConflict {X : Type} {F G : ι → Set X} {s t : Finset ι} {j : ι}
+    (stable : ∀ i ∈ s, i ≠ j → G i = F i)
+    (relax : F j ⊆ G j) (base : ∃ x, ∀ i ∈ s, i ≠ j → x ∈ F i)
+    (sub : t ⊆ s) (bad : Conflict G t) :
+    ∃ u ⊆ t, Conflict F u ∧ j ∈ u := by
+  classical
+  have fail : ¬ Fits F t := by
+    rintro ⟨x,h⟩
+    apply bad.1
+    refine ⟨x, fun i hi => ?_⟩
+    by_cases e : i = j
+    · subst i
+      exact relax (h j hi)
+    · rw [stable i (sub hi) e]
+      exact h i hi
+  obtain ⟨u,hu,conf⟩ := minimalConflict fail
+  refine ⟨u,hu,conf,?_⟩
+  by_contra hn
+  obtain ⟨x,hx⟩ := base
+  exact conf.1 ⟨x, fun i hi => hx i (sub (hu hi)) (by rintro rfl; exact hn hi)⟩
+
+/-- At the first cap admitting a joint witness, at most d unchanged reports
+already force that cap. The same subset works for every strictly smaller cap.
+Here F includes the objective band as index j. -/
+theorem criticalSubset {j : ι} {A : ℝ → ι → Set E} {r : ℝ}
+    (conv : ∀ b, ∀ i ∈ s, Convex ℝ (A b i))
+    (stable : ∀ b, ∀ i ∈ s, i ≠ j → A b i = A r i)
+    (mono : ∀ a b, a ≤ b → A a j ⊆ A b j)
+    (attain : Fits (A r) s) (below : ∀ b < r, ¬ Fits (A b) s) :
+    ∃ t ⊆ s, j ∈ t ∧ t.card ≤ Module.finrank ℝ E + 1 ∧
+      ∀ b, Fits (A b) t ↔ r ≤ b := by
+  classical
+  let small := s.powerset.filter (fun t => t.card ≤ Module.finrank ℝ E + 1)
+  have mem (t : Finset ι) : t ∈ small ↔ t ⊆ s ∧ t.card ≤ Module.finrank ℝ E + 1 := by
+    simp [small]
+  have liftFits (t : Finset ι) (ht : t ⊆ s) (a b : ℝ) (ab : a ≤ b)
+      (h : Fits (A a) t) : Fits (A b) t := by
+    obtain ⟨x,hx⟩ := h
+    refine ⟨x, fun i hi => ?_⟩
+    by_cases e : i = j
+    · subst i
+      exact mono a b ab (hx j hi)
+    · rw [stable b i (ht hi) e, ← stable a i (ht hi) e]
+      exact hx i hi
+  have fixed : ∃ t ∈ small, ∀ b < r, ¬ Fits (A b) t := by
+    by_contra! h
+    choose! b hb hf using h
+    obtain ⟨u,hu,hm⟩ := small.exists_max_image b
+      ⟨∅, (mem ∅).mpr ⟨Finset.empty_subset _, by simp⟩⟩
+    apply below _ (hb u hu)
+    apply (cutoff (conv (b u))).mpr
+    intro t ht size
+    have mt := (mem t).mpr ⟨ht,size⟩
+    exact liftFits t ht _ _ (hm t mt) (hf t mt)
+  obtain ⟨t,mt,fail⟩ := fixed
+  obtain ⟨ht,size⟩ := (mem t).mp mt
+  obtain ⟨x,hx⟩ := attain
+  refine ⟨t,ht,?_,size,fun b => ⟨fun h => le_of_not_gt fun lt => fail b lt h,
+    fun le => liftFits t ht r b le ⟨x,fun i hi => hx i (ht hi)⟩⟩⟩
+  by_contra hn
+  apply fail (r-1) (by linarith)
+  refine ⟨x,fun i hi => ?_⟩
+  rw [stable _ i (ht hi) (by rintro rfl; exact hn hi)]
+  exact hx i (ht hi)
+
 /-- The obstruction spectrum characterizes every local test budget, including pairs.
 The minimum is taken over subsets of this panel, not over arbitrary constraints. -/
 theorem hidden_iff (hc : ∀ i ∈ s, Convex ℝ (F i)) (k : ℕ) :
@@ -40,19 +120,9 @@ theorem hidden_iff (hc : ∀ i ∈ s, Convex ℝ (F i)) (k : ℕ) :
     (∃ t ⊆ s, Conflict F t ∧ t.card ≤ Module.finrank ℝ E + 1) ∧
     (∀ t ⊆ s, Conflict F t → k < t.card) := by
   classical
-  have minimal (u : Finset ι) (hu : ¬ Fits F u) : ∃ t ⊆ u, Conflict F t := by
-    let bad := u.powerset.filter (fun t => ¬ Fits F t)
-    have mem (t : Finset ι) : t ∈ bad ↔ t ⊆ u ∧ ¬ Fits F t := by simp [bad]
-    obtain ⟨t,ht,hm⟩ := bad.exists_min_image Finset.card ⟨u,(mem u).mpr ⟨by rfl,hu⟩⟩
-    obtain ⟨sub,fail⟩ := (mem t).mp ht
-    refine ⟨t,sub,fail,?_⟩
-    intro v hv
-    apply Classical.byContradiction
-    intro hn
-    exact not_le_of_gt (Finset.card_lt_card hv) (hm v ((mem v).mpr ⟨hv.1.trans sub,hn⟩))
   constructor
   · rintro ⟨hl,hn⟩
-    obtain ⟨t,ht,hm⟩ := minimal s hn
+    obtain ⟨t,ht,hm⟩ := minimalConflict hn
     refine ⟨⟨t,ht,hm,?_⟩, fun u hu h => lt_of_not_ge fun le => h.1 (hl u hu le)⟩
     apply le_of_not_gt
     intro h
@@ -65,7 +135,7 @@ theorem hidden_iff (hc : ∀ i ∈ s, Convex ℝ (F i)) (k : ℕ) :
     · intro u hu le
       apply Classical.byContradiction
       intro hn
-      obtain ⟨v,hv,bad⟩ := minimal u hn
+      obtain ⟨v,hv,bad⟩ := minimalConflict hn
       exact not_le_of_gt (big v (hv.trans hu) bad) ((Finset.card_le_card hv).trans le)
     · rintro ⟨x,hx⟩
       exact hm.1 ⟨x,fun i hi => hx i (ht hi)⟩
@@ -169,3 +239,5 @@ end VSA.Compatibility
 #print axioms VSA.Compatibility.from_data
 #print axioms VSA.Compatibility.panel_cutoff
 #print axioms VSA.Compatibility.sharp
+#print axioms VSA.Compatibility.nestedConflict
+#print axioms VSA.Compatibility.criticalSubset

@@ -38,6 +38,12 @@ def atK : Four := ⟨(68809862800959179813201725483 / 27684086473300292761640846
 def minK : ℝ := (131622585457037121278694030029079656299556091 / 321907982247677822809777287550000000000000000)
 def atI : Four := ⟨(6541495045625826704955089375230 / 20989439153212875196224859845693), (1147107651256238020885581862121 / 6996479717737625065408286615231), (0 / 1), (11006621153818334428613024884100 / 20989439153212875196224859845693)⟩
 def minI : ℝ := (4841277271913077735356207496776089656299556091 / 24406324596759157204912627727550000000000000000)
+def intercept : ℝ := (483283880124374223512962781202017310960906573079066076196162323 / 1184091236105734877963542442577933725724320517630000000000000000)
+def coefL : ℝ := (1166226657412410019030856927100116106559021932 / 197348539350955812993923740429655620954053419605)
+def coefK : ℝ := (-1748826541240725520444583585075829676851718013 / 118409123610573487796354244257793372572432051763)
+def coefT : ℝ := (-38832823458529912557222389406080698776724800056 / 14801140451321685974544280532224171571554006470375)
+def atFull : Four := ⟨(45241082775387788506027904165618471512058152918 / 118409123610573487796354244257793372572432051763), (4439395923846124336464162888016312152338254587 / 39469707870191162598784748085931124190810683921), (17017646056124892030725440774753361653599754408 / 39469707870191162598784748085931124190810683921), (8796914895272650188757529103865879642559871860 / 118409123610573487796354244257793372572432051763)⟩
+def fullI : ℝ := (235303711037777336182911999689360840479139623118822176196162323 / 1184091236105734877963542442577933725724320517630000000000000000)
 -- END GENERATED
 
 def L (w : Four) := lossLo ≤ avg w loss ∧ avg w loss ≤ lossHi
@@ -105,6 +111,66 @@ theorem pairwise_only :
   refine ⟨⟨⟨_,e,f,g⟩,⟨_,a,b,c⟩,⟨_,a,b,d⟩,⟨_,j,k,t⟩,⟨_,e,g,h⟩,⟨_,a,c,d⟩⟩,?_⟩
   rintro ⟨w,hw,hk,ht,hi⟩
   linarith only [minima.1.1 w hw ht hi, hk.2, gaps.1]
+/-- The extra constraint on loss selects a different supporting bound. -/
+theorem fullMin :
+    (∀ w, Prob w → L w → K w → T w → fullI ≤ avg w infer) ∧
+    Prob atFull ∧ L atFull ∧ K atFull ∧ T atFull ∧ avg atFull infer = fullI := by
+  constructor
+  · intro w hw l k t
+    have h : avg w infer = intercept + coefL * avg w loss +
+        coefK * avg w kl + coefT * avg w train := by
+      obtain ⟨_,_,_,_,e⟩ := hw
+      norm_num [avg, infer, intercept, coefL, coefK, coefT, loss, kl, train]
+      linarith only [e]
+    have e : fullI = intercept + coefL * lossLo + coefK * klHi + coefT * trainHi := by
+      norm_num [fullI, intercept, coefL, coefK, coefT, lossLo, klHi, trainHi]
+    linarith only [h, e, mul_le_mul_of_nonneg_left l.1 (show 0 ≤ coefL by norm_num [coefL]),
+      mul_le_mul_of_nonpos_left k.2 (show coefK ≤ 0 by norm_num [coefK]),
+      mul_le_mul_of_nonpos_left t.2 (show coefT ≤ 0 by norm_num [coefT])]
+  · norm_num [Prob, L, K, T, atFull, avg, loss, kl, train, infer, fullI,
+      lossLo, lossHi, klLo, klHi, trainLo, trainHi]
+
+def Timed (u : ℝ) (w : Four) := inferLo ≤ avg w infer ∧ avg w infer ≤ u
+
+def Triples (u : ℝ) :=
+  (∃ w, Prob w ∧ L w ∧ K w ∧ T w) ∧
+  (∃ w, Prob w ∧ L w ∧ K w ∧ Timed u w) ∧
+  (∃ w, Prob w ∧ L w ∧ T w ∧ Timed u w) ∧
+  (∃ w, Prob w ∧ K w ∧ T w ∧ Timed u w)
+
+def Joint (u : ℝ) := ∃ w, Prob w ∧ L w ∧ K w ∧ T w ∧ Timed u w
+
+theorem thresholds (u : ℝ) :
+    (Triples u ↔ minI ≤ u) ∧ (Joint u ↔ fullI ≤ u) := by
+  obtain ⟨⟨a,b,c,d⟩,⟨e,f,g,h⟩,⟨j,l,k,t⟩⟩ := witnesses
+  obtain ⟨bound,p,q,r,s⟩ := minima.2
+  obtain ⟨lower,A,B,C,D,E⟩ := fullMin
+  refine ⟨⟨?_,?_⟩,⟨?_,?_⟩⟩
+  · rintro ⟨_,_,_,w,hw,hk,ht,hi⟩
+    exact (bound w hw ht hk).trans hi.2
+  · intro hu
+    have le : inferHi ≤ u := by linarith only [hu, gaps.2.2.1]
+    refine ⟨⟨_,j,l,k,t⟩,⟨_,e,f,g,h.1,h.2.trans le⟩,⟨_,a,b,c,d.1,d.2.trans le⟩,
+      ⟨_,p,r,q,?_,?_⟩⟩
+    · rw [s]; norm_num [inferLo, minI]
+    · exact s.le.trans hu
+  · rintro ⟨w,hw,hl,hk,ht,hi⟩
+    exact (lower w hw hl hk ht).trans hi.2
+  · intro hu
+    refine ⟨_,A,B,C,D,?_,E.le.trans hu⟩
+    rw [E]; norm_num [inferLo, fullI]
+
+/-- Extra tolerance in seconds, with all other endpoints fixed. -/
+theorem hiddenWindow (δ : ℝ) :
+    Triples (inferHi + δ) ∧ ¬ Joint (inferHi + δ) ↔
+      minI - inferHi ≤ δ ∧ δ < fullI - inferHi := by
+  rw [(thresholds _).1, (thresholds _).2, not_le, sub_le_iff_le_add',
+    lt_sub_iff_add_lt']
+
+theorem oneMillisecond :
+    Triples (inferHi + 0.001) ∧ ¬ Joint (inferHi + 0.001) := by
+  rw [hiddenWindow]
+  norm_num [minI, inferHi, fullI]
 end
 end VSA.Row
 #print axioms VSA.Row.center_votes
@@ -112,3 +178,7 @@ end VSA.Row
 #print axioms VSA.Row.minima
 #print axioms VSA.Row.gaps
 #print axioms VSA.Row.pairwise_only
+#print axioms VSA.Row.fullMin
+#print axioms VSA.Row.thresholds
+#print axioms VSA.Row.hiddenWindow
+#print axioms VSA.Row.oneMillisecond

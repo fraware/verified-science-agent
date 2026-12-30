@@ -43,3 +43,39 @@ def test_source_and_simple_separation():
         match = re.search(rf"def {name} : ℝ := \((\d+) / (\d+)\)", source)
         assert match
         assert abs(F(int(match[1]), int(match[2])) - F(value)) < F(1, 10**16)
+
+
+def test_inference_window():
+    """Reoptimize at and one picosecond below both exact thresholds."""
+    columns = ROW["data"]()
+    source = (ROOT / "formal/Row.lean").read_text(encoding="utf-8")
+
+    def scalar(name):
+        match = re.search(rf"def {name} : ℝ := \((\d+) / (\d+)\)", source)
+        assert match
+        return F(int(match[1]), int(match[2]))
+
+    lo, hi = scalar("minI"), scalar("fullI")
+    assert F("0.19836158667") < lo < F("0.19836158668")
+    assert F("0.19872092948") < hi < F("0.19872092949")
+    tick = F(1, 10**12)
+    for cap, expected in [
+        (lo - tick, [(1, 2, 3), (0, 1, 2, 3)]),
+        (lo, [(0, 1, 2, 3)]),
+        (F("0.19855"), [(0, 1, 2, 3)]),
+        (hi - tick, [(0, 1, 2, 3)]),
+        (hi, []),
+    ]:
+        bounds = [
+            (F("0.59375"), F("0.59385")),
+            (F("0.34725"), F("0.34735")),
+            (F("79.195"), F("79.205")),
+            (F("0.19745"), cap),
+        ]
+        failed = []
+        for size in (3, 4):
+            for subset in itertools.combinations(range(4), size):
+                result = SOLVE([columns[i] for i in subset], [bounds[i] for i in subset])
+                if F(result["signed_gap"]) > 0:
+                    failed.append(subset)
+        assert failed == expected

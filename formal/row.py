@@ -70,6 +70,18 @@ def block(repo=None):
         vector("at" + label, w)
         val = sum(a * b for a, b in zip(w, columns[obj], strict=True))
         lines.append(f"def min{label} : ℝ := {literal(val)}")
+    # Exact affine dependence of the four metric vectors on this archive.
+    coeff = linear([[1, *v[:3]] for v in zip(*columns, strict=True)], columns[3])
+    if coeff is None or not (coeff[1] > 0 > coeff[2] and coeff[3] < 0):
+        raise ValueError("Unexpected affine dependence")
+    for name, val in zip(("intercept", "coefL", "coefK", "coefT"), coeff, strict=True):
+        lines.append(f"def {name} : ℝ := {literal(val)}")
+    w = linear([[1] * 4, *columns[:3]], [1, center[0] - half[0], upper[1], upper[2]])
+    if w is None or min(w) < 0:
+        raise ValueError("Extremal corner is unreachable")
+    vector("atFull", w)
+    val = sum(a * b for a, b in zip(w, columns[3], strict=True))
+    lines.append(f"def fullI : ℝ := {literal(val)}")
     return "\n".join(lines) + "\n"
 
 
