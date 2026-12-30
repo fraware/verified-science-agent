@@ -394,12 +394,12 @@ theorem joint_witness {rows : List Point} {c d u e t q : ℝ}
     norm_num [three, sub_nonneg.mpr h1, sub_nonneg.mpr hq, ht, hq0]
   · norm_num [three, Finset.sum_insert]
   · norm_num [three, Finset.sum_insert]
-  · norm_num [inputs,three,Finset.sum_insert] <;> linarith
+  · norm_num [inputs,three,Finset.sum_insert]; linarith
   · have hlu : L ≤ U := by norm_num [L,U]
-    norm_num [inputs,three,Finset.sum_insert] <;> linarith
+    norm_num [inputs,three,Finset.sum_insert]; linarith
   · have hbt : bottom ≤ top := by norm_num [bottom,top]
-    norm_num [inputs,three,Finset.sum_insert] <;> linarith
-  · norm_num [inputs,three,Finset.sum_insert] <;> linarith
+    norm_num [inputs,three,Finset.sum_insert]; linarith
+  · norm_num [inputs,three,Finset.sum_insert]; linarith
   · have eq : q-(q-t) = t := by linarith
     norm_num [moved,three,Finset.sum_insert,eq,max_eq_left ht,max_eq_right (neg_nonpos.mpr ht)]
 

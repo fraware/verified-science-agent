@@ -27,3 +27,30 @@ For m ≥ 0, X ≥ L and Y ≤ Uᵧ this implies T ≥ (mL + b − Uᵧ)/(C − 
 `shift_bound` works for any finite index type. `shift_iff` gives the exact threshold under a matching witness. `fixed_shift_iff` and `relaxed_shift_iff` construct witnesses from three archived tasks for the fixed comparator and six-run relaxation. The y coordinates in the two proofs differ. In the relaxed version the Lean cost is on dataset/run atoms. To interpret it as dataset cost, split each dataset's two weights by the same conditional run proportions. The baseline value is constant within that dataset and the sum of absolute differences is unchanged. For zero candidate mass choose any proportions. This lifting argument is mathematical commentary outside the Lean proof.
 
 The [reconstruction](../research/uncertainty/table1/shift.py) uses a separate transport optimization over ordered dataset pairs. An entry from i to j contributes xᵢ, yⱼ and unit cost if i differs from j. Any coupling pays at least T. Matching the common mass first and coupling residuals attains T. A vertex has at most three positive entries, since normalization and two active strip constraints have rank at most three. The script enumerates supports of size one through three with exact fractions and checks a supporting bound on every admissible run. The relaxed witness selects the lowest archived y per dataset. Its validity for the full panel follows from the dual bound and attainment, independently of any monotonicity assumption about interval membership.
+
+## Joint uncertainty and reweighting
+
+Let e ≥ 0 be an extra absolute tolerance on each reported aggregate, added to both sides of the closed rounding interval. Let t ≥ 0 be the available total variation between the two weight vectors. Write R for the minimum tolerance at zero reweighting and S for the minimum reweighting at zero tolerance. For these archived comparisons the exact condition is
+
+```text
+e / R + t / S ≥ 1.
+```
+
+Lean uses the equivalent product form RS ≤ eS + tR, with e and R in units of 10⁻¹⁸ KL. The endpoints below use original KL units.
+
+| Comparison | R | S |
+|---|---:|---:|
+| Run 4 | 0.03363437458201239 | 0.06981258973620180 |
+| Six-run relaxation | 0.02135016622568564 | 0.04596384609553513 |
+
+For example, adding 0.01 KL of tolerance leaves a minimum transfer of approximately 4.905627% for run 4 or 2.443528% under the relaxation. This deterministic sensitivity calculation does not estimate observation noise, interpret the printed ± values as rounding widths or assume independence of errors. A common bias shared across rows is a different model.
+
+The capped line gives mL + b − Uᵧ ≤ (1+m)e + (C−h)t. For a fraction z of the zero-shift radius, use reference dino weight (L−zR−x_circle)/(x_dino−x_circle) and put the rest on circle. Transfer (1−z)S from dino to moons. Both sums touch the expanded boundaries. The construction works for every real z between zero and one. Larger budgets preserve feasibility. The general theorem `joint_segment` needs the common line and a witness on the segment. Arbitrary archives need not admit one straight boundary. The two concrete theorems discharge those obligations.
+
+## More than two reported results
+
+For a panel of intervals encode both endpoints as inequalities Aⱼ w ≥ bⱼ, negating the upper row. If nonnegative multipliers c satisfy Σ cⱼ Aⱼᵢ ≤ B for each task i and Σ cⱼ bⱼ > B, no shared probability vector exists. Lean's `panel_exclusion` proves this for arbitrary finite row and task types. This proves soundness of the exclusion test. The small Python enumerator is outside the kernel.
+
+The Table 1 application uses all four printed KL entries. `panel_radius` proves the exact common-weight radius for both plausible single-scale mappings. Necessity follows from the baseline and L1 rows. The same two-task vector attains the radius and satisfies both remaining rows. Other metrics and model identities are outside the theorem. Transcription and the mapping remain explicit assumptions.
+
+The [panel replay](../research/uncertainty/table1/panel.py) checks matching upper and lower bounds. For each face and task form the signed violation bⱼ − Aⱼᵢ. A distribution on tasks bounds the maximum expected violation from above. A distribution on faces bounds it from below by its minimum over tasks. The solver returns only matching bounds, even under degeneracy. Negative optimum means slack and is clipped to zero for the expansion radius. It supports up to six rows and four tasks. The three-row regression case forces three weights of 1/2. Every pair fits, while simultaneous feasibility needs 1/6 of extra tolerance. The separate prospective protocol remains pairwise.
