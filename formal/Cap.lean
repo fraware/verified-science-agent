@@ -88,7 +88,7 @@ theorem trees (op : Opening s r (j+1) P) (mid : 2*(j+1) ≤ s.card) (pos : 0 < j
   exact insureAll op mid pos _ x.property
 
 def Capped (s : Panel) (r k : ℕ) (p : ℝ) :=
-  ∃ (ι : Type) (inst : Fintype ι) (T : ι → Tree) (w : ι → ℝ),
+  ∃ (ι : Type) (_inst : Fintype ι) (T : ι → Tree) (w : ι → ℝ),
     (∀ i, legal s (T i) ∧ depth (T i) ≤ k) ∧
     (∀ i, 0 ≤ w i) ∧ (∑ i, w i) = 1 ∧ Success s r T w p
 
@@ -111,6 +111,7 @@ theorem available (op : Opening s r (j+1) P) (mid : 2*(j+1) ≤ s.card) (pos : 0
   obtain ⟨lost,g⟩ := atMostOne s P j q
   have num : ((univ : Finset I).erase lost).card = W+1 := by
     rw [card_erase_of_mem (mem_univ _),card_univ,size]
+    omega
   have low : p ≤ (W+1 : ℝ)*a := by
     rw [show (W+1 : ℝ)*a = (W+1 : ℝ)/((W : ℝ)+2) by unfold a; rw [← mul_div_assoc,mul_one]]
     exact (le_div_iff₀ nz).mpr (by rw [mul_comm]; exact bound)

@@ -359,3 +359,12 @@ end VSA.Prefix
   let z := VSA.Prefix.search s 1 f
   z.1.length ≤ n+1 && z.2.map Finset.card == some 2
 
+#guard (List.range 16).all fun i =>
+  let n := i+4
+  let s := Finset.range n
+  let z := VSA.Prefix.search s 1 (fun _ => true)
+  let a := VSA.Prefix.search s 1 (fun t => decide (n-1 ∉ t))
+  let b := VSA.Prefix.search s 1 (fun t => decide (¬(0 ∈ t ∧ n-1 ∈ t)))
+  z.1.length ≤ n+1 && z.2 == none &&
+  a.1.length ≤ n+1 && a.2 == some {n-1} &&
+  b.1.length ≤ n+1 && b.2 == some {0,n-1}
