@@ -1,4 +1,4 @@
-name: Proof validation
+name: Verification
 on:
   push:
     branches: [verification/labelled-projection]
@@ -8,13 +8,20 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Install Lean toolchain manager
+      - name: Install Lean
         run: |
           curl -fsSL --retry 3 https://github.com/leanprover/elan/releases/download/v4.1.2/elan-x86_64-unknown-linux-gnu.tar.gz | tar -xz
           ./elan-init -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Verify
-        run: bash formal/check.sh
+        run: |
+          cd formal
+          MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
+          lake exe cache get $(awk '/^import Mathlib/ {print $2}' *.lean | sort -u)
+          mkdir -p .lake/build/lib/lean
+          failed=0
+          for f in Minimum Adaptive Width Pairs; do
+            [[ -e "$f.lean" ]] || continue
+            lake env lean -t0 -DwarningAsError=true -o ".lake/build/lib/lean/$f.olean" "$f.lean" || failed=1
+          done
+          exit "$failed"
