@@ -23,9 +23,10 @@ theorem ordering (s : Panel) : ∃ A, Order s A s.card := by
     obtain ⟨b,bs,ab,sz⟩ := project (u.sub n) (show (F n).card ≤ n+1 by rw [u.size n le_rfl]; omega) h
     refine ⟨fun i => if i ≤ n then F i else b,?_,?_,?_⟩
     · intro i j ij
+      change (if i ≤ n then F i else b) ⊆ (if j ≤ n then F j else b)
       split <;> split
       · exact u.mono ij
-      · next h _ => exact (show F i ⊆ F n from u.mono h).trans ab
+      · exact (show F i ⊆ F n from u.mono (by omega)).trans ab
       · omega
       · exact le_rfl
     · intro i
@@ -369,3 +370,78 @@ private theorem fivePlan : Plan 2 5 2 5 3 :=
   (.fork 4 (.fork 3 (.edge (by decide) (by decide)) (.edge (by decide) (by decide))) (.edge (by decide) (by decide)))
 private theorem threePlan : Plan 1 3 2 3 1 :=
   (.edge (by decide) (by decide))
+
+def Paired (A : ℕ → Panel) (m : ℕ) (p : Oracle) :=
+  ∀ i < m, p (A (2*i+2) \ A (2*i))
+
+theorem first {p : Oracle} (o : Order s A n) (pos : 0 < m)
+    (g : Paired A m p) : p (A 2) := by
+  have h := g 0 pos
+  rwa [show A (2*0) = ∅ from card_eq_zero.mp (o.size 0 (Nat.zero_le _)),sdiff_empty] at h
+
+theorem safe {p : Oracle} (o : Order s A n) (eq : s.card = n)
+    (v : Valid s 1 p) (g : Groups A m n p) (pos : 0 < m) : Safe s 1 p := by
+  intro a sub sz
+  by_cases z : a.card = 0
+  · rw [card_eq_zero.mp z]
+    exact v.1 _ _ (empty_subset _) (first o pos g.1)
+  have size : a.card = 1 := by omega
+  by_cases h : a ⊆ A (2*m)
+  · exact single o v g (min (2*m) n) (by omega) (by omega) a (by
+      rcases le_total (2*m) n with le|le
+      · rwa [min_eq_left le]
+      rw [min_eq_right le,eq_of_subset_of_card_le (o.sub n) (by rw [o.size n le_rfl,eq])]
+      exact sub) size
+  obtain ⟨i,rfl⟩ := card_eq_one.mp size
+  apply v.1 _ _ _ g.2
+  rw [eq_of_subset_of_card_le (o.sub n) (by rw [o.size n le_rfl,eq])]
+  exact singleton_subset_iff.mpr (mem_sdiff.mpr ⟨singleton_subset_iff.mp sub,
+    fun hi => h (singleton_subset_iff.mpr hi)⟩)
+
+theorem eight (o : Order s A 8) (eq : s.card = 8)
+    (inv : ∀ p, w p → Valid s 1 p ∧ Groups A 4 8 p) : Win s w 5 := by
+  apply query (A 6) (o.sub _)
+  · let B := fun i => A 8 \ A (8-i)
+    have ord : Order s B 8 := by
+      refine ⟨fun i j le => sdiff_subset_sdiff (Finset.Subset.refl _) (o.mono (by omega)),
+        fun _ => sdiff_subset.trans (o.sub _),?_⟩
+      intro i hi
+      unfold B
+      rw [card_sdiff (show A (8-i) ⊆ A 8 from o.mono (by omega)),o.size _ le_rfl,
+        o.size _ (by omega)]
+      omega
+    apply execute ord lastPlan
+    intro p hp
+    obtain ⟨v,g⟩ := inv p hp.1
+    have pb : p (B 2) := g.1 3 (by decide)
+    refine ⟨v,safe o eq v g (by decide),⟨?_,?_⟩,pb,?_⟩
+    · intro i hi
+      rw [show i = 0 by omega]
+      exact v.1 _ _ sdiff_subset pb
+    · apply v.1 _ _ _ hp.2
+      intro x hx
+      obtain ⟨h,no⟩ := mem_sdiff.mp hx
+      by_contra ng
+      exact no (mem_sdiff.mpr ⟨(mem_sdiff.mp h).1,ng⟩)
+    simp only [if_neg (by decide : ¬9 ≤ 8)]
+    rw [eq_of_subset_of_card_le (ord.sub 8) (by rw [ord.size _ le_rfl,eq])]
+    exact id
+  apply execute o startPlan
+  intro p hp
+  obtain ⟨v,g⟩ := inv p hp.1
+  exact ⟨v,safe o eq v g (by decide),g,first o (by decide : 0 < 4) g.1,
+    by rw [if_pos (by decide : 6 ≤ 8)]; exact hp.2⟩
+
+theorem complete (o : Order s A n) (eq : s.card = n) (lo : 4 ≤ n) (hi : n < 20)
+    (inv : ∀ p, w p → Valid s 1 p ∧ Groups A (count n) n p) : Win s w (n/2+1) := by
+  by_cases e : n = 8
+  · subst n
+    exact eight o eq inv
+  have pos : 0 < count n := by unfold count extra; split_ifs <;> omega
+  apply execute o (smallPlan lo hi e)
+  intro p hp
+  obtain ⟨v,g⟩ := inv p hp
+  refine ⟨v,safe o eq v g pos,g,first o pos g.1,?_⟩
+  rw [if_neg (by omega : ¬n+1 ≤ n),eq_of_subset_of_card_le (o.sub n)
+    (by rw [o.size _ le_rfl,eq])]
+  exact id
