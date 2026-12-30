@@ -55,3 +55,17 @@ To run the browser regression, install Playwright in a separate environment and 
 python -m pip install playwright==1.56.0
 python browser.py /path/to/chrome
 ```
+
+## What if the baseline and model use different weights?
+
+Measure the shift as the fraction of total dataset weight that changes hands. With the printed rounding intervals held fixed, the exact minimum shifts are approximately **6.981259%** for run 4 and **4.596385%** for the flexible six-run alternative. Both bounds are attainable. In each witness the baseline assigns 88.368924% to circle, 11.631076% to dino and zero to the other two datasets. The candidate transfers the stated amount from dino to moons. These witnesses use the closed endpoints 0.44085 and 0.34735. They need not describe an actual experiment or a particular rounding rule at ties.
+
+Recompute [the rational witnesses](shift.json) from the Git objects above, then compare the offline output. The code only reads the six original JSON files when invoked with `--source`.
+
+```sh
+python shift.py --source upstream > rebuilt.json
+cmp rebuilt.json shift.json
+python shift.py | cmp - shift.json
+```
+
+See the [general inequality and Lean proof scope](../../../formal/README.md). The question concerns reweighting archived means. Different trials, nonlinear pooling, reporting uncertainty and author intent remain outside this calculation.

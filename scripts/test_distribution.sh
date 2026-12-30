@@ -38,6 +38,7 @@ PY
 for path in research/uncertainty/table1/{replay.html,verify.py} ui/{app.py,decision_panel.py} examples/decision_time/source_report.json scripts/check_acceptance_replay.py formal/{Table1.lean,check.sh} research/discovery/{protocol.md,audit.py,freeze.json} scripts/release_assets.sh; do
     cmp "$root/$path" "${src[0]}$path"
 done
+python "${src[0]}research/uncertainty/table1/shift.py" | cmp - "${src[0]}research/uncertainty/table1/shift.json"
 vsa-table1 >wheel-certificate.json
 python "${src[0]}research/uncertainty/table1/verify.py" >source-certificate.json
 cmp wheel-certificate.json source-certificate.json

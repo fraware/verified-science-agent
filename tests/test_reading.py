@@ -192,3 +192,57 @@ def test_archive_statistics(monkeypatch):
     over = [r for r in f if r["formula"] == "population_over_n"]
     assert len({(ids[r["paper"], r["run"]], r["task"], r["field"]) for r in over}) == 302
     assert sum(r["run"] != "run_0" for r in over) == 285
+
+
+def test_triage_requires_explicit_budget(tmp_path, monkeypatch):
+    from vsa import reading, triage
+
+    path = tmp_path / "out.json"
+    args = ["locate", "example.pdf", "--out", str(path), "--triage"]
+    assert main(args) == 2
+    assert main([*args, "--reading-order"]) == 2
+    assert main([*args, "--max-claims", "1"]) == 2
+    doc = locate("We observed a decline. Accuracy improved by 8% in Table 2.\nTable 2: Accuracy")
+    monkeypatch.setattr(reading, "extract", lambda _: doc)
+    assert main([*args, "--reading-order", "--max-claims", "1"]) == 0
+    output = json.loads(path.read_bytes())
+    assert output["ranking"] == "vsa.triage.v1" and output["status"] == "unreviewed"
+    assert output["total_candidates"] == 2
+    assert len(output["claims"]) == 1
+    assert all("review_score" not in c for c in doc["claims"])
+    tied = triage.rank(doc, 2, [0] * len(triage.NAMES))
+    assert [r["text"] for r in tied["claims"]] == [c["text"] for c in doc["claims"]]
+    with pytest.raises(ValueError):
+        triage.rank(doc, 1, [1])
+
+
+def test_triage_held_out_counts():
+    import hashlib
+
+    from vsa import triage
+
+    root = STUDY / "triage"
+    rows = read(root / "triage.csv")
+    report = json.loads((root / "triage.json").read_bytes())
+    assert tuple(report["features"]) == triage.NAMES
+    assert tuple(report["full_fit"]) == triage.WEIGHTS
+    assert len(report["coefficients"]) == 5
+    assert all(len(w) == len(triage.NAMES) for w in report["coefficients"])
+    original = {r["id"]: r for r in read(STUDY / "recovery/queries.csv")}
+    assert len(rows) == len({r["id"] for r in rows}) == len(original) == 221
+    assert len({r["paper"] for r in rows}) == 79
+    for r in rows:
+        digest = hashlib.sha256(("triage-v1:" + r["paper"]).encode()).hexdigest()
+        assert int(r["fold"]) == int(digest, 16) % 5
+        prior = original[r["id"]]
+        assert (r["paper"], r["target"], r["prior"]) == (
+            prior["paper"],
+            prior["target"],
+            prior["budget_first"],
+        )
+        for key in ("new", "prior"):
+            assert int(r[key + "_hit"]) == (r[key] == r["target"])
+    assert report["new"]["hits"] == sum(int(r["new_hit"]) for r in rows) == 81
+    assert report["new"]["returned"] == sum(bool(r["new"]) for r in rows) == 105
+    assert report["paired"]["gained"] == sum(r["new_hit"] > r["prior_hit"] for r in rows) == 18
+    assert report["paired"]["lost"] == sum(r["new_hit"] < r["prior_hit"] for r in rows) == 2

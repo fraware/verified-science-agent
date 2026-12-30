@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## 0.9.0rc1 · unreleased
 
+- Bound the minimum weight change for Table 1 in Lean and replay the result by exact transport optimization.
+- Offer optional recall-oriented PDF triage with paper-grouped evaluation.
 - Add reading-order PDF localization, comparator search and shared-weight feasibility checks.
 - Include the offline Table 1 replay and exact verifier, supporting proofs and reproducible research materials.
 - Expose decision-time evidence snapshots, verification and read-only export in FastAPI and Streamlit.

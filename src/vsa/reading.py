@@ -261,6 +261,10 @@ def shortlist(doc: dict[str, Any], limit: int) -> dict[str, Any]:
 
 
 def command(args) -> int:
+    triage = getattr(args, "triage", False)
+    if triage and (not args.reading_order or args.max_claims is None):
+        print("--triage needs --reading-order and --max-claims", file=sys.stderr)
+        return 2
     if not args.reading_order:
         if args.max_claims is not None:
             print("--max-claims needs --reading-order", file=sys.stderr)
@@ -273,7 +277,12 @@ def command(args) -> int:
             raise ValueError("Expected a positive --max-claims")
         report = extract(args.input)
         if args.max_claims is not None:
-            report = shortlist(report, args.max_claims)
+            if triage:
+                from vsa.triage import rank
+
+                report = rank(report, args.max_claims)
+            else:
+                report = shortlist(report, args.max_claims)
         with args.out.open("x", encoding="utf-8") as stream:
             json.dump(report, stream, ensure_ascii=False, indent=2)
         print(
