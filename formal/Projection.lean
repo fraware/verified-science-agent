@@ -251,7 +251,8 @@ theorem joinSlack (u v : Row P) (k n : ℕ) (p : P) (x : ℕ → ℝ) :
   induction n with
   | zero => simp [slack,joinRows]
   | succ n ih =>
-    rw [slack,ih,slack u,slack v]
+    rw [slack,ih]
+    simp only [slack]
     simp only [joinRows,Rat.cast_sub,Rat.cast_mul]
     ring
 
@@ -297,9 +298,9 @@ theorem dropIff (k : ℕ) (rs : List (Row P)) (s : Finset ℕ) (p : P) :
         have eq := of_decide_eq_true z
         simpa [step,C,a,eq] using h (.inl ⟨r,hr'⟩) sub
       · obtain ⟨u,hu,hv⟩ := List.mem_flatMap.mp hp
-        obtain ⟨v,hv,rfl⟩ := List.mem_map.mp hv
+        obtain ⟨v,hvf,rfl⟩ := List.mem_map.mp hv
         obtain ⟨mu,nu⟩ := List.mem_filter.mp hu
-        obtain ⟨mv,pv⟩ := List.mem_filter.mp hv
+        obtain ⟨mv,pv⟩ := List.mem_filter.mp hvf
         have n : (u.a k : ℝ) < 0 := by exact_mod_cast (of_decide_eq_true nu : u.a k < 0)
         have m : 0 < (v.a k : ℝ) := by exact_mod_cast (of_decide_eq_true pv : 0 < v.a k)
         rw [joinSlack]
