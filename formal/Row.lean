@@ -44,6 +44,10 @@ def coefK : ℝ := (-1748826541240725520444583585075829676851718013 / 1184091236
 def coefT : ℝ := (-38832823458529912557222389406080698776724800056 / 14801140451321685974544280532224171571554006470375)
 def atFull : Four := ⟨(45241082775387788506027904165618471512058152918 / 118409123610573487796354244257793372572432051763), (4439395923846124336464162888016312152338254587 / 39469707870191162598784748085931124190810683921), (17017646056124892030725440774753361653599754408 / 39469707870191162598784748085931124190810683921), (8796914895272650188757529103865879642559871860 / 118409123610573487796354244257793372572432051763)⟩
 def fullI : ℝ := (235303711037777336182911999689360840479139623118822176196162323 / 1184091236105734877963542442577933725724320517630000000000000000)
+def trainTriple : Four := ⟨(10809058252203782234242981367531 / 48503021421975161652157048591846), (304714611651938557899342277955 / 1672517980068109022488174089374), (0 / 1), (14428619715932580619416570581810 / 24251510710987580826078524295923)⟩
+def extraTriple : ℝ := (19807847823306229525717889198587156299556091 / 56398862118575769362973312316100000000000000)
+def trainPanel : Four := ⟨(9392498547842503550674755606409477981105076071 / 38832823458529912557222389406080698776724800056), (3022103219592971833099583217762309703256715671 / 19416411729264956278611194703040349388362400028), (40953253998349160641722038400701468757113227517 / 155331293834119650228889557624322795106899200224), (52631219887656700719671831055884936799311943055 / 155331293834119650228889557624322795106899200224)⟩
+def extraPanel : ℝ := (1386487345089411041214190158090032962300104861015676196162323 / 3106625876682393004577791152486455902137984004480000000000000)
 -- END GENERATED
 
 def L (w : Four) := lossLo ≤ avg w loss ∧ avg w loss ≤ lossHi
@@ -171,6 +175,99 @@ theorem oneMillisecond :
     Triples (inferHi + 0.001) ∧ ¬ Joint (inferHi + 0.001) := by
   rw [hiddenWindow]
   norm_num [minI, inferHi, fullI]
+def mix (r : ℝ) (u v : Four) : Four :=
+  ⟨r*u.a+(1-r)*v.a, r*u.b+(1-r)*v.b, r*u.c+(1-r)*v.c, r*u.d+(1-r)*v.d⟩
+
+theorem mixAvg (r : ℝ) (u v z : Four) :
+    avg (mix r u v) z = r * avg u z + (1-r) * avg v z := by
+  unfold mix avg
+  dsimp
+  ring
+
+def Base (all : Bool) (w : Four) :=
+  Prob w ∧ K w ∧ (all = true → L w) ∧ trainLo ≤ avg w train ∧ inferLo ≤ avg w infer
+
+theorem mixBase {r : ℝ} {u v : Four} {all : Bool} (hr : 0 ≤ r) (hs : r ≤ 1)
+    (hu : Base all u) (hv : Base all v) : Base all (mix r u v) := by
+  have lower {a b c : ℝ} (ha : c ≤ a) (hb : c ≤ b) : c ≤ r*a+(1-r)*b := by
+    nlinarith only [mul_nonneg hr (sub_nonneg.mpr ha),
+      mul_nonneg (sub_nonneg.mpr hs) (sub_nonneg.mpr hb)]
+  have upper {a b c : ℝ} (ha : a ≤ c) (hb : b ≤ c) : r*a+(1-r)*b ≤ c := by
+    nlinarith only [mul_nonneg hr (sub_nonneg.mpr ha),
+      mul_nonneg (sub_nonneg.mpr hs) (sub_nonneg.mpr hb)]
+  obtain ⟨⟨a,b,c,d,e⟩,k,l,t,i⟩ := hu
+  obtain ⟨⟨f,g,h,j,m⟩,p,q,s,z⟩ := hv
+  refine ⟨⟨lower a f, lower b g, lower c h, lower d j, ?_⟩, ?_, ?_, ?_, ?_⟩
+  · dsimp [mix]
+    nlinarith only [congrArg (fun x : ℝ => r*x) e, congrArg (fun x : ℝ => (1-r)*x) m]
+  · unfold K
+    rw [mixAvg]
+    exact ⟨lower k.1 p.1,upper k.2 p.2⟩
+  · intro a'
+    unfold L
+    rw [mixAvg]
+    exact ⟨lower (l a').1 (q a').1,upper (l a').2 (q a').2⟩
+  · rw [mixAvg]; exact lower t s
+  · rw [mixAvg]; exact lower i z
+
+def Repair (all : Bool) (x y : ℝ) :=
+  ∃ w, Base all w ∧ avg w train ≤ trainHi+x ∧ avg w infer ≤ inferHi+y
+
+/-- A supporting inequality and two attainable axis intercepts suffice for the
+entire upward closed region. No discretization of either allowance. -/
+theorem segment {all : Bool} {u v : Four} {a b x y : ℝ}
+    (ha : 0 < a) (hb : 0 < b) (hx : 0 ≤ x) (hy : 0 ≤ y)
+    (support : ∀ w, Base all w →
+      b*(avg w train-trainHi) + a*(avg w infer-inferHi) ≥ a*b)
+    (left : Base all u ∧ avg u train = trainHi+a ∧ avg u infer = inferHi)
+    (right : Base all v ∧ avg v train = trainHi ∧ avg v infer = inferHi+b) :
+    Repair all x y ↔ a*b ≤ b*x+a*y := by
+  constructor
+  · rintro ⟨w,base,t,i⟩
+    linarith only [support w base, mul_le_mul_of_nonneg_left t hb.le,
+      mul_le_mul_of_nonneg_left i ha.le]
+  intro h
+  by_cases le : a ≤ x
+  · exact ⟨u,left.1,by rw [left.2.1]; linarith, by rw [left.2.2]; linarith⟩
+  have r : x/a ≤ 1 := (div_le_one ha).mpr (le_of_not_ge le)
+  have e := div_mul_cancel₀ x ha.ne'
+  refine ⟨_,mixBase (div_nonneg hx ha.le) r left.1 right.1,?_,?_⟩
+  · rw [mixAvg,left.2.1,right.2.1]
+    linarith only [e]
+  · rw [mixAvg,left.2.2,right.2.2]
+    apply le_of_mul_le_mul_left _ ha
+    linarith only [h,congrArg (fun z : ℝ => z*b) e]
+
+theorem panelFrontier {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
+    Repair true x y ↔ extraPanel*(fullI-inferHi) ≤
+      (fullI-inferHi)*x + extraPanel*y := by
+  apply segment (u := trainPanel) (v := atFull) (by norm_num [extraPanel])
+    (by norm_num [fullI,inferHi]) hx hy
+  · intro w hw
+    have eq : avg w infer = intercept + coefL * avg w loss +
+        coefK * avg w kl + coefT * avg w train := by
+      obtain ⟨_,_,_,_,e⟩ := hw.1
+      norm_num [avg, infer, intercept, coefL, coefK, coefT, loss, kl, train]
+      linarith only [e]
+    have l := (hw.2.2.1 rfl).1
+    have k := hw.2.1.2
+    norm_num [intercept,coefL,coefK,coefT,extraPanel,fullI,inferHi,trainHi,klHi,lossLo] at eq l k ⊢
+    linarith only [eq,l,k]
+  all_goals norm_num [Base, Prob, K, L, trainPanel, atFull, avg, loss, kl, train,
+    infer, lossLo, lossHi, klLo, klHi, trainLo, trainHi, inferLo, inferHi, extraPanel, fullI]
+
+theorem tripleFrontier {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
+    Repair false x y ↔ extraTriple*(minI-inferHi) ≤
+      (minI-inferHi)*x + extraTriple*y := by
+  apply segment (u := trainTriple) (v := atI) (by norm_num [extraTriple])
+    (by norm_num [minI,inferHi]) hx hy
+  · intro w hw
+    have eq := plane w hw.1
+    have k := hw.2.1.2
+    norm_num [offset,slopeT,slopeI,extraTriple,minI,inferHi,trainHi,klHi] at eq k ⊢
+    linarith only [eq,k]
+  all_goals norm_num [Base, Prob, K, trainTriple, atI, avg, kl, train,
+    infer, klLo, klHi, trainLo, trainHi, inferLo, inferHi, extraTriple, minI]
 end
 end VSA.Row
 #print axioms VSA.Row.center_votes
@@ -182,3 +279,6 @@ end VSA.Row
 #print axioms VSA.Row.thresholds
 #print axioms VSA.Row.hiddenWindow
 #print axioms VSA.Row.oneMillisecond
+#print axioms VSA.Row.segment
+#print axioms VSA.Row.panelFrontier
+#print axioms VSA.Row.tripleFrontier

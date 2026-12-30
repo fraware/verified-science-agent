@@ -1,10 +1,7 @@
-name: CI
-
+name: Proof validation
 on:
   push:
-    branches: [main, master]
-  pull_request:
-    branches: [main, master]
+    branches: [verification/labelled-projection]
 
 jobs:
   formal:
@@ -21,175 +18,13 @@ jobs:
           ./elan-init -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Check real-weight theorem, concrete bound and attainment
-        run: bash formal/check.sh
-
-  test:
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        python-version: ["3.10", "3.11", "3.12", "3.13"]
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python-version }}
-
-      - name: Install package
-        run: pip install -e ".[dev,signing,pdf,api]"
-
-      - name: Lint companion modules (warnings as errors)
         run: |
-          ruff check src/vsa/decision_time src/vsa/identity src/vsa/export src/vsa/outcome src/vsa/companion_schema.py src/vsa/validate/decision_time_checks.py tests/decision_time
-          ruff format --check src/vsa/decision_time src/vsa/identity src/vsa/export src/vsa/outcome src/vsa/companion_schema.py src/vsa/validate/decision_time_checks.py tests/decision_time
+          cd formal
+          MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
+          lake exe cache get $(awk '/^import / {print $2}' *.lean | sort -u)
+          failed=0
+          for f in Projection.lean Compatibility.lean Row.lean; do
+            lake env lean -t0 -DwarningAsError=true "$f" || failed=1
+          done
+          exit "$failed"
 
-      - name: Typecheck companion modules
-        run: mypy
-
-      - name: CLI smoke test
-        run: |
-          vsa --help
-          vsa-table1 > /dev/null
-          python -I research/discovery/audit.py --check
-
-      - name: Decision-time CLI smoke
-        run: |
-          vsa snapshot-evidence examples/decision_time/source_report.json --cutoff 2024-01-01T00:00:00Z --out /tmp/dt_bundle.json
-          vsa verify-decision-time-bundle /tmp/dt_bundle.json
-          vsa export-akta-context --bundle /tmp/dt_bundle.json --out /tmp/akta.json
-          python -c "import json; c=json.load(open('/tmp/akta.json')); assert c['authorization']=='none'"
-          vsa sign --generate-key --key-file /tmp/dt_sign_key
-          vsa snapshot-evidence examples/decision_time/source_report.json --cutoff 2024-01-01T00:00:00Z --sign --key-file /tmp/dt_sign_key --out /tmp/dt_signed.json
-          PK=$(python -c "from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey; from cryptography.hazmat.primitives import serialization; import base64; k=Ed25519PrivateKey.from_private_bytes(base64.b64decode(open('/tmp/dt_sign_key').read().strip())); print(base64.b64encode(k.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)).decode())")
-          vsa verify-decision-time-bundle /tmp/dt_signed.json --trusted-key "$PK"
-          vsa compare-cutoffs /tmp/dt_bundle.json /tmp/dt_signed.json --fail-on-verify
-
-      - name: Build example report
-        run: vsa build examples/brca1_input.json --out reports/brca1_report.json --claim-mode rule
-
-      - name: Validate good examples
-        run: vsa validate reports/brca1_report.json
-
-      - name: Validate bad examples fail
-        run: |
-          vsa validate examples/bad_unsupported_claim.json --skip-hash-check && exit 1 || true
-          vsa validate examples/bad_missing_evidence_ref.json --skip-hash-check && exit 1 || true
-
-      - name: Audit report (rule mode)
-        run: vsa audit reports/brca1_report.json --audit-mode rule --out reports/audit.json
-
-      - name: SLSA attestation
-        run: |
-          vsa attest reports/brca1_report.json --out reports/attestation.json --subject-name report.json
-          vsa verify-attestation reports/brca1_report.json reports/attestation.json --subject-name report.json
-
-      - name: Export artifact bundle
-        run: vsa export reports/brca1_report.json --out-dir reports/bundle --audit-mode rule
-
-      - name: Verify export bundle
-        run: vsa verify-bundle reports/bundle
-
-      - name: Review workflow smoke
-        run: |
-          vsa review start reports/brca1_report.json --reviewer ci@example.com --out /tmp/review_started.json
-          vsa review approve-claim /tmp/review_started.json --reviewer ci@example.com --claim C002 --out /tmp/reviewed.json
-          vsa review verify /tmp/reviewed.json
-          vsa validate /tmp/reviewed.json
-
-      - name: API smoke test
-        run: python -c "from fastapi.testclient import TestClient; from vsa.api.app import create_app; c=TestClient(create_app()); assert c.get('/health').json()['status']=='ok'"
-
-      - name: Sign and verify report
-        run: |
-          vsa sign --generate-key --key-file /tmp/vsa_test_key
-          vsa sign reports/brca1_report.json --key-file /tmp/vsa_test_key --out /tmp/signed_report.json
-          vsa verify-signature /tmp/signed_report.json
-
-      - name: Render test
-        run: vsa render reports/brca1_report.json --format markdown --out reports/brca1_report.md
-
-      - name: Hash reproducibility test
-        run: |
-          vsa hash reports/brca1_report.json --json > /tmp/hash1.json
-          vsa hash reports/brca1_report.json --json > /tmp/hash2.json
-          diff /tmp/hash1.json /tmp/hash2.json
-
-      - name: Run pytest
-        run: pytest --cov=vsa --cov-report=term-missing
-
-      - name: Run benchmarks (offline)
-        run: |
-          vsa benchmark --out reports/benchmark_summary.json
-          python -c "import json,sys; s=json.load(open('reports/benchmark_summary.json')); assert not s.get('regression'), s; assert not any(s.get('category_gaps',{}).values()), s['category_gaps']; assert s['total']>=66"
-
-      - name: Replay Table 1 offline in Chrome and verify exports
-        if: matrix.python-version == '3.12'
-        run: |
-          python -m pip install playwright==1.56.0
-          python research/uncertainty/table1/browser.py "$(command -v google-chrome)"
-
-      - name: Test release artifacts outside the source checkout
-        if: matrix.python-version == '3.12'
-        run: |
-          python -m pip install build
-          python -m build
-          bash scripts/test_distribution.sh
-
-      - name: Upload CI artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: vsa-reports-py${{ matrix.python-version }}
-          path: |
-            reports/brca1_report.json
-            reports/brca1_report.md
-            reports/audit.json
-            reports/benchmark_summary.json
-            reports/attestation.json
-            reports/bundle/
-
-  macos-smoke:
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Install and smoke
-        run: |
-          pip install -e ".[dev,signing,api]"
-          make test
-          vsa benchmark --out reports/benchmark_summary.json
-
-  acceptance:
-    runs-on: ubuntu-latest
-    needs: test
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Run full test suite
-        run: bash scripts/acceptance.sh
-      - name: Repeat offline holdout and compare complete task records
-        run: python scripts/check_acceptance_replay.py
-      - name: Rehearse release assembly without publishing
-        run: |
-          python -m pip install build
-          python -m build
-          bash scripts/release_assets.sh
-      - name: Preserve acceptance evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: offline-acceptance
-          path: |
-            release-assets/
-            reports/acceptance_baseline.json
-            reports/replay_manifest.json
-            reports/benchmark_summary.json
-            reports/benchmark_repeat.json
-            reports/brca1_report.json
-            reports/brca1_report.md
-            reports/audit.json

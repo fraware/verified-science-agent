@@ -82,6 +82,19 @@ def block(repo=None):
     vector("atFull", w)
     val = sum(a * b for a, b in zip(w, columns[3], strict=True))
     lines.append(f"def fullI : ℝ := {literal(val)}")
+    for label, ids, targets in [
+        ("Triple", face, [(1, upper[1]), (3, upper[3])]),
+        ("Panel", range(4), [(0, center[0] - half[0]), (1, upper[1]), (3, upper[3])]),
+    ]:
+        mat = [[1] * len(ids)] + [[columns[i][j] for j in ids] for i, _ in targets]
+        w = linear(mat, [1] + [v for _, v in targets])
+        if w is None or min(w) < 0:
+            raise ValueError("Unreachable training endpoint")
+        if label == "Triple":
+            w.insert(2, F(0))
+        vector("train" + label, w)
+        extra = sum(a * b for a, b in zip(w, columns[2], strict=True)) - upper[2]
+        lines.append(f"def extra{label} : ℝ := {literal(extra)}")
     return "\n".join(lines) + "\n"
 
 
