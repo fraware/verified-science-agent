@@ -7,46 +7,11 @@ noncomputable section
 open Classical
 variable {s : Panel} {w : World} {j r : ℕ}
 
-/-- A live lower layer forces two spare middle panels. At the smallest
-cardinalities, count the union of two distinct upper neighborhoods. -/
+/-- The two-panel bound used by the one-omission construction. -/
 theorem twoSpare (v : Down w) (mid : 2*(j+1) ≤ s.card) (pos : 0 < j)
     (ne : (live s w j).Nonempty) :
     (live s w j).card + 2 ≤ (live s w (j+1)).card := by
-  let D := live s w j
-  let E := live s w (j+1)
-  change D.card + 2 ≤ E.card
-  have inc : D.card * (j+2) ≤ E.card * (j+1) := by
-    apply card_mul_le_card_mul (· ⊆ ·)
-    · exact fun a h => le_trans (by omega : j+2 ≤ s.card-j) (incidence v h)
-    intro b hb
-    have eq := (VSA.Width.mem.mp hb).2.1
-    apply (card_le_card (below (show D ⊆ s.powersetCard j from filter_subset _ _) eq)).trans
-    simp [eq]
-  by_contra! h
-  have small : D.card ≤ j+1 := by
-    have := inc.trans (Nat.mul_le_mul_right (j+1) (show E.card ≤ D.card+1 by omega))
-    simp only [Nat.mul_add,Nat.add_mul,Nat.mul_one,one_mul,Nat.mul_two] at this
-    omega
-  obtain ⟨a,ha⟩ := ne
-  have high : j+2 ≤ E.card := (show j+2 ≤ s.card-j by omega).trans
-    ((incidence v ha).trans (card_le_card (filter_subset _ _)))
-  obtain ⟨b,hb,c,hc,bc⟩ := one_lt_card.mp (show 1 < D.card by omega)
-  obtain ⟨bs,be,_⟩ := VSA.Width.mem.mp hb
-  obtain ⟨cs,ce,_⟩ := VSA.Width.mem.mp hc
-  obtain ⟨x,xb,xc⟩ := Set.not_subset.mp (show ¬(b : Set ℕ) ⊆ c from
-    fun sub => bc (eq_of_subset_of_card_le sub (by omega)))
-  obtain ⟨i,hi⟩ := card_pos.mp (show 0 < ((s \ c).erase x).card by
-    rw [card_erase_of_mem (mem_sdiff.mpr ⟨bs xb,xc⟩),card_sdiff cs,ce]; omega)
-  obtain ⟨ix,ic⟩ := mem_erase.mp hi
-  obtain ⟨isub,nc⟩ := mem_sdiff.mp ic
-  have m : insert i c ∈ E := up v hc (subset_insert _ _) (insert_subset isub cs)
-    (by rw [card_insert_of_not_mem nc,ce])
-  have lt : (E.bipartiteAbove (· ⊆ ·) b).card < E.card := by
-    apply card_lt_card
-    refine ⟨filter_subset _ _,fun rev => ?_⟩
-    exact xc ((mem_insert.mp (((mem_bipartiteAbove _).mp (rev m)).2 xb)).resolve_left ix.symm)
-  have bound : s.card-j ≤ (E.bipartiteAbove (· ⊆ ·) b).card := incidence v hb
-  omega
+  exact (Nat.add_le_add_left (show 2 ≤ s.card-j-1 by omega) _).trans (surplus v mid ne)
 
 /-- Omit x. If all other middle panels pass, use the continuation. -/
 theorem skipOne (v : Down w) (mid : 2*(j+1) ≤ s.card) (pos : 0 < j)
@@ -324,7 +289,7 @@ theorem compensate (H : Family) (nz : 0 < H.card) (big : 2 ≤ s.card)
     · exact nn
     exact nn
   · simp [weights,Fintype.sum_sum_type,scale]
-    <;> linarith
+    linarith
   · intro q v
     let f := fun x : ↥H => a * score s q (.leaf (some x.val))
     have nonneg (x : ↥H) (_ : x ∈ univ) : 0 ≤ f x := by
@@ -449,5 +414,6 @@ end VSA.Middle
 #print axioms VSA.Middle.twoSpare
 #print axioms VSA.Middle.insureAll
 #print axioms VSA.Middle.sharpExpected
-
+#print axioms VSA.Middle.compensate
+#print axioms VSA.Middle.holes
 #print axioms VSA.Middle.reciprocalExpected

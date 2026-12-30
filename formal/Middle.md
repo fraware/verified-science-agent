@@ -13,9 +13,31 @@ For n ≥ 4, r ≥ 2, and either 2r ≤ n or n even, the following statements ho
 
 The key is a first query P of size d+1 whose passing branch needs at most W−1 more queries. In the low regime choose a disjoint d-set as the center of the star search. Every d-set under a star probe lies outside the shadow of P. In the even middle regime, strengthen the chain sweep by saving the last unit when descending from the middle layer.
 
-For a prescribed d-set x, omit x on the failing branch and return P if all other d-sets pass. Whenever there is a live (d−1)-set, the live d-layer has at least two more members than the lower layer. Indeed double counting suffices above d lower sets, and a single lower set has at least d+1 extensions. In the borderline case with d lower sets, two have distinct neighborhoods. This pays for both the omission and descent on the first failure. The resulting tree Aₓ loses only if x is the unique minimum.
+For a prescribed d-set x, omit x on the failing branch and return P if all other d-sets pass. Whenever there is a live (d−1)-set, the live d-layer has at least two more members than the lower layer. This follows from the stronger surplus estimate below. This pays for both the omission and descent on the first failure. The resulting tree Aₓ loses only if x is the unique minimum.
 
 For expectation mix the exact tree with weight 2p−1, a uniform Aₓ with weight 1−p, and an immediate uniform d-guess with weight 1−p. Every possible loss is compensated by the matching guess. For the cap use W+2 equiprobable seeds. Use each Aₓ once. One extra tree searches the d-layer and guesses P if it clears. The other queries P first, solves the passing branch, and on failure searches the d-layer with one omitted set as final guess. On an input with a failure through d both extra trees succeed. Otherwise all Aₓ succeed and at least one extra tree succeeds according to the answer on P. This includes ties.
+
+## Expected cost below one half
+
+For **2 ≤ r and 2r ≤ n**, write W = C(n,r). [Middle.reciprocalExpected](Middle.lean) proves
+
+    Expected(s,r,p,c) ↔ (W+2)p−1 ≤ c     for 1/(n−r) ≤ p ≤ 1.
+
+This includes n = 2r. At any fixed positive p ≤ 1 the condition holds throughout this rank range once n ≥ 2/p. The threshold is sufficient. There is no claim of necessity or of a matching fixed cap here.
+
+**Spare queries.** Take any nonempty family D of live (r−1)-sets and let F be the live r-sets. Reserve all n−r+1 extensions of one member a of D. Each other member b loses at most one extension since a common extension must equal the union of a and b. Every b retains at least n−r ≥ r extensions, and each extension contains at most r members of D. Counting incidences outside the reserve proves
+
+    |F| ≥ |D| + n−r.
+
+A single live (r−1)-set together with its upper shadow attains equality. Thus any h = n−r−1 omissions leave a strict surplus on every transcript with a live lower panel. [Thin.surplus and Thin.spare](Thin.lean) prove the bound and its application to restricted scanning.
+
+**One fixed set of omissions.** Retain the star centered at an r-set B. Choose r−1 labels C outside B and form H by adding one label to C in h distinct ways. For r = 2 take all additions outside B and C. For r ≥ 3 any h additions outside C work. Every omission has at least two labels outside B. The star probes retain their full r-shadows. The restricted tree has depth at most W+1−h and succeeds unless some member of H is a minimum.
+
+**Matching guesses.** Put a = (1−p)/h. Choose the exact tree with probability p−a, the restricted tree with probability a, and an immediate guess of each member of H with probability a apiece. The threshold is exactly the condition p−a ≥ 0. Whenever the restricted tree loses, at least one guess wins. The expected depth bound is
+
+    (p−a)(W+1) + a(W+1−h) = (W+2)p−1.
+
+[Middle.compensate](Middle.lean) combines this construction with the path lower bound. It uses no random relabeling or integer rounding. For n = 6, r = 3 and p = 1/3, the restricted tree costs at most 19 and each of the two guesses costs zero. The exact expected optimum is 19/3.
 
 ## Odd high rank, paper proof
 
