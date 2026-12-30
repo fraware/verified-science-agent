@@ -53,7 +53,7 @@ theorem incidence (v : Down w) {a : Panel} (h : a ∈ live s w j) :
   obtain ⟨asub,sz,_⟩ := mem.mp h
   have inj : Set.InjOn (fun i => insert i a) (s \ a : Panel) := by
     intro x hx y hy e
-    have m : x ∈ insert y a := e ▸ mem_insert_self x a
+    have m : x ∈ insert y a := by rw [← show insert x a = insert y a from e]; exact mem_insert_self x a
     exact (mem_insert.mp m).resolve_right (mem_sdiff.mp hx).2
   rw [← sz,← card_sdiff asub,← card_image_of_injOn inj]
   apply card_le_card
@@ -195,7 +195,7 @@ theorem descend (j n : ℕ) (v : Down w) (size : j ≤ s.card)
     | zero =>
       exact done (some a) fun _ h => ⟨asub,h.2,fun _ _ lt => by omega⟩
     | succ k =>
-      have lt := strict v (by omega : 2*k+1 ≤ s.card) ne (slack.imp_left (by omega))
+      have lt := strict v (by omega : 2*k+1 ≤ s.card) ⟨a,ha⟩ (slack.imp_left (by omega))
       apply ih k (fun p h => v p h.1) (by omega) (by omega) (Or.inl (by omega))
         _ (solved asub eq.le fun _ h => h.2)
       apply le_trans _ (Nat.le_of_lt_succ (lt.trans_le budget))
@@ -204,6 +204,108 @@ theorem descend (j n : ℕ) (v : Down w) (size : j ≤ s.card)
       obtain ⟨u,t',p,h,bad⟩ := mem.mp ht
       exact mem.mpr ⟨u,t',p,h.1,bad⟩
 
+def outside (s P : Panel) (k : ℕ) :=
+  (s.powersetCard k).filter fun a => ¬a ⊆ P
+
+theorem outsideMem {a P : Panel} :
+    a ∈ outside s P j ↔ a ⊆ s ∧ a.card = j ∧ ¬a ⊆ P := by
+  simp only [outside,mem_filter,mem_powersetCard,and_assoc]
+
+theorem parent (P : Panel) (mid : s.card ≤ 2*j) (pos : 0 < j) :
+    ∃ f : Panel → Panel, Set.InjOn f (outside s P (j+1)) ∧
+      ∀ a ∈ outside s P (j+1), f a ∈ outside s P j ∧ f a ⊆ a := by
+  let D := outside s P (j+1)
+  let N := fun a : ↥D => (outside s P j).bipartiteBelow (· ⊆ ·) a.val
+  have large (a : ↥D) : j ≤ (N a).card := by
+    obtain ⟨sub,eq,no⟩ := outsideMem.mp a.property
+    obtain ⟨i,hi,ip⟩ := Set.not_subset.mp (show ¬(a.val : Set ℕ) ⊆ P from no)
+    have inj : Set.InjOn a.val.erase (a.val.erase i) :=
+      a.val.erase_injOn.mono (show (↑(a.val.erase i) : Set ℕ) ⊆ a.val from erase_subset _ _)
+    have size : (a.val.erase i).card = j := by rw [card_erase_of_mem hi,eq]; omega
+    apply le_trans (le_of_eq size.symm)
+    rw [← card_image_of_injOn inj]
+    apply card_le_card
+    intro b hb
+    obtain ⟨l,hl,rfl⟩ := mem_image.mp hb
+    obtain ⟨ne,h⟩ := mem_erase.mp hl
+    exact (mem_bipartiteBelow _).mpr ⟨outsideMem.mpr ⟨(erase_subset _ _).trans sub,
+      by rw [card_erase_of_mem h,eq]; omega,fun he => ip (he (mem_erase.mpr ⟨ne.symm,hi⟩))⟩,
+      erase_subset _ _⟩
+  have hall (U : Finset (↥D)) : U.card ≤ (U.biUnion N).card := by
+    let V := U.image Subtype.val
+    have vs : V ⊆ s.powersetCard (j+1) := by
+      intro b hb
+      obtain ⟨a,_,rfl⟩ := mem_image.mp hb
+      exact (mem_filter.mp a.property).1
+    have card : V.card = U.card := card_image_of_injective _ Subtype.val_injective
+    rw [← card]
+    apply le_of_mul_le_mul_right _ pos
+    apply card_mul_le_card_mul' (· ⊆ ·)
+    · intro b hb
+      obtain ⟨a,ha,rfl⟩ := mem_image.mp hb
+      apply (large a).trans
+      apply card_le_card
+      exact fun _ h => (mem_bipartiteBelow _).mpr
+        ⟨mem_biUnion.mpr ⟨a,ha,h⟩,((mem_bipartiteBelow _).mp h).2⟩
+    intro b hb
+    obtain ⟨a,_,h⟩ := mem_biUnion.mp hb
+    obtain ⟨bs,sz,_⟩ := outsideMem.mp ((mem_bipartiteBelow _).mp h).1
+    exact (degree vs sz bs).trans (by omega)
+  obtain ⟨f,inj,ok⟩ := (all_card_le_biUnion_card_iff_existsInjective' N).mp hall
+  let g := fun a : Panel => if h : a ∈ D then f ⟨a,h⟩ else ∅
+  refine ⟨g,?_,?_⟩
+  · intro a ha b hb e
+    have fa : a ∈ D := ha
+    have fb : b ∈ D := hb
+    simp only [g,dif_pos fa,dif_pos fb] at e
+    exact congrArg Subtype.val (inj e)
+  intro a ha
+  have fa : a ∈ D := ha
+  simp only [g,dif_pos fa]
+  exact (mem_bipartiteBelow _).mp (ok ⟨a,fa⟩)
+
+/-- Color all sets of sizes h through j outside P by nested
+representatives in layer h. Equal colors form chains. -/
+def Chains (s P : Panel) (h j : ℕ) (f : Panel → Panel) :=
+  (∀ a ⊆ s, ¬a ⊆ P → h ≤ a.card → a.card ≤ j → f a ∈ outside s P h) ∧
+  ∀ a ⊆ s, ¬a ⊆ P → h ≤ a.card → ∀ b ⊆ s, ¬b ⊆ P →
+    a.card ≤ b.card → b.card ≤ j → f a = f b → a ⊆ b
+
+theorem chains (P : Panel) (h : ℕ) (mid : s.card ≤ 2*h) (pos : 0 < h)
+    (j : ℕ) (hj : h ≤ j) : ∃ f, Chains s P h j f := by
+  induction j, hj using Nat.le_induction with
+  | base =>
+    exact ⟨id,⟨fun a sub no l u => outsideMem.mpr ⟨sub,le_antisymm u l,no⟩,
+      fun _ _ _ _ _ _ _ _ _ eq => by change _ = _ at eq; exact le_of_eq eq⟩⟩
+  | succ k hk ih =>
+    obtain ⟨f,c,g⟩ := ih
+    obtain ⟨p,inj,ok⟩ := parent P (by omega : s.card ≤ 2*k) (by omega)
+    let t := fun a : Panel => if a.card = k+1 then f (p a) else f a
+    refine ⟨t,?_,?_⟩
+    · intro a sub no l u
+      unfold t
+      split
+      next e =>
+        obtain ⟨us,eq,nu⟩ := outsideMem.mp (ok a (outsideMem.mpr ⟨sub,e,no⟩)).1
+        exact c _ us nu (by omega) eq.le
+      next => exact c a sub no l (by omega)
+    intro a sa na la b sb nb ab le eq
+    by_cases be : b.card = k+1
+    · have mb := outsideMem.mpr (s := s) (P := P) ⟨sb,be,nb⟩
+      obtain ⟨bs,bk,bn⟩ := outsideMem.mp (ok b mb).1
+      by_cases ae : a.card = k+1
+      · have ma := outsideMem.mpr (s := s) (P := P) ⟨sa,ae,na⟩
+        obtain ⟨as',ak,an⟩ := outsideMem.mp (ok a ma).1
+        simp only [t,if_pos ae,if_pos be] at eq
+        have sub := g _ as' an (by omega) _ bs bn (by omega) bk.le eq
+        have e := inj ma mb (eq_of_subset_of_card_le sub (by omega))
+        exact le_of_eq e
+      simp only [t,if_neg ae,if_pos be] at eq
+      exact (g _ sa na la _ bs bn (by omega) bk.le eq).trans (ok b mb).2
+    have ae : a.card ≠ k+1 := by omega
+    simp only [t,if_neg ae,if_neg be] at eq
+    exact g _ sa na la _ sb nb ab (by omega) eq
 end
 end VSA.Width
 #print axioms VSA.Width.descend
+#print axioms VSA.Width.chains
