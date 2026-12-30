@@ -591,7 +591,7 @@ theorem faceCover (c : Centered B A) (h : Facets B A S) {D : Set X}
     ∃ j : ↥S, D ⊆ edge B A j.val := by
   let R : Sys X (I ⊕ ↥S) := Sum.elim B (Restrict A S)
   have mix (x) (hx : x ∈ D) (y) (hy : y ∈ D) : mid x y ∈ D := by
-    simpa [mid,show (1:ℝ)-1/2 = 1/2 by norm_num] using
+    simpa only [mid,show (1:ℝ)-1/2 = 1/2 by norm_num] using
       d.convex x hx y hy (1/2) (by norm_num) (by norm_num)
   have valid (x) (hx : x ∈ D) (i : I ⊕ ↥S) : (R i).f x ≤ (R i).b := by
     cases i with
@@ -599,22 +599,22 @@ theorem faceCover (c : Centered B A) (h : Facets B A S) {D : Set X}
     | inr i => simpa [R,Restrict] using (d.sub hx).2 i.val
   obtain ⟨z,hz,univ⟩ := center d.ne mix (fun i => (R i).f) (fun i => (R i).b) valid
   have g := c z (d.sub hz).1 (d.sub hz).2
-  by_contra! n
+  apply Classical.byContradiction
+  intro n
   have b : Strict B z 1 := by
     refine ⟨coreTang g.1,?_⟩
     intro i p
     rw [one_mul]
     apply lt_of_le_of_ne (valid z hz (.inl i))
     intro eq
-    obtain ⟨x,hx,bad⟩ := n.1 i p
-    exact bad (univ (.inl i) eq x hx)
+    exact n (Or.inl ⟨i,p,univ (.inl i) eq⟩)
   have a : Strict (Restrict A S) z 1 := by
     refine ⟨fun j hj => (g.2 j.val hj).le,?_⟩
     intro j _
     rw [one_mul]
     apply lt_of_le_of_ne (valid z hz (.inr j))
     intro eq
-    exact n.2 j (fun x hx => ⟨d.sub hx,univ (.inr j) eq x hx⟩)
+    exact n (Or.inr ⟨j,fun x hx => ⟨d.sub hx,univ (.inr j) eq x hx⟩⟩)
   obtain ⟨t,p,q,u,v⟩ := contract one_pos b a
   have u' := (scale B z p).mpr u
   have v' := h.cover _ ((Core B ⊓ Core A).smul_mem _ g) u' ((scale _ z p).mpr v)
@@ -637,7 +637,7 @@ theorem facetEquiv (c : Centered B A) (h : Facets B A S) :
     rintro ⟨j,p,t⟩
     have eq := t x (sub ⟨⟨b,a⟩,e⟩)
     linarith [l.2 j p]
-  refine ⟨fun i => edge B A i.val,fun i j e => unique i j (Set.Subset.of_eq e),?_⟩
+  refine ⟨fun i => edge B A i.val,fun i j e => unique i j (le_of_eq e),?_⟩
   intro D
   constructor
   · rintro ⟨d,maximal,n⟩
@@ -662,3 +662,107 @@ end VSA.Faces
 #print axioms VSA.Faces.gapRank
 #print axioms VSA.Faces.dimensionDrop
 #print axioms VSA.Faces.facetEquiv
+
+namespace VSA.Faces
+open Classical
+noncomputable section
+variable {X I J K : Type} [AddCommGroup X] [Module ℝ X]
+
+structure Raw (X I : Type) [AddCommGroup X] [Module ℝ X] where
+  f : I → X →ₗ[ℝ] ℝ
+  b : I → ℝ
+
+def Holds (A : Raw X J) (z : X) := ∀ j, A.f j z ≤ A.b j
+def Equivalent (B : Raw X I) (A : Raw X J) (C : Raw X K) :=
+  ∀ x, Holds B x → (Holds A x ↔ Holds C x)
+def translated (A : Raw X J) (z : X) (h : Holds A z) : Sys X J :=
+  fun j => ⟨A.f j,A.b j - A.f j z,sub_nonneg.mpr (h j)⟩
+def recover (C : Sys X K) (z : X) : Raw X K :=
+  ⟨fun i => (C i).f,fun i => (C i).b + (C i).f z⟩
+
+theorem shift (A : Raw X J) (z : X) (h : Holds A z) (x : X) :
+    Bound (translated A z h) x 1 ↔ Holds A (x+z) := by
+  simp [Bound,translated,Holds,le_sub_iff_add_le]
+
+theorem back (C : Sys X K) (z x : X) :
+    Bound C (x-z) 1 ↔ Holds (recover C z) x := by
+  simp [Bound,Holds,recover,sub_le_iff_le_add]
+
+theorem chooseCenter [Fintype I] [Fintype J] (B : Raw X I) (A : Raw X J)
+    (ne : ∃ x, Holds B x ∧ Holds A x) :
+    ∃ z, ∃ hb : Holds B z, ∃ ha : Holds A z,
+      Centered (translated B z hb) (translated A z ha) := by
+  let D := {x | Holds B x ∧ Holds A x}
+  have avg {U : Type} (R : Raw X U) (x y : X) (u : Holds R x) (v : Holds R y) :
+      Holds R (mid x y) := by
+    intro i
+    simp only [mid,map_add,map_smul,smul_eq_mul]
+    linarith [u i,v i]
+  have mix (x) (hx : x ∈ D) (y) (hy : y ∈ D) : mid x y ∈ D :=
+    ⟨avg B x y hx.1 hy.1,avg A x y hx.2 hy.2⟩
+  let f := Sum.elim B.f A.f
+  let b := Sum.elim B.b A.b
+  have valid (x) (hx : x ∈ D) (i : I ⊕ J) : f i x ≤ b i := by
+    cases i with
+    | inl i => exact hx.1 i
+    | inr j => exact hx.2 j
+  obtain ⟨z,hz,g⟩ := center (D := D) ne mix f b valid
+  refine ⟨z,hz.1,hz.2,?_⟩
+  intro x u v
+  have h : x+z ∈ D := ⟨(shift B z hz.1 x).mp u,(shift A z hz.2 x).mp v⟩
+  constructor
+  · intro i e
+    have eq : B.f i z = B.b i := (sub_eq_zero.mp e).symm
+    have a : B.f i (x+z) = B.b i := g (.inl i) eq _ h
+    rw [map_add,eq] at a
+    exact add_right_cancel (a.trans (zero_add _).symm)
+  intro j e
+  have eq : A.f j z = A.b j := (sub_eq_zero.mp e).symm
+  have a : A.f j (x+z) = A.b j := g (.inr j) eq _ h
+  rw [map_add,eq] at a
+  exact add_right_cancel (a.trans (zero_add _).symm)
+
+def Minimum (B : Raw X I) (A : Raw X J) (n : ℕ) :=
+  (∃ (K : Type) (_ : Fintype K) (C : Raw X K), Equivalent B A C ∧ Fintype.card K = n) ∧
+  ∀ (K : Type) [Fintype K] (C : Raw X K), Equivalent B A C → n ≤ Fintype.card K
+
+theorem minimum [Fintype I] [Fintype J] [FiniteDimensional ℝ X] (B : Raw X I) (A : Raw X J)
+    (ne : ∃ x, Holds B x ∧ Holds A x) :
+    ∃ z, ∃ hb : Holds B z, ∃ ha : Holds A z, ∃ S : Finset J,
+      let U := translated B z hb
+      let V := translated A z ha
+      Centered U V ∧ Facets U V S ∧ Minimum B A (cost U V S) := by
+  obtain ⟨z,b,a,c⟩ := chooseCenter B A ne
+  obtain ⟨S,h⟩ := facets (translated B z b) (translated A z a)
+  refine ⟨z,b,a,S,c,h,?_,?_⟩
+  · obtain ⟨K,inst,C,eq,n⟩ := synthesize c h
+    refine ⟨K,inst,recover C z,?_,n⟩
+    intro x u
+    have g := eq (x-z) ((shift B z b _).mpr (by simpa using u))
+    rwa [shift,sub_add_cancel,back] at g
+  intro K inst C eq
+  have hz := (eq z b).mp a
+  apply lower h c (C := translated C z hz)
+  intro x u
+  rw [shift,shift]
+  exact eq _ ((shift B z b x).mp u)
+
+theorem empty (B : Raw X I) (A : Raw X J) (bad : ¬∃ x, Holds B x ∧ Holds A x) :
+    Minimum B A (if ∃ x, Holds B x then 1 else 0) := by
+  split
+  next h =>
+    obtain ⟨x,hx⟩ := h
+    refine ⟨⟨Unit,inferInstance,⟨fun _ => 0,fun _ => -1⟩,?_,by simp⟩,?_⟩
+    · intro y hy
+      exact iff_of_false (fun a => bad ⟨y,hy,a⟩) (by simp [Holds])
+    intro K inst C eq
+    by_contra! n
+    have z := Fintype.card_eq_zero_iff.mp (by omega : Fintype.card K = 0)
+    exact bad ⟨x,hx,(eq x hx).mpr (fun j => isEmptyElim j)⟩
+  next h =>
+    exact ⟨⟨Empty,inferInstance,⟨fun _ => 0,fun _ => 0⟩,
+      fun x u => (h ⟨x,u⟩).elim,by simp⟩,fun _ _ _ _ => Nat.zero_le _⟩
+end
+end VSA.Faces
+#print axioms VSA.Faces.minimum
+#print axioms VSA.Faces.empty
