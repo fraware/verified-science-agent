@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from fractions import Fraction as Q
-from math import gcd, lcm
-from itertools import chain
+from itertools import chain, combinations
+from math import comb, gcd, lcm
 from typing import Iterable, Sequence
 
 
@@ -219,3 +219,61 @@ def panel(values, bounds, relax):
         rows.append(Row(label, delta, hi-ref, d))
         rows.append(Row(label, tuple(-x for x in delta), ref-lo, zero))
     return rows
+
+
+@dataclass(frozen=True)
+class MinimumProof:
+    failure: Cut
+    witnesses: tuple[tuple[Q, ...], ...]
+
+
+def satisfied(rows, p, x):
+    """Return all reports simultaneously satisfied by this one witness."""
+    failed = {r.label for r in rows if dot(r.a, x) > r.b + dot(r.d, p)}
+    if None in failed:
+        raise ValueError("Witness violates a permanent constraint")
+    return {r.label for r in rows if r.label is not None} - failed
+
+
+def smaller_layer(s, k, limit):
+    """Every smaller subset extends to a member of the (k-1)-st layer."""
+    if k == 0:
+        return ()
+    if comb(len(s), k-1) > limit:
+        raise OverflowError("Cover limit exceeded, no optimality certificate")
+    return combinations(sorted(s), k-1)
+
+
+def certify(projection, params, active=None, *, limit=100_000):
+    """Optional independent proof of optimality for a failing query."""
+    p, s = projection.query(params, active)
+    failure = projection.minimum(p, s)
+    if failure is None:
+        raise ValueError("No conflict to certify")
+    covers, points = [], []
+    for subset in smaller_layer(s, len(failure.labels), limit):
+        if any(c.issuperset(subset) for c in covers):
+            continue
+        x = projection.witness(p, subset)
+        if x is None:
+            raise ArithmeticError("Smaller failure found")
+        covers.append(satisfied(projection.rows, p, x))
+        points.append(x)
+    return MinimumProof(failure, tuple(points))
+
+
+def verify_minimum(rows, params, active, proof, *, limit=100_000):
+    """Check using only original inequalities. No projection or solver calls."""
+    rows = tuple(rows)
+    p = tuple(map(exact, params))
+    s = frozenset(active)
+    if not rows or not s <= {r.label for r in rows if r.label is not None}:
+        raise ValueError("Unknown panel")
+    c = proof.failure
+    verify_cut(rows, c)
+    if not c.labels <= s or c.slack(p) >= 0:
+        raise ValueError("No active strict contradiction")
+    covers = [satisfied(rows, p, tuple(map(exact, x))) for x in proof.witnesses]
+    for subset in smaller_layer(s, len(c.labels), limit):
+        if not any(v.issuperset(subset) for v in covers):
+            raise ValueError("Incomplete coverage of smaller report sets")

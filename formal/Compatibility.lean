@@ -319,6 +319,32 @@ theorem tightIff (ne : A.Nonempty) (inside : ∀ j ∈ s, F j ⊆ A)
   intro e
   exact hn ((show j = i from congrArg Subtype.val e) ▸ hj)
 end Geometry
+
+/-- Independent global optimality check. A feasible witness for a superset
+covers every one of its subsets. No completeness of a search trace assumed. -/
+theorem coverMinimum {X : Type} {F : ι → Set X} {s t : Finset ι}
+    (bad : ¬ Fits F t) (inside : t ⊆ s)
+    (cover : ∀ u ⊆ s, u.card < t.card → ∃ v, u ⊆ v ∧ Fits F v) :
+    Conflict F t ∧ ∀ u ⊆ s, ¬ Fits F u → t.card ≤ u.card := by
+  have ok (u : Finset ι) (sub : u ⊆ s) (lt : u.card < t.card) : Fits F u := by
+    obtain ⟨_,h,x,hx⟩ := cover u sub lt
+    exact ⟨x,fun i hi => hx i (h hi)⟩
+  exact ⟨⟨bad,fun u hu => ok u (hu.1.trans inside) (Finset.card_lt_card hu)⟩,
+    fun u sub hn => le_of_not_gt fun lt => hn (ok u sub lt)⟩
+
+/-- A negative combined slack excludes every candidate for the selected
+reports, independently of the method that found the multipliers. -/
+theorem dualFailure {X J : Type} [Fintype J] {F : ι → Set X} {s : Finset ι}
+    (slack : J → X → ℝ) (price : J → ℝ) (hp : ∀ j, 0 ≤ price j)
+    (valid : ∀ x, (∀ i ∈ s, x ∈ F i) → ∀ j, price j ≠ 0 → 0 ≤ slack j x)
+    (strict : ∀ x, ∑ j, price j * slack j x < 0) : ¬ Fits F s := by
+  rintro ⟨x,hx⟩
+  apply not_le_of_gt (strict x)
+  apply Finset.sum_nonneg
+  intro j _
+  by_cases e : price j = 0
+  · rw [e,zero_mul]
+  exact mul_nonneg (hp j) (valid x hx j e)
 end VSA.Compatibility
 #print axioms VSA.Compatibility.hidden_iff
 #print axioms VSA.Compatibility.from_data
@@ -329,3 +355,5 @@ end VSA.Compatibility
 #print axioms VSA.Compatibility.deletionIndependent
 #print axioms VSA.Compatibility.rankCriterion
 #print axioms VSA.Compatibility.tightIff
+#print axioms VSA.Compatibility.coverMinimum
+#print axioms VSA.Compatibility.dualFailure

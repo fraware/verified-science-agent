@@ -63,6 +63,12 @@ def test_archived_frontiers():
         crosscheck(values, bounds, shifts, proj, (x/2, y/2))
     for p in [(0, 0), (0, Q(1, 1000)), (Q(2, 5), Q(1, 5000))]:
         crosscheck(values, bounds, shifts, proj, p)
+    for point in [(0, 0), (0, Q(1, 1000))]:
+        proof = P.certify(proj, point)
+        P.verify_minimum(proj.rows, point, range(4), proof)
+        rejects(ValueError, lambda: P.verify_minimum(
+            proj.rows, point, range(4), replace(proof, witnesses=())))
+        rejects(OverflowError, lambda: P.certify(proj, point, limit=0))
     rejects(ValueError, lambda: proj.minimum((-1, 0)))
     rejects(OverflowError, lambda: P.Projection(proj.rows, pair_limit=0))
     c = proj.cuts[0]

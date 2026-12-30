@@ -93,7 +93,7 @@ theorem minimum {C : J → Cut ι B} {s : Finset ι} {p : B} {j : J}
       (C j).uses.card ≤ (C k).uses.card) :
     (C j).uses ⊆ s ∧ ¬ Holds C (C j).uses p ∧
     ∀ t ⊆ s, ¬ Holds C t p → (C j).uses.card ≤ t.card := by
-  refine ⟨inside,fun h => bad.not_ge (h j (by rfl)),?_⟩
+  refine ⟨inside,fun h => not_le_of_gt bad (h j (by rfl)),?_⟩
   intro t ht hn
   unfold Holds at hn
   push_neg at hn
@@ -152,7 +152,7 @@ theorem scan [Fintype J] {R : Finset ι → B → Prop} {C : J → Cut ι B}
     exact ⟨j,sub,neg,(minimum (C := C) (j := j) sub neg
       (fun l h n => b l ((mem l).mpr ⟨h,n⟩))).2⟩
   · rintro ⟨j,sub,neg,_⟩ h
-    exact neg.not_ge (h j sub)
+    exact not_le_of_gt neg (h j sub)
 
 
 /-- The parameter cell for a minimal obstruction needs a strict violation
@@ -173,9 +173,9 @@ theorem cell {R : Finset ι → B → Prop} {C : J → Cut ι B}
     obtain ⟨j,sub,neg⟩ := fail
     refine ⟨⟨j,Finset.Subset.antisymm sub ?_,neg⟩,ok⟩
     by_contra hn
-    exact neg.not_ge (ok j ⟨sub,hn⟩)
+    exact not_le_of_gt neg (ok j ⟨sub,hn⟩)
   · rintro ⟨⟨j,eq,neg⟩,ok⟩
-    exact ⟨fun h => neg.not_ge (h j (by rw [eq])),
+    exact ⟨fun h => not_le_of_gt neg (h j (by rw [eq])),
       fun t ht k hk => ok k ⟨hk.trans ht.1,fun rev => ht.2 (rev.trans hk)⟩⟩
 
 
