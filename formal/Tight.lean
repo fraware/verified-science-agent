@@ -39,7 +39,7 @@ theorem saturation (odd : s.card = 2*d+1) (pos : 0 < d) (rank : d+1 ≤ r)
   have l := cost _ (baseValid s (by omega : d ≤ r))
   have h := cost _ (baseValid s rank)
   have tot : (∑ _u ∈ tests s d, p) = (2*(s.card.choose d : ℝ)+2)*p := by
-    rw [sum_const,nsmul_eq_mul,sizeTests odd pos]; push_cast <;> rfl
+    rw [sum_const,nsmul_eq_mul,sizeTests odd pos]; push_cast; rfl
   have bill : (∑ i, w i * B i) =
       (∑ i, w i * queries (base d) (T i)) + (∑ i, w i * queries (base (d+1)) (T i)) + 1 -
       (∑ i, w i * score s emptyQ (T i)) := by

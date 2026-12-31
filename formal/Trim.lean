@@ -64,6 +64,10 @@ theorem trimSpec (mx : x ∈ s.powersetCard (d+1)) (ps : P ⊆ s) (pe : P.card =
     | some a =>
       have m := picked e
       obtain ⟨sa,sz,_⟩ := active.mp m
+      change Paid s (n+1) (push a (if f a then trim s f d x P n (a::u)
+        else Direct.scan s f n d u (some a))) ∧
+        (Solves s (prop f) (push a (if f a then trim s f d x P n (a::u)
+          else Direct.scan s f n d u (some a))).2 ∨ Solves s (prop f) (some x))
       split
       next yes =>
         have perm : history (x::a::u) = history (a::x::u) := by
@@ -134,8 +138,8 @@ theorem reducedSpec (odd : s.card = 2*d+1) (pos : 2 ≤ d) (v : Valid s r (prop 
         apply le_trans (b := (((s.powersetCard (d+1)).erase X).erase Y).card)
         · apply card_le_card
           intro t ht
-          exact mem_erase.mpr ⟨fun e => (active.mp ht).2.2 Y (by simp) (by rw [e]; exact Finset.Subset.refl _),
-            mem_erase.mpr ⟨fun e => miss [Y,X] (by simp) (e ▸ ht),(mem_filter.mp ht).1⟩⟩
+          exact mem_erase.mpr ⟨fun e => (active.mp ht).2.2 Y (by simp) (by rw [e]),
+            mem_erase.mpr ⟨fun e => miss [Y,X] (by simp) (e ▸ ht),mem_powersetCard.mpr ⟨(active.mp ht).1,(active.mp ht).2.1⟩⟩⟩
         rw [card_erase_of_mem (mem_erase.mpr ⟨diff,my⟩),card_erase_of_mem mX,card_powersetCard]
         omega
       obtain ⟨bd,g⟩ := trimSpec my ps pe fail (by omega) _ (saved hist yes) cost
@@ -149,8 +153,8 @@ theorem reducedSpec (odd : s.card = 2*d+1) (pos : 2 ≤ d) (v : Valid s r (prop 
       apply le_trans (b := ((s.powersetCard (j+1)).erase x).card)
       · apply card_le_card
         intro t ht
-        exact mem_erase.mpr ⟨fun e => (active.mp ht).2.2 x (by simp) (by rw [e]; exact Finset.Subset.refl _),
-          (mem_filter.mp ht).1⟩
+        exact mem_erase.mpr ⟨fun e => (active.mp ht).2.2 x (by simp) (by rw [e]),
+          mem_powersetCard.mpr ⟨(active.mp ht).1,(active.mp ht).2.1⟩⟩
       rw [card_erase_of_mem mx,card_powersetCard]
     obtain ⟨bd,g⟩ := trimSpec mx xs xe no (by omega) _ hist cost
       (fun l _ ne => VSA.Middle.twoSpare (down l) (by omega) (by omega) ne)
@@ -188,7 +192,7 @@ theorem total (a b : ℕ) (lo : b ≤ 3*a) (hi : a ≤ b) : (deck a b).length = 
 
 theorem payout (a b : ℕ) (f : Seed → ℕ) : ((deck a b).map f).sum =
     (3*a-b)*f .full + (b-a)*f .short + (b-a)*f .guessLow + (b-a)*f .guessHigh := by
-  simp [deck,List.sum_replicate]
+  simp [deck,List.sum_replicate,add_assoc]
 
 noncomputable def point (s : Panel) (f : Test) (z : Result) : ℕ := by
   classical

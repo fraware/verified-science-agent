@@ -1,4 +1,5 @@
 import Cap
+import Risk
 import Outputs
 
 namespace VSA.Outcomes
@@ -39,6 +40,40 @@ theorem firstCaps (s : Panel) (r k : ℕ) (p : ℝ) (small : k ≤ 1) :
   change _ ≤ ((pool s r).card : ℝ) * ∑ i ∈ S, score s q (T i) at h
   rw [← mul_assoc,mul_comm _ (S.card : ℝ)]
   exact (mul_le_mul_of_nonneg_left b sp.le).trans h
+open VSA.Risk
+
+theorem zeroPhase (s : Panel) (r : ℕ) (p : ℝ) :
+    Expected s r p 0 ↔ ((pool s r).card : ℝ)*p ≤ 1 := by
+  have bridge := firstCaps s r 0 p (by decide)
+  simp only [Nat.cast_zero,zero_add] at bridge
+  rw [← bridge]
+  constructor
+  · rintro ⟨n,T,w,_,nn,unit,hit,cost⟩
+    let B := fun i => Tree.leaf (play (base r) (T i))
+    refine ⟨Fin n,inferInstance,B,w,fun _ => ⟨trivial,le_rfl⟩,nn,unit,?_⟩
+    intro q v
+    apply (hit q v).trans
+    apply sum_le_sum
+    intro i _
+    by_cases z : w i = 0
+    · simp [z]
+    have h := single_le_sum (f := fun j => w j * (queries (base r) (T j) : ℝ))
+      (fun j _ => mul_nonneg (nn j) (Nat.cast_nonneg _)) (mem_univ i)
+    have bound := h.trans (cost _ (baseValid s le_rfl))
+    have no : queries (base r) (T i) = 0 := by
+      by_contra nz
+      exact (not_lt.mpr bound) (mul_pos (lt_of_le_of_ne (nn i) (Ne.symm z))
+        (by exact_mod_cast Nat.pos_of_ne_zero nz))
+    unfold B
+    cases t : T i with
+    | leaf a => simp [play]
+    | ask a l u => rw [t,queries] at no; omega
+  rintro ⟨ι,inst,T,w,ok,nn,unit,hit⟩
+  apply reindex T w (fun i => (ok i).1) nn unit hit
+  apply sum_nonpos
+  intro i _
+  rw [Nat.eq_zero_of_le_zero (ok i).2,Nat.cast_zero,mul_zero]
 end
 end VSA.Outcomes
 #print axioms VSA.Outcomes.firstCaps
+#print axioms VSA.Outcomes.zeroPhase

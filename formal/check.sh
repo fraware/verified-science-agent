@@ -54,7 +54,7 @@ for result in attainable exact_radius fixed_shift_iff relaxed_shift_iff panel_ex
   Cert.upper Cert.lower Thin.anchors Thin.insured Thin.guess Thin.protect Thin.lastGuess \
   Thin.balance Thin.expectedSharp Prefix.searchSpec Thin.surplus Thin.spare Middle.compensate Middle.holes Middle.reciprocalExpected Middle.twoSpare Middle.insureAll Middle.sharpExpected Middle.boundaryCap \
   Odd.proper Odd.pair Odd.lower Odd.couple Odd.upper Odd.three Odd.exactThree Odd.exactExpected Odd.threeCurve Odd.fixedBound \
-  Odd.sharpCap Odd.doubleSkip Odd.third Odd.oddBoundary Tickets.reducedSpec Layered.price Layered.characterize Layered.mixed Layered.equality Odd.saturation Odd.capSaturation Outcomes.firstCaps Tickets.runSpec \
+  Odd.sharpCap Odd.doubleSkip Odd.third Odd.oddBoundary Tickets.reducedSpec Layered.price Layered.characterize Layered.mixed Layered.equality Odd.saturation Odd.capSaturation Outcomes.firstCaps Tickets.runSpec Outcomes.zeroPhase \
   Grouped.helly Grouped.minimax \
   Faces.force Faces.lower \
   Faces.synthesize Faces.isFace Faces.leastFace Faces.gapRank \

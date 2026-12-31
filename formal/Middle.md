@@ -41,11 +41,13 @@ A single live (r−1)-set together with its upper shadow attains equality. Thus 
 
 ## Odd high rank
 
+[The combined strategy](Frontier.md) extends the expected formula down to p = 1/3. The earlier coupled proof below uses p ≥ 1/2.
+
 [Odd.exactExpected](Parity.lean) certifies the following exact expected cost for n = 2d+1, d ≥ 1, r ≥ d+1 and 1/2 ≤ p ≤ 1.
 
     (W+3/2)p − 1/2.
 
-[Odd.lower](Odd.lean) also works for d = 1 and for all p. At cap k, [Odd.fixedBound](Parity.lean) implies p ≤ (2k+1)/(2W+3), since depth bounds every path length. Matching fixed budgets remain open here. The cost exceeds the one-path expression by (1−p)/2, which vanishes at p = 1.
+[Odd.lower](Odd.lean) also works for d = 1 and for all p. At cap k, [Odd.fixedBound](Parity.lean) implies p ≤ (2k+1)/(2W+3), since depth bounds every path length. [The positive-cap bound and matching width-cap construction](Frontier.md) sharpen this result. The cost exceeds the one-path expression by (1−p)/2, which vanishes at p = 1.
 
 ### Two reference inputs
 
