@@ -44,9 +44,18 @@ For n = 5, r = 3, N = 32 and W = 10. For r ≥ 4 the extra five-element failure 
 
 ## Executable version
 
-[Tickets.runSpec](Trim.lean) verifies the four-mode strategy for d ≥ 2 with Boolean input oracle, a positive denominator b and integer numerator a satisfying b ≤ 3a and a ≤ b. The deck has 2b tickets. Draw one uniform position, retaining duplicates. The three equal-weight modes have b−a tickets each. The full search has 3a−b. Every mode returns a legal query log of length at most W+1. At least 2a tickets succeed and the sum of lengths plus b is at most (2W+3)a.
+[Tickets.runSpec](Trim.lean) verifies the four-mode strategy for d ≥ 2 with Boolean input oracle, a positive denominator b and integer numerator a satisfying b ≤ 3a and a ≤ b. The deck has 2b tickets. Pass a uniform zero-based position to [Tickets.execute](Tickets.lean), retaining duplicates. Its index has type Fin (2*b), and Tickets.legalDraw bounds each selected run. The three equal-weight modes have b−a tickets each. The full search has 3a−b. Every mode returns a legal query log of length at most W+1. At least 2a tickets succeed and the sum of lengths plus b is at most (2W+3)a.
 
 The omission is used only when selecting queries in the current layer. It is absent from the log passed to lower layers. The implementation uses sorted labels for X, P and x, with Y the complement of x. The guarantee concerns the Lean Boolean oracle, the ticket distribution and query counts. Uniform external entropy, wall time and memory are outside the theorem. Deck construction is linear in b and the explicit subset layers are exponential near the middle.
+
+For example, the following Lean expression runs the combined search for n = 5, r = 3 and p = 1/3 on the oracle passing all subsets of size at most two. The function returns the ordered query log and the optional minimum witness. This example evaluates the log length.
+
+```lean
+import Tickets
+#eval ((VSA.Tickets.execute (Finset.range 5) 3
+  (fun t => decide (t.card ≤ 2)) 1 3 (by decide) (by decide)
+  ⟨0, by decide⟩).1.length)
+```
 
 ## General pricing and equality
 

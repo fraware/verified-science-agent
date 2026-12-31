@@ -23,3 +23,8 @@ def test_five_row_inclusions():
     assert game["feasible"]({(), (1,), (2,)}, 2)
     assert not game["feasible"]({(), (1,), (2,)}, 1)
     assert game["feasible"]({(1, 2), (2, 4)}, 0)
+
+
+def test_odd_reconstruction():
+    game = runpy.run_path(str(ROOT / "odd_rebuild.py"))
+    game["audit"]()
