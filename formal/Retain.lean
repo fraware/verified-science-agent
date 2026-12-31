@@ -105,6 +105,7 @@ theorem quota (C : Family) (_h : k ≤ C.card) (pos : 0 < C.card) (p : ℝ)
   apply (mul_le_mul_of_nonneg_left bound (Nat.cast_nonneg _)).trans
   exact_mod_cast freq
 
+set_option maxHeartbeats 1600000 in
 theorem lottery {A B : Family} (size : A.card = B.card)
     (cap : k ≤ A.card) (pos : 0 < A.card) (p : ℝ) (bound : (A.card : ℝ)*p ≤ k)
     (R : Oracle → Family → Prop) (S : Oracle → Family → Prop) (test : Oracle → Prop)
@@ -121,6 +122,7 @@ theorem lottery {A B : Family} (size : A.card = B.card)
   unfold Win at plans
   choose T legalT cost good using plans
   have nz : 0 < (I.card : ℝ) := by
+    unfold I
     exact_mod_cast (card_pos.mpr (powersetCard_nonempty.mpr cap))
   refine ⟨↥I,inferInstance,T,fun _ => 1/(I.card : ℝ),fun i => ⟨legalT i,cost i⟩,
     fun _ => div_nonneg zero_le_one nz.le,?_,?_⟩
@@ -195,7 +197,7 @@ theorem nearCap (odd : s.card = 2*d+1) (pos : 2 ≤ d) (rank : d+1 ≤ r)
   refine ⟨sharpCap odd (by omega) rank (by omega),fun bound => ?_⟩
   obtain ⟨j,eq⟩ := Nat.exists_eq_succ_of_ne_zero (show d ≠ 0 by omega)
   subst d
-  apply lottery (ac.trans bc.symm) (by omega) (by omega) p (by rw [ac]; push_cast; exact bound)
+  apply lottery (k := k) (ac.trans bc.symm) (by omega) (by omega) p (by rw [ac]; push_cast; exact bound)
     (Protect s j (s.powersetCard (j+1)) X) (Protect s (j+1) L P) (fun q => q X)
   · intro q _ fail
     by_cases safe : Safe s j q
@@ -232,7 +234,7 @@ theorem nearCap (odd : s.card = 2*d+1) (pos : 2 ≤ d) (rank : d+1 ≤ r)
       subst a
       obtain ⟨_,_,u,h,bad⟩ := VSA.Width.mem.mp ha
       exact bad (pass u h)
-    apply retained (erase_subset _ _) ps pe fi (card_pos.mp (by omega)) vz
+    apply retained (L := L) (erase_subset _ _) ps pe fi (card_pos.mp (by omega)) vz
       (by omega) inc _ ok
     intro u uz vu nz
     have gap := sharpShadow odd vu nz ⟨X,mx,by
@@ -251,7 +253,7 @@ theorem nearCap (odd : s.card = 2*d+1) (pos : 2 ≤ d) (rank : d+1 ≤ r)
           (by rw [card_erase_of_mem zero]; omega) (fun _ h => ⟨h.1.1.1,h.2⟩)
       refine right (E.erase ∅) (by rw [card_erase_of_mem zero,ec]) ?_ _ (fun _ h => h.1.1.1.1)
         (fun _ h => h.1.2) ?_
-      swap
+      rotate_left
       · intro q h safe
         have g : Protect s (j+1) L P q E := by simpa [h.1.2] using h.1.1.2
         obtain ⟨t,te,win⟩ := g safe
@@ -269,13 +271,13 @@ theorem nearCap (odd : s.card = 2*d+1) (pos : 2 ≤ d) (rank : d+1 ≤ r)
       exact (mem_insert.mp (eb (mem_of_mem_erase ha))).resolve_left (mem_erase.mp ha).1
     rw [← ec]
     refine right E (by omega) ?_ _ (fun _ h => h.1.1.1) (fun _ h => h.2) ?_
-    swap
+    rotate_left
     · intro q h
       simpa [h.2] using h.1.2
     intro a ha
     exact (mem_insert.mp (eb ha)).resolve_left (fun e => zero (e ▸ ha))
   rw [← dc]
-  apply retained (Finset.Subset.refl _) xs xe da (card_pos.mp (by omega))
+  apply retained (L := s.powersetCard (j+1)) (Finset.Subset.refl _) xs xe da (card_pos.mp (by omega))
     (fun _ h => h.1.1.1) (by omega) (filter_subset _ _)
   · intro z _ vz nz
     have := surplus vz (by omega : 2*(j+1) ≤ s.card) nz

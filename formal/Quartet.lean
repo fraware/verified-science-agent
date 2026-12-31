@@ -128,11 +128,12 @@ theorem leafRigidity {ι : Type} [Fintype ι] (T : ι → Tree) (w : ι → ℝ)
     rw [← sum_filter,sum_const,nsmul_eq_mul,mul_one]
   have eq := VSA.Layered.equality (pool s r) w nn (fun u i => score s (Q u) (T i))
     (fun _ => p) (fun _ => (2:ℝ)^k) (fun _ m => good _ (valid _ m))
-    (fun i => by rw [count]; exact_mod_cast (card_le_card (sub i)).trans (size i))
+    (fun i => by rw [count]; change ((F i).card : ℝ) ≤ (2:ℝ)^k; exact_mod_cast (card_le_card (sub i)).trans (size i))
   rw [sum_const,nsmul_eq_mul,← sum_mul,unit,one_mul] at eq
   intro i hi
   have e := (eq.mp tight).2 i hi
   rw [count] at e
+  change ((F i).card : ℝ) = (2:ℝ)^k at e
   have ec : (F i).card = 2^k := by exact_mod_cast e
   have same := eq_of_subset_of_card_le (sub i) ((size i).trans_eq ec.symm)
   rw [← same]

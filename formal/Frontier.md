@@ -2,6 +2,8 @@
 
 Let n = 2d+1, h = d+1, r ≥ h and W = C(n,d). A tree returns a smallest failing subset or a feasible verdict. A finite seed distribution is chosen independently of the input. All ties are accepted. See [the oracle model and earlier constructions](Middle.md).
 
+The [multi-omission extension and exact small games](OddCaps.md) supersede the sufficient endpoints below.
+
 ## Positive depth
 
 For d ≥ 1 and every positive integer cap k, [Odd.sharpCap](Third.lean) proves

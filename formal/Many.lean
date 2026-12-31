@@ -103,7 +103,7 @@ theorem sharpShadow (odd : s.card = 2*d+1) (v : Down w)
     have no : ¬ a ⊆ u := fun h => (mem_sdiff.mp hu).2 (up v ha h us uc)
     obtain ⟨x,xa,xu⟩ := Set.not_subset.mp (show ¬(a : Set ℕ) ⊆ u from no)
     exact ⟨x,mem_inter.mpr ⟨xa,mem_sdiff.mpr ⟨(VSA.Width.mem.mp ha).1 xa,xu⟩⟩⟩
-  have h := crossSum odd (filter_subset _ _) inc ne (nz.image f) meet
+  have h := crossSum (A := live s w d) odd (filter_subset _ _) inc ne (nz.image f) meet
   rw [card_image_of_injOn inj] at h
   have eq : M.card + (live s w (d+1)).card = s.card.choose d := by
     rw [← symmetry odd,← card_powersetCard]
@@ -153,8 +153,8 @@ theorem deeper {P : Panel} (odd : s.card = 2*d+1) (pos : 2 ≤ d)
   rintro a sa l u ⟨p,hp,bad⟩
   exact c.1 a sa (fun e => bad (v p hp.1 _ _ e (pass p hp.1))) l (by omega)
 
-theorem fallback {P : Panel} {H : Family} (ps : P ⊆ s) (pe : P.card = j+1+1)
-    (fail : ∀ q, w q → ¬ q P) (omit : ∀ q, w q → ∀ x ∈ H, ¬Solves s q (some x)) :
+theorem finishOmitted {P : Panel} {H : Family} (ps : P ⊆ s) (pe : P.card = j+1+1)
+    (fail : ∀ q, w q → ¬ q P) (omissions : ∀ q, w q → ∀ x ∈ H, ¬Solves s q (some x)) :
     ∃ ans, ∀ q, w q → Safe s j q →
       (∀ a ∈ s.powersetCard (j+1) \ H, q a) → Solves s q ans := by
   refine ⟨some P,fun q h safe ok => ⟨ps,fail q h,?_⟩⟩
@@ -163,7 +163,7 @@ theorem fallback {P : Panel} {H : Family} (ps : P ⊆ s) (pe : P.card = j+1+1)
   · exact safe t st small
   by_cases hit : t ∈ H
   · by_contra no
-    exact omit q h t hit ⟨st,no,fun a sa l => safe a sa (by omega)⟩
+    exact omissions q h t hit ⟨st,no,fun a sa l => safe a sa (by omega)⟩
   exact ok t (mem_sdiff.mpr ⟨mem_powersetCard.mpr ⟨st,by omega⟩,hit⟩)
 
 theorem scanCost {F H : Family} (sub : H ⊆ F) (inc : live s w j ⊆ F) :
@@ -215,7 +215,7 @@ theorem pairedHoles (odd : s.card = 2*d+1) (pos : 2 ≤ d) (r : ℕ) (m : ℕ) (
       subst a
       obtain ⟨_,_,p,h,bad⟩ := VSA.Width.mem.mp ha
       exact bad h.1.2
-    exact fallback ps pe (fun _ h => h.2) (fun _ h x hx => h.1.1.2 x (mem_union_right _ hx))
+    exact finishOmitted ps pe (fun _ h => h.2) (fun _ h x hx => h.1.1.2 x (mem_union_right _ hx))
   obtain ⟨j,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show d ≠ 0 by omega)
   apply skipMany A (fun _ h => h.1.1.1) (by omega : 2*j ≤ s.card)
   · intro z _ vz nz
@@ -223,7 +223,7 @@ theorem pairedHoles (odd : s.card = 2*d+1) (pos : 2 ≤ d) (r : ℕ) (m : ℕ) (
     omega
   · refine (scanCost sa (filter_subset _ _)).trans ?_
     rw [card_powersetCard,ac]
-  exact fallback xs xe (fun _ h => h.2) (fun _ h x hx => h.1.2 x (mem_union_left _ hx))
+  exact finishOmitted xs xe (fun _ h => h.2) (fun _ h x hx => h.1.2 x (mem_union_left _ hx))
 
 theorem belowThird (odd : s.card = 2*d+1) (pos : 2 ≤ d) (rank : d+1 ≤ r)
     (p c : ℝ) (lo : 1 ≤ (2*(d : ℝ)-1)*p) (hi : p ≤ 1) :
