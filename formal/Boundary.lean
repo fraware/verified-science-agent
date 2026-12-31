@@ -18,7 +18,7 @@ def injectR (s X : Panel) (d : ℕ) : RightSeeds s X d → Seeds s (d+1)
 
 theorem inj (s X : Panel) (d : ℕ) : Function.Injective (injectR s X d) := by
   rintro (_|(_|x)) (_|(_|y)) h <;> simp [injectR] at h ⊢
-  exact Subtype.ext (congrArg Subtype.val h)
+  exact Subtype.ext h
 
 theorem recoverGuess {w : World} {x : Panel} (mx : x ∈ s.powersetCard (d+1))
     (no : ∀ q, w q → ¬Safe s (d+1) q) :
@@ -98,7 +98,8 @@ theorem rightWin (odd : s.card = 2*d+1) (pos : 2 ≤ d) (mx : X ∈ s.powersetCa
       rw [card_erase_of_mem mx,card_powersetCard]
       omega
     cases j with
-    | none => exact recoverGuess (mem_of_mem_erase y.property)
+    | none =>
+      exact recoverGuess (mem_of_mem_erase y.property)
         (fun _ h safe => h.2 (h.1.1.2 safe))
     | some j =>
       exact ⟨some P,fun _ h safe ok => ⟨ps,h.2,fun t st lt => h.1.1.2 safe ok t st (by omega)⟩⟩

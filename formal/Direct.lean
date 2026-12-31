@@ -346,7 +346,7 @@ theorem sweepCredit {P : Panel} {h : ℕ} {color : Panel → Panel}
             rcases room with z|⟨subP,hP⟩
             · omega
             obtain ⟨t,ts,te⟩ := exists_subset_card_eq hP
-            have m' : a ∈ live s (history u) (h-1+1) := by rwa [Nat.sub_add_cancel pos]
+            have m' : a ∈ live s (history u) (h-1+1) := by rw [Nat.sub_add_cancel pos,← eq]; exact m
             have lt := strict (down u) (by omega : 2*(h-1)+1 ≤ s.card) ⟨a,m'⟩
               (Or.inr ⟨t,mem_powersetCard.mpr ⟨ts.trans subP,by omega⟩,
                 fun k => (active.mp k).2.2 P passed ts⟩)
