@@ -284,15 +284,23 @@ def sweep (s : Panel) (f : Test) (h : ℕ) : ℕ → ℕ → Log → Option Pane
         else sweep s f h n (j-1) u (some a))
 
 set_option maxHeartbeats 850000 in
-theorem sweepSpec {P : Panel} {h : ℕ} {color : Panel → Panel}
+theorem sweepCredit {P : Panel} {h : ℕ} {color : Panel → Panel}
     (chain : Chains s P h s.card color) (mid : 2*h ≤ s.card+1) (pos : 0 < h)
     (n j : ℕ) (C : Family) (best : Option Panel) (g : history u (prop f))
     (passed : P ∈ u) (tr : track s (history u) h j color C)
-    (le : h ≤ j) (size : j ≤ s.card) (cost : C.card + (j+1-h) ≤ n)
+    (le : h ≤ j) (size : j ≤ s.card) (credit : ℕ) (one : credit ≤ 1)
+    (room : credit = 0 ∨ (P ⊆ s ∧ h ≤ P.card)) (cost : C.card + (j+1-h) ≤ n+credit)
     (fin : Safe s j (prop f) → Solves s (prop f) best) :
     Good s f n (sweep s f h n j u best) := by
   induction n generalizing j C u best with
-  | zero => omega
+  | zero =>
+    have empty : C = ∅ := card_eq_zero.mp (by omega)
+    have z : live s (history u) j = ∅ := by
+      by_contra no
+      obtain ⟨a,ma⟩ := nonempty_iff_ne_empty.mpr no
+      obtain ⟨sa,sz,bad⟩ := VSA.Width.mem.mp ma
+      exact not_mem_empty _ (empty ▸ tr a sa (by omega) sz.le bad)
+    exact ⟨by simp [sweep],le_rfl,fin (clear (down u) size z _ g)⟩
   | succ n ih =>
     rw [sweep]
     cases e : pick s j u with
@@ -334,12 +342,31 @@ theorem sweepSpec {P : Panel} {h : ℕ} {color : Panel → Panel}
             exact tr b bs be.ge (by omega) bad
           have small := weak (down u) (by omega : 2*(h-1)+1 ≤ s.card)
           rw [Nat.sub_add_cancel pos] at small
+          have enough : (live s (history u) (h-1)).card ≤ n := by
+            rcases room with z|⟨subP,hP⟩
+            · omega
+            obtain ⟨t,ts,te⟩ := exists_subset_card_eq hP
+            have m' : a ∈ live s (history u) (h-1+1) := by rwa [Nat.sub_add_cancel pos]
+            have lt := strict (down u) (by omega : 2*(h-1)+1 ≤ s.card) ⟨a,m'⟩
+              (Or.inr ⟨t,mem_powersetCard.mpr ⟨ts.trans subP,by omega⟩,
+                fun k => (active.mp k).2.2 P passed ts⟩)
+            rw [Nat.sub_add_cancel pos] at lt
+            omega
           exact scanSpec _ _ _ g (by omega) (by omega) (Or.inl (by omega))
             (by omega) fun safe => ⟨sa,no,fun t st l => safe t st (by omega)⟩
         next ne =>
           exact ih (j-1) C _ g passed (fun t st l r => tr t st l (by omega))
             (by omega) (by omega) (by omega) fun safe =>
               ⟨sa,no,fun t st l => safe t st (by omega)⟩
+
+theorem sweepSpec {P : Panel} {h : ℕ} {color : Panel → Panel}
+    (chain : Chains s P h s.card color) (mid : 2*h ≤ s.card+1) (pos : 0 < h)
+    (n j : ℕ) (C : Family) (best : Option Panel) (g : history u (prop f))
+    (passed : P ∈ u) (tr : track s (history u) h j color C)
+    (le : h ≤ j) (size : j ≤ s.card) (cost : C.card + (j+1-h) ≤ n)
+    (fin : Safe s j (prop f) → Solves s (prop f) best) :
+    Good s f n (sweep s f h n j u best) := by
+  exact sweepCredit chain mid pos n j C best g passed tr le size 0 (by decide) (Or.inl rfl) cost fin
 
 theorem startSweep (v : Valid s r (prop f)) (sub : a ⊆ s) (sz : a.card = j+1)
     (mid : s.card ≤ 2*j) (mid' : 2*j ≤ s.card+1) (pos : 0 < j) (yes : f a = true)
