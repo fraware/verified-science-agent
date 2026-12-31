@@ -250,22 +250,23 @@ theorem splitSparse (big : d+1 < s.card) (pos : 0 < d) {C : Family}
     exact (f u x eu).trans (f v y ev).symm
   exact (off big pos (sub mu) be x).trans (off big pos (sub mv) be y).symm
 
-theorem pair (big : d+1 < s.card) (pos : 0 < d) (T : Tree)
+theorem pairSharp (big : d+1 < s.card) (pos : 0 < d) (T : Tree)
     (C : Family) (sub : C ⊆ tests s d) :
     tally s d C T ≤ (queries (base d) T : ℝ) + queries (base (d+1)) T + 1 ∧
     tally s d C T + score s emptyQ T ≤
-      (queries (base d) T : ℝ) + queries (base (d+1)) T + 1 := by
+      (queries (base d) T : ℝ) + queries (base (d+1)) T + 1 ∧
+    (0 < depth T → tally s d C T ≤ (queries (base d) T : ℝ) + queries (base (d+1)) T) := by
   induction T generalizing C with
   | leaf a =>
     simp only [queries,Nat.cast_zero,zero_add]
     have := atLeaf big pos sub a
     have nn : 0 ≤ score s emptyQ (.leaf a) := by unfold score; split <;> simp
-    constructor <;> linarith
+    exact ⟨by linarith,this,fun h => (Nat.lt_irrefl 0 h).elim⟩
   | ask a l t il it =>
     have ub : score s emptyQ (.ask a l t) ≤ 1 := by unfold score; split <;> simp
     suffices h : tally s d C (.ask a l t) ≤
         (queries (base d) (.ask a l t) : ℝ) + queries (base (d+1)) (.ask a l t) by
-      constructor <;> linarith
+      exact ⟨by linarith,by linarith,fun _ => h⟩
     have ss (b : Prop) : branch s d C a b ⊆ tests s d := (filter_subset _ _).trans sub
     rw [fork,queries,queries]
     by_cases ha : a.card = d+1
@@ -291,6 +292,14 @@ theorem pair (big : d+1 < s.card) (pos : 0 < d) (T : Tree)
     have y := one (s := s) (d := d) _ l (opposite a True (by simp [ok]) sp)
     push_cast
     linarith
+
+theorem pair (big : d+1 < s.card) (pos : 0 < d) (T : Tree)
+    (C : Family) (sub : C ⊆ tests s d) :
+    tally s d C T ≤ (queries (base d) T : ℝ) + queries (base (d+1)) T + 1 ∧
+    tally s d C T + score s emptyQ T ≤
+      (queries (base d) T : ℝ) + queries (base (d+1)) T + 1 := by
+  have h := pairSharp big pos T C sub
+  exact ⟨h.1,h.2.1⟩
 
 theorem sizeTests (odd : s.card = 2*d+1) (pos : 0 < d) :
     (tests s d).card = 2*s.card.choose d+2 := by
