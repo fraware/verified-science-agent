@@ -22,7 +22,7 @@ def design(n, rank):
         c = low.pop()
         b = d + 2
         low.remove(b)
-        assert b >= d + 2
+        assert c >= b
         rows.append((d, d, b, c))
     if extra:
         cut = size - extra
@@ -110,3 +110,47 @@ def shadow_certificate(d, overlap):
     cap = len(right) + len(left) - len(matched)
     assert cap == len(layer) - d == 1 + len(right)
     return cap
+
+def chain_plan(n, rank, k, rng: Random):
+    """Sample a chain of exactly 2**k outputs in O(n) rank and label steps.
+
+    No table of all subsets is materialized. Raises ValueError outside the
+    sufficient condition. Ranks above the ground-set size denote feasibility.
+    """
+    if n < 0 or rank < 0 or k < 0 or k > n + 1:
+        raise ValueError("invalid instance or depth")
+    slots = 1 << k
+    counts = [comb(n, j) for j in range(min(n, rank + 1) + 1)]
+    count = sum(counts) + 1
+    if slots * max(counts) > count:
+        raise ValueError("the rank blocks are too large for this schedule")
+    offset = rng.randrange(count)
+    labels = rng.sample(range(n), n)
+    panel = 0
+    row = []
+    end = 0
+    for j, width in enumerate(counts):
+        if j:
+            panel |= 1 << labels[j - 1]
+        end += slots * width
+        if offset < end:
+            row.append(panel)
+            offset += count
+    if offset < slots * count:
+        row.append(None)
+    assert len(row) == slots
+    return tuple(row)
+
+
+def chain_run(row, passes):
+    """Binary search on a nonempty power-of-two row, including a possible final None."""
+    if not row or len(row) & (len(row) - 1):
+        raise ValueError("row length must be a positive power of two")
+    lo, hi = 0, len(row)
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        if passes(row[mid - 1]):
+            lo = mid
+        else:
+            hi = mid
+    return row[lo]

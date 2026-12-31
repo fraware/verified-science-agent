@@ -58,8 +58,15 @@ def upper(n, rank, k, weight):
         return score
 
     result = Fraction(best((1 << len(tables)) - 1, k), sum(tables.values()))
+    all_bits = (1 << len(tables)) - 1
+    # The reference distributions are invariant under label permutations.
+    roots = set()
+    for j in range(n + 1):
+        split = sum(1 << i for i, t in enumerate(tables) if t >> ((1 << j) - 1) & 1)
+        if best(split, k - 1) + best(all_bits ^ split, k - 1) == result * sum(tables.values()):
+            roots.add(j)
     best.cache_clear()
-    return result
+    return result, roots
 
 
 def answers(table, n):
@@ -198,9 +205,21 @@ def audit():
         n, r, k = item["n"], item["r"], item["k"]
         expected.remove((n, r, k))
         lo = lower(n, r, k, item["trees"])
-        hi = upper(n, r, k, item["weights"])
+        hi, roots = upper(n, r, k, item["weights"])
         assert lo == hi, (n, r, k, lo, hi)
-        print(n, r, k, lo)
+        seen = {tree[0].bit_count() for _, _, tree in item["trees"]}
+        if (n, r, k) == (5, 3, 2):
+            # An additional balanced quartet schedule with a singleton root.
+            ranks = ([(2, 2, 4, 4)] * 5 + [(2, 2, 4, 6)] * 4 + [(0, 1, 3, 3)]
+                     + [(0, 2, 3, 3)] * 3 + [(1, 2, 3, 3)] * 13 + [(1, 2, 3, 4)] * 6)
+            from two_query import forms
+
+            rows = [forms(5, row) for row in ranks]
+            assert len(rows) == 32
+            assert [sum(row.count(i) for row in ranks) for i in range(7)] == [4, 20, 40, 40, 20, 0, 4]
+            seen.update(row[0].bit_count() for row in rows)
+        assert seen == roots, (n, r, k, seen, roots)
+        print(n, r, k, lo, sorted(roots))
 
 
 if __name__ == "__main__":

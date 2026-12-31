@@ -1,7 +1,9 @@
 """Small independent checks. Run the expensive five-row depth audit separately."""
 
 import runpy
+from itertools import combinations
 from pathlib import Path
+from random import Random
 
 ROOT = Path(__file__).resolve().parents[1] / "research" / "uncertainty"
 
@@ -45,3 +47,26 @@ def test_fixed_trees(monkeypatch):
     monkeypatch.syspath_prepend(str(ROOT))
     game = runpy.run_path(str(ROOT / "fixed_replay.py"))
     game["audit"]()
+
+
+def test_retained_tickets_and_chains():
+    game = runpy.run_path(str(ROOT / "odd_tickets.py"))
+    replay = runpy.run_path(str(ROOT / "odd_rebuild.py"))
+    left, right = game["lists"](5)
+    seeds = [(tuple(left[i] for i in ids), tuple(right[i] for i in ids))
+             for ids in combinations(range(11), 10)]
+    for table in replay["ideals"](5):
+        fail = {x for x in range(32) if not table >> x & 1}
+        best = min(map(int.bit_count, fail), default=6)
+        accept = {x for x in fail if x.bit_count() == best} or {None}
+        hits = 0
+        for seed in seeds:
+            ans, calls = game["run"](5, seed, lambda x, bad=fail: x not in bad)
+            hits += ans in accept
+            assert calls <= 10
+        assert hits >= 10
+    small = runpy.run_path(str(ROOT / "two_query.py"))
+    for i in range(100):
+        row = small["chain_plan"](51, 50, 3, Random(i))
+        for t in row:
+            assert small["chain_run"](row, lambda x, a=t: a is None or x.bit_count() < a.bit_count()) == t

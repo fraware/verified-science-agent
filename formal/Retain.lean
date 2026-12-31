@@ -197,6 +197,8 @@ theorem nearCap (odd : s.card = 2*d+1) (pos : 2 ≤ d) (rank : d+1 ≤ r)
   refine ⟨sharpCap odd (by omega) rank (by omega),fun bound => ?_⟩
   obtain ⟨j,eq⟩ := Nat.exists_eq_succ_of_ne_zero (show d ≠ 0 by omega)
   subst d
+  change s.card.choose (j+1) + 2 ≤ k + (j+1) at lo
+  change L.card = s.card.choose (j+1) - 1 at lc
   apply lottery (k := k) (ac.trans bc.symm) (by omega) (by omega) p (by rw [ac]; push_cast; exact bound)
     (Protect s j (s.powersetCard (j+1)) X) (Protect s (j+1) L P) (fun q => q X)
   · intro q _ fail
@@ -241,7 +243,8 @@ theorem nearCap (odd : s.card = 2*d+1) (pos : 2 ≤ d) (rank : d+1 ≤ r)
       intro hit
       obtain ⟨_,_,q,h,bad⟩ := VSA.Width.mem.mp hit
       exact bad (pass q (uz q h))⟩
-    omega
+    have room : L.card + 2 - F.card ≤ j+1 := by rw [lc]; omega
+    exact (Nat.add_le_add_left room _).trans gap
   apply grow (k := k-1+1) _ (by omega) (fun _ h => h)
   apply query X xs
   · by_cases zero : ∅ ∈ E
@@ -280,9 +283,10 @@ theorem nearCap (odd : s.card = 2*d+1) (pos : 2 ≤ d) (rank : d+1 ≤ r)
   apply retained (L := s.powersetCard (j+1)) (Finset.Subset.refl _) xs xe da (card_pos.mp (by omega))
     (fun _ h => h.1.1.1) (by omega) (filter_subset _ _)
   · intro z _ vz nz
-    have := surplus vz (by omega : 2*(j+1) ≤ s.card) nz
+    have gap := surplus vz (by omega : 2*(j+1) ≤ s.card) nz
     rw [card_powersetCard]
-    omega
+    have room : s.card.choose (j+1) + 2 - D.card ≤ s.card - j - 1 := by rw [dc]; omega
+    exact (Nat.add_le_add_left room _).trans gap
   intro q h
   have g : Protect s j (s.powersetCard (j+1)) X q D := by simpa [h.2] using h.1.2
   exact g
