@@ -1,6 +1,6 @@
 name = "VSA"
 version = "0.9.0"
-defaultTargets = ["Table1", "Compatibility", "Median", "Row", "Projection", "Regions", "Minimum", "Divergence", "Adaptive", "Width", "Low", "Pairs", "Exact", "Affine", "Faces", "Subdivision", "Search", "Game", "Mix", "Promises", "Polyhedra", "Distribution", "Risk", "Sample", "Outputs", "Unique", "Direct", "Binary", "Thin", "Balance", "Cert", "Half", "Halfspace", "Grouped", "Prefix", "Middle", "Cap", "Odd", "Shadow", "Coupled", "Three", "Parity", "Third", "Boundary", "Trim"]
+defaultTargets = ["Table1", "Compatibility", "Median", "Row", "Projection", "Regions", "Minimum", "Divergence", "Adaptive", "Width", "Low", "Pairs", "Exact", "Affine", "Faces", "Subdivision", "Search", "Game", "Mix", "Promises", "Polyhedra", "Distribution", "Risk", "Sample", "Outputs", "Unique", "Direct", "Binary", "Thin", "Balance", "Cert", "Half", "Halfspace", "Grouped", "Prefix", "Middle", "Cap", "Odd", "Shadow", "Coupled", "Three", "Parity", "Third", "Boundary", "Trim", "Layered"]
 
 [[require]]
 name = "mathlib"
@@ -141,3 +141,6 @@ name = "Boundary"
 
 [[lean_lib]]
 name = "Trim"
+
+[[lean_lib]]
+name = "Layered"
