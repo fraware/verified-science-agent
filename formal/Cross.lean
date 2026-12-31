@@ -138,6 +138,7 @@ theorem crossSum (odd : s.card = 2*d+1)
     have j := card_union_add_card_inter E V
     change U.card = D.card at uc
     change V.card = E.card at vc
+    change (E ∪ V).card + (d+1) ≤ s.card.choose d at le
     have ev : (E ∩ V).Nonempty := card_pos.mp (by omega)
     have f := (good (D ∩ U) (E ∪ V)).mpr ⟨⟨(inter_subset_left : D ∩ U ⊆ D).trans ds,union_subset es vs⟩,
       ⟨c,ci⟩,en.mono subset_union_left,left⟩
@@ -173,7 +174,7 @@ theorem crossSum (odd : s.card = 2*d+1)
   have one : D ⊆ {a} := by
     intro c hc
     rw [mem_singleton]
-    by_contra ca
+    refine Classical.byContradiction fun ca => ?_
     have witness : ∃ z ∈ s, z ∉ a ∧ (x ∈ c ↔ z ∈ c) := by
       by_cases xc : x ∈ c
       · have ns : ¬ c ⊆ a := fun h => ca (eq_of_subset_of_card_le h
@@ -186,7 +187,8 @@ theorem crossSum (odd : s.card = 2*d+1)
     have zy : y ≠ z := fun e => sep c hc (e.symm ▸ xz)
     have yx : y ≠ x := fun e => ya (e.symm ▸ xa)
     apply sep _ (stable x z xs zs ⟨c,hc,xz⟩ a ha)
-    simp only [flipMem,Equiv.swap_apply_left,Equiv.swap_apply_of_ne_of_ne yx zy,za,ya]
+    rw [flipMem,flipMem,Equiv.swap_apply_left,Equiv.swap_apply_of_ne_of_ne yx zy]
+    exact iff_of_false za ya
   have le := room odd (ds ha) es (m a ha)
   have size := card_le_card one
   rw [card_singleton] at size
