@@ -44,15 +44,19 @@ theorem supportIff (a : U → I → ℝ) (p : ℝ) (t : I) :
   have nz (i : I) : 0 ≤ b i := by
     unfold b
     split <;> linarith [nn i]
+  have sumDiv (f : I → ℝ) : (∑ i, f i / m) = (∑ i, f i) / m := by
+    simp only [div_eq_mul_inv,sum_mul]
   refine ⟨fun i => b i / m,fun i => div_nonneg (nz i) pm.le,?_,?_,?_⟩
-  · rw [← sum_div]
+  · rw [sumDiv b]
     have e : (∑ i, b i) = m := by simp [b,m,sum_add_distrib]
     rw [e,div_self pm.ne']
   · apply div_pos _ pm
-    simp only [b,if_pos rfl]
+    unfold b
+    rw [if_pos rfl]
     linarith [nn t]
   intro u
-  simp only [div_mul_eq_mul_div,← sum_div]
+  simp only [div_mul_eq_mul_div]
+  rw [sumDiv (fun i => b i * a u i)]
   apply (le_div_iff₀ pm).mpr
   have eq : (∑ i, b i * a u i) = (∑ i, z i * a u i) + a u t := by
     simp [b,add_mul,sum_add_distrib,ite_mul]

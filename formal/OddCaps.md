@@ -61,6 +61,32 @@ For d = 2,3 first remove e = N−4L exceptional rows. Each takes two d-panels di
 
 At the leaf-count bound every positive-weight tree has exactly 2^k distinct labels in the pool and solves every unique-answer input represented by a leaf. To see the universal quantifier, choose one such input per label arbitrarily, fill other slots with the canonical hidden-panel inputs and apply [leafRigidity](Quartet.lean). Ties remain separate obligations.
 
+## Paired ranks and the three-query theorem
+
+For odd n ≥ 7 and r ≥ (n+1)/2 the best success with three probes is 8/N. We give a general schedule and eight finite orbit certificates. Multiple correct answers matter for those certificates.
+
+### Paired schedule
+
+Let b = 2^k ≥ 4. For each rank let c be its population and A the number of earlier outputs. Assume
+
+    2b < N,     bc ≤ 2N,     b(c−A) ≤ N
+
+at every rank. Then b/N is attainable. Make consecutive rank intervals of length bc/N on [0,b). Choose U uniformly from the 2N grid points i/(2N), 0 ≤ i < 2N. Take a singleton position U, two slots at each position 1+2U, 3+2U,…, b−3+2U, and one final position b−1+U. The expected number of slots in each interval equals its length. Indeed, each two-unit region has N grid points per unit each counted twice, and the two singleton regions have 2N grid points per unit. Every rank boundary is a multiple of 1/N.
+
+The first two positions are in different ranks. If U ≥ bA/N then 1+2U ≥ b(A+c)/N by the third inequality. Subsequent paired positions are two apart, and no interval is longer than two. Only the last singleton might repeat the preceding pair's rank. The paired ranks exclude zero and the last two singleton populations (full set, if included, and feasibility), since 2b < N. A repeated last rank is at least two since the first two rank intervals together have length at most b/N + 2 < 3.
+
+Draw a uniform permutation. A pair of rank j consists of the prefix of length j and the prefix with the last label replaced by the next one. Use the prefix for each singleton, except for feasibility and a repeated last rank. For the latter replace the penultimate label instead of the last. Each slot is uniform at its rank and output labels are distinct, giving marginal b/N. The binary-search pivot is the last position of the left half. In every block longer than two this is an even one-based index, hence a prefix containing all earlier panels in that block. In a block of length two it contains the only left candidate. If the pivot passes, a solution in the block must lie on the right. If it fails and a solution lies on the right, the pivot is itself a solution. Ties cause no loss. The recursive property and its use are formalized in [ChainCap](ChainCap.lean).
+
+To specialize to b = 8, the largest value of c−A in the full n=11 binomial row is 98. Each difference at the next n is the sum of two preceding differences by Pascal's identity, extending by zero on the left and by the negative total on the right. Thus c−A ≤ 2^(n−4) ≤ N/8 for n ≥ 11. Truncating the row and appending feasibility preserves this inequality. For odd n ≥ 13 write L = ∑_{i<d} C(n,i), V = C(n,d−1). At n=13 we have L+V ≥ 2W. Increasing n by two gives L' ≥ 4L, W' < 4W, and V'/W' ≥ V/W. Thus N ≥ L+2W+V ≥ 4W. At n=11, r ≥ 7 the count also reaches 4W. This leaves n=7,9 and (11,6).
+
+### Exceptional three-query rows
+
+Run [eight_check.py](../research/uncertainty/eight_check.py) on [eight_rows.json](../research/uncertainty/eight_rows.json). Each record consists of depth-three trees with rational masses summing to N/8. Normalize by this sum, then uniformly permute the labels. For each rank j the total weighted number of occurrences is c, the population of that rank. For feasibility or a unique solution the transcript check guarantees success when its label occurs. At a putative minimum x, queries smaller than x pass and supersets fail. All other larger queries get both replies. For a unique solution all other equal-size queries pass.
+
+For m = 2 or 3 tied solutions, consider one leaf x of rank j and one chosen target. Condition on the relabeling sending x to this target. Each other rank-j panel y among the queries and labels is uniform over C(j,i)C(n−j,j−i) images, where i is its intersection size with x. The checker sums the reciprocal counts over distinct y and verifies a bound of 1/3. With conditional probability at least 1−(m−1)/3 none of these panels is another solution. The unique-solution transcript check then applies. These clean events are disjoint across slots and chosen targets. The success mass relative to a unique solution is at least m(1−(m−1)/3) ≥ 1.
+
+For m ≥ 4 the checker counts a row at most once per rank when some slot guarantees success even allowing arbitrary equal-rank replies elsewhere. It remembers any other failing panel of the same size as an acceptable answer. Such rows have total mass at least c/4. Fix a protected slot in each. It maps to a solution with probability m/c, giving mass at least one before normalization. This proves the claimed probability for every input without enumerating the seven-, nine- or eleven-label oracle spaces. The tie argument has not been mechanized in Lean.
+
 ## Exact finite reconstruction
 
 | k | n = 3, r ≥ 2 | n = 5, r = 3 | n = 5, r ≥ 4 |
@@ -79,12 +105,18 @@ The minimum budget for a specified p is the first row reaching p. At larger caps
 Run from the root with Python 3.10+ and assertions enabled.
 
     python research/uncertainty/fixed_replay.py
+    python research/uncertainty/eight_check.py
+    python research/uncertainty/seven_check.py
     python research/uncertainty/reference_prices.py
     bash formal/check.sh
 
-The first command needs only the standard library. The second uses SciPy for optional reference discovery. It prices a family consisting of one removed j-panel in the ideal passing through j, plus pure thresholds and feasibility. It separates violated deterministic trees in an LP over orbit weights. Its rational checks establish optimality within that restricted family. On the full game, tree proposals came from optimizing over intervals of ideals modulo permutations, with hand-designed ticket scans for the largest caps. The delivered objects are explicit rational mixtures. The independent replay needs neither optimization algorithm.
+The first three commands need only the standard library. The fourth uses SciPy for optional reference discovery. It prices a family consisting of one removed j-panel in the ideal passing through j, plus pure thresholds and feasibility. It separates violated deterministic trees in an LP over orbit weights. Its rational checks establish optimality within that restricted family. On the full game, tree proposals came from optimizing over intervals of ideals modulo permutations, with hand-designed ticket scans for the largest caps. The delivered objects are explicit rational mixtures. The independent replay needs neither optimization algorithm.
 
 Each JSON tree is a leaf mask, null for feasibility, or [query, pass subtree, fail subtree]. The leading integers per seed give its probability numerator and denominator. Draw a seed then conjugate by a uniform permutation. The verifier checks the entire syntactic depth and evaluates every ideal. It sums integer ticket counts over each permutation orbit, which equals symmetrization by orbit-stabilizer. For the reverse direction it reconstructs the scored truth tables from weights and independently maximizes successful weight on every residual state by trying all queries and all legal outputs, including tied minima. The first n+1 weights price individual defects by size, the next n+1 price the thresholds through 0,…,n. This checks both inequalities without trusting solver tolerances. The finite sampler assumes unbiased integer draws. Randomness quality is outside the proof.
+
+### Seven labels
+
+[seven_check.py](../research/uncertainty/seven_check.py) reprices 96 integer witnesses for ranks 4, 5 and 6 and depths 3 through 34. Rank 6 represents all larger ranks as well. This second calculation restricts to the positive support and uses sets of surviving threshold indices. For example, at rank 6 the success caps at depths 4, 5 and 6 are 30/301, 120/923 and 10/63. All three are strictly below both the leaf and two-reference bounds. These are upper bounds for the full input class. A matching strategy on the restricted game is insufficient for full-game equality. The discovery routine rejects numerical proposals unless it recovers a matching rational solution for the restricted game.
 
 ## Which deterministic trees appear?
 
@@ -106,4 +138,4 @@ The implementation [odd_tickets.py](../research/uncertainty/odd_tickets.py) samp
 
 ## Priority and limitations
 
-The cross-sum theorem is classical. The relevant comparison is its use after every adaptive transcript, together with the extra probe and retained tickets. [Huang, Luo and Li](https://arxiv.org/abs/2111.12900) study quantum query bounds for matroid properties including girth. Their model and objectives differ from exact finite-seed success on hereditary systems. The literature comparison and alternative computations are internal. No specialist adjudication or independent external replication has taken place. General intermediate budgets beyond the established intervals, an explicit enumeration of optimal supports away from saturated bounds, and an end-to-end Lean proof of the finite certificate interpreter remain open.
+The cross-sum theorem is classical. [Sudakov, Tomon and Wagner](https://arxiv.org/abs/1911.09533) study almost uniform decompositions of the Boolean lattice into chains. The sampling argument here only needs fractional output coverage. The relevant comparison is its use after every adaptive transcript, together with the extra probe and retained tickets. [Huang, Luo and Li](https://arxiv.org/abs/2111.12900) study quantum query bounds for matroid properties including girth. Their model and objectives differ from exact finite-seed success on hereditary systems. The literature comparison and alternative computations are internal. No specialist adjudication or independent external replication has taken place. General intermediate budgets beyond the established intervals, an explicit enumeration of optimal supports away from saturated bounds, and an end-to-end Lean proof of the finite certificate interpreter remain open.

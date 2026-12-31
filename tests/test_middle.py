@@ -70,3 +70,19 @@ def test_retained_tickets_and_chains():
         row = small["chain_plan"](51, 50, 3, Random(i))
         for t in row:
             assert small["chain_run"](row, lambda x, a=t: a is None or x.bit_count() < a.bit_count()) == t
+
+
+def test_eight_slot_certificates():
+    runpy.run_path(str(ROOT / "eight_check.py"))["audit"]()
+    design = runpy.run_path(str(ROOT / "two_query.py"))
+    for n, r in [(11, 7), (13, 7), (51, 50)]:
+        for i in range(24):
+            row = design["paired_plan"](n, r, 3, Random(i))
+            assert len(set(row)) == 8
+            for t in row:
+                ans = design["chain_run"](row, lambda x, y=t: y is None or x & y != y)
+                assert ans == t
+
+
+def test_seven_reference_witnesses():
+    runpy.run_path(str(ROOT / "seven_check.py"))["audit"]()

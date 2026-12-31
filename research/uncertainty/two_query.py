@@ -154,3 +154,43 @@ def chain_run(row, passes):
         else:
             hi = mid
     return row[lo]
+
+def paired_plan(n, rank, k, rng: Random):
+    """Sample sorted ranks with shared slots. Use chain_run to execute the row."""
+    if n < 3 or rank < 0 or not 2 <= k <= n:
+        raise ValueError("invalid instance")
+    counts = [comb(n, j) for j in range(min(n, rank + 1) + 1)]
+    count = sum(counts) + 1
+    slots = 1 << k
+    total = 0
+    ends = []
+    for c in counts:
+        if c * slots > 2 * count or (c - total) * slots > count:
+            raise ValueError("outside the paired schedule")
+        total += c
+        ends.append(2 * slots * total)
+    if 2 * slots >= count:
+        raise ValueError("last two ranks need separate positions")
+    u = rng.randrange(2 * count)
+
+    def locate(i):
+        return next((j for j, end in enumerate(ends) if i < end), n + 1)
+
+    labels = rng.sample(range(n), n)
+
+    def prefix(j):
+        return sum(1 << x for x in labels[:j])
+
+    row = [prefix(locate(u))]
+    for i in range(1, slots - 1, 2):
+        j = locate(i * 2 * count + 2 * u)
+        a = prefix(j)
+        row.extend([a, a ^ (1 << labels[j - 1]) ^ (1 << labels[j])])
+    j = locate((slots - 1) * 2 * count + u)
+    last = None if j == n + 1 else prefix(j)
+    if last == row[-2]:
+        if j < 2:
+            raise ValueError("the last repeated rank needs three distinct panels")
+        last ^= (1 << labels[j - 2]) ^ (1 << labels[j])
+    row.append(last)
+    return tuple(row)

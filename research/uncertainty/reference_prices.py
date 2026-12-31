@@ -77,13 +77,18 @@ def optimize(n, rank, k):
     rows = list(stops(start))
     for _ in range(500):
         lp = linprog([0] * m + [1], [row + (-1,) for row in rows], [0] * len(rows),
-                     [start + (0,)], [1], method="highs")
+                     [start + (0,)], [1], method="highs", options={"dual_feasibility_tolerance": 1e-9,
+                                              "primal_feasibility_tolerance": 1e-9})
         if not lp.success:
             raise ArithmeticError(lp.message)
         w = [exact(x) for x in lp.x[:-1]]
         scale = lcm(*(x.denominator for x in w))
         weight = tuple(int(scale * x) for x in w)
-        if min(weight) < 0 or sum(x * y for x, y in zip(weight, start, strict=True)) != scale:
+        # Intermediate bases sometimes exceed the reconstruction denominator.
+        # Renormalize the proposed nonnegative weights before pricing. Only an
+        # exact match with a feasible rational mixture certifies termination.
+        scale = sum(x * y for x, y in zip(weight, start, strict=True))
+        if min(weight) < 0 or scale <= 0:
             raise ArithmeticError("failed rational normalization")
         value, row = price(weight)
         if Fraction(value, scale) > exact(lp.fun):

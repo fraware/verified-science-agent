@@ -26,13 +26,15 @@ open Classical
 variable {s : Panel} {k r : ℕ}
 
 /-- The last output may denote feasibility. Every earlier output is a panel. -/
-def Ordered (s : Panel) (f : ℕ → Option Panel) (len : ℕ) :=
-  ∀ i, i+1 < len → ∃ x ⊆ s, f i = some x ∧
-    (∀ j, j ≤ i → ∃ y ⊆ x, f j = some y) ∧
-    ∀ j, i < j → j < len → x.card < rank s (f j)
+def Ordered (s : Panel) (f : ℕ → Option Panel) : ℕ → ℕ → Prop
+  | 0, _ => True
+  | k+1, lo =>
+      Ordered s f k lo ∧ Ordered s f k (lo + 2^k) ∧
+      ∃ x ⊆ s, f (lo + 2^k - 1) = some x ∧
+        (∀ j, lo ≤ j → j < lo + 2^k → ∃ y ⊆ x, f j = some y) ∧
+        ∀ j, lo + 2^k ≤ j → j < lo + 2^k + 2^k → x.card ≤ rank s (f j)
 
-theorem bisectSpec {len : ℕ} {f : ℕ → Option Panel} (ord : Ordered s f len)
-    (k lo : ℕ) (fits : lo + 2^k ≤ len) :
+theorem bisectSpec {f : ℕ → Option Panel} (k lo : ℕ) (ord : Ordered s f k lo) :
     legal s (bisect s f k lo) ∧ depth (bisect s f k lo) = k ∧
     ∀ q, Valid s r q → ∀ i, lo ≤ i → i < lo + 2^k → Solves s q (f i) →
       Solves s q (play q (bisect s f k lo)) := by
@@ -44,11 +46,11 @@ theorem bisectSpec {len : ℕ} {f : ℕ → Option Panel} (ord : Ordered s f len
     subst i
     exact g
   | succ k ih =>
-    rw [pow_succ,mul_two] at fits
+    rw [Ordered] at ord
     have pos : 0 < (2:ℕ)^k := pow_pos (by decide) _
-    obtain ⟨x,xs,e,lower,higher⟩ := ord (lo + 2^k - 1) (by omega)
-    obtain ⟨ly,dy,gy⟩ := ih (lo + 2^k) (by omega)
-    obtain ⟨ln,dn,gn⟩ := ih lo (by omega)
+    obtain ⟨left,right,x,xs,e,lower,higher⟩ := ord
+    obtain ⟨ly,dy,gy⟩ := ih (lo + 2^k) right
+    obtain ⟨ln,dn,gn⟩ := ih lo left
     rw [bisect,e]
     refine ⟨⟨xs,ly,ln⟩,by simp [depth,dy,dn],?_⟩
     intro q v i l u ok
@@ -59,28 +61,31 @@ theorem bisectSpec {len : ℕ} {f : ℕ → Option Panel} (ord : Ordered s f len
     next pass =>
       apply gy q v i _ (by omega) ok
       by_contra! h
-      obtain ⟨y,yx,eq⟩ := lower i (by omega)
+      obtain ⟨y,yx,eq⟩ := lower i l (by omega)
       rw [eq] at ok
       exact ok.2.1 (v.1 _ _ yx pass)
     next bad =>
-      apply gn q v i l _ ok
-      by_contra! h
-      have lt := higher i (by omega) (by omega)
+      by_cases before : i < lo + 2^k
+      · exact gn q v i l before ok
+      apply gn q v (lo + 2^k - 1) (by omega) (by omega)
+      rw [e]
+      have le := higher i (by omega) (by omega)
       cases eq : f i with
       | none =>
         rw [eq] at ok
-        exact bad (v.1 _ _ xs ok)
+        exact (bad (v.1 _ _ xs ok)).elim
       | some t =>
-        rw [eq] at ok lt
-        exact bad (ok.2.2 x xs lt)
+        rw [eq] at ok le
+        change x.card ≤ t.card at le
+        exact ⟨xs,bad,fun b bs lt => ok.2.2 b bs (lt.trans_le le)⟩
 
 theorem chainCap {ι : Type} [Fintype ι] (f : ι → ℕ → Option Panel)
-    (h : ∀ i, Ordered s (f i) (2^k)) (w : ι → ℝ)
+    (h : ∀ i, Ordered s (f i) k 0) (w : ι → ℝ)
     (nn : ∀ i, 0 ≤ w i) (unit : ∑ i, w i = 1) (p : ℝ)
     (balanced : ∀ a ∈ pool s r,
       p ≤ ∑ i, w i * (if ∃ j < 2^k, f i j = a then (1 : ℝ) else 0)) :
     Capped s r k p := by
-  have spec := fun i => bisectSpec (r := r) (h i) k 0 (by omega)
+  have spec := fun i => bisectSpec (r := r) k 0 (h i)
   refine ⟨ι,inferInstance,fun i => bisect s (f i) k 0,w,fun i =>
     ⟨(spec i).1,(spec i).2.1.le⟩,nn,unit,?_⟩
   intro p v
