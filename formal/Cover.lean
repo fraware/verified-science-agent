@@ -135,7 +135,8 @@ theorem lottery {T : I → Tree} {w : I → ℝ} {root : ℕ → I → Panel} {p
         exact safe i out
       apply credit
       intro ok
-      rcases Bool.or_eq_true.mp ok with yes|yes
+      simp only [Bool.or_eq_true] at ok
+      rcases ok with yes|yes
       · exact correct v x sol _ pass [] _ (h.legalT i).1 (by simp) yes
       exact correct v y (win _ my) _ pass [] _ (h.legalT i).1 (by simp) yes
     intro a ma b mb c mc
@@ -155,21 +156,22 @@ theorem lottery {T : I → Tree} {w : I → ℝ} {root : ℕ → I → Panel} {p
 theorem matching {d : ℕ} (odd : s.card = 2*d+1) (pos : 2 ≤ d) (rank : d+1+1 ≤ r)
     (hk : 2 ≤ k) {T : I → Tree} {w : I → ℝ} {root : ℕ → I → Panel}
     (h : Ledger s r k T w root (2*(k : ℝ)*((k : ℝ)-1) /
-      ((2*(s.card.choose d : ℝ)+1)*((k : ℝ)-1) + s.card.choose (d+1+1)))) (p : ℝ) :
+      ((2*(s.card.choose d : ℝ)+1)*((k : ℝ)-1) + s.card.choose (d+1+1)+1))) (p : ℝ) :
     Capped s r k p ↔ ((2*(s.card.choose d : ℝ)+1)*((k : ℝ)-1) +
-      s.card.choose (d+1+1))*p ≤ 2*(k : ℝ)*((k : ℝ)-1) := by
+      s.card.choose (d+1+1)+1)*p ≤ 2*(k : ℝ)*((k : ℝ)-1) := by
   refine ⟨VSA.Band.obstruction odd pos rank hk p,fun le => ?_⟩
   have a : (2 : ℝ) ≤ k := by exact_mod_cast hk
   have b : (0 : ℝ) ≤ s.card.choose d := Nat.cast_nonneg _
-  have nz := add_pos_of_pos_of_nonneg
+  have nz' := add_pos_of_pos_of_nonneg
     (mul_pos (show 0 < 2*(s.card.choose d : ℝ)+1 by linarith)
       (show 0 < (k : ℝ)-1 by linarith)) (Nat.cast_nonneg (s.card.choose (d+1+1)))
+  have nz := add_pos nz' (show (0 : ℝ) < 1 by norm_num)
   obtain ⟨J,inst,U,u,ok,nn,unit,hit⟩ := lottery h
   refine ⟨J,inst,U,u,ok,nn,unit,?_⟩
   intro q v
   exact ((le_div_iff₀ nz).mpr (by rw [mul_comm]; exact le)).trans (hit q v)
 
-theorem noUniversalMatch : ¬ Capped (range 5) 4 2 (4/26) := by
+theorem noUniversalMatch : ¬ Capped (range 5) 4 2 (4/27) := by
   rintro ⟨J,inst,U,u,ok,nn,unit,hit⟩
   have b := counting (range 5) 4 2 U u nn unit _ hit (fun i => (ok i).2)
   have size : (pool (range 5) 4).card = 33 := by decide +kernel

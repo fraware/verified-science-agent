@@ -110,3 +110,26 @@ def test_seven_lotteries():
             out, count = module["interpret"](seed, reply)
             assert out == a and count <= 23
     assert module["interpret"](seed, lambda x: True)[0] is None
+
+
+def test_general_band():
+    from fractions import Fraction
+
+    module = runpy.run_path(str(ROOT / "band.py"))
+    rng = Random(1349)
+    for d, seed, endpoint in [(2, 0, 9), (3, 2, 27), (4, 1, 83)]:
+        game = module["Band"](d)
+        paid, holes, point = game.expected_seed(seed)
+        assert point == Fraction(1, endpoint)
+        assert len(set(holes)) == endpoint - 1
+        assert game.run(paid, lambda x: True, rng)[0] is None
+    for d, k, copies, value in [(2, 4, 3, "8/23"), (3, 10, 4, "180/661"), (3, 22, 1, "924/1513"),
+                                (4, 39, 2, "988/3233"), (4, 56, 2, "11/25"),
+                                (4, 85, 1, "14280/21337"), (4, 86, 1, "86/127")]:
+        game = module["Band"](d)
+        assert game.target(k) == Fraction(value)
+        entries = game.check(k, copies)
+        for layer in game.layer:
+            bad = set(rng.sample(layer, min(2, len(layer))))
+            _, calls = game.run(entries, lambda x: all(x & a != a for a in bad), rng)
+            assert calls <= k

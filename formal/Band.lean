@@ -122,14 +122,25 @@ theorem pure (big : j < s.card) (T : Tree) (leg : legal s T) (cap : depth T ≤ 
     layer s j T + score s topQ T ≤ (k : ℝ)+1 :=
   single big topQ (fun _ _ _ => trivial) T leg cap
 
+theorem triple (big : j < s.card) (T : Tree) (cap : depth T ≤ k) :
+    layer s j T + score s (base j) T + score s topQ T ≤ (k : ℝ)+1 := by
+  have a := VSA.Mix.charge big T
+  have out : s ∉ s.powersetCard j := by simp [mem_powersetCard,big.ne']
+  have eq : alt s j s = topQ := by simp [alt,topQ]
+  rw [indices,sum_insert out,eq] at a
+  have h : ((path (base j) T).card : ℝ) ≤ k := by
+    exact_mod_cast (charges (base j) T).1.trans ((charges (base j) T).2.trans cap)
+  unfold layer
+  linarith
+
 def high (s : Panel) (j : ℕ) (L : ℝ) (T : Tree) :=
-  L * layer s j T + layer s (j+1) T + (L-1)*score s (base j) T + score s topQ T
+  L * layer s j T + layer s (j+1) T + (L-1)*score s (base j) T + score s (base (j+1)) T + score s topQ T
 
 theorem leaf (big : j+1 < s.card) {L : ℝ} (one : 1 ≤ L) (o : Option Panel) :
     high s j L (.leaf o) ≤ L := by
   have a := single (by omega : j < s.card) (base j) (fun _ _ h => h) (.leaf o)
     trivial (le_refl 0)
-  have b := pure big (.leaf o) trivial (le_refl 0)
+  have b := triple big (.leaf o) (le_refl 0)
   rw [Nat.cast_zero] at a b
   unfold high
   by_cases small : ∃ x : Panel, o = some x ∧ x.card = j
@@ -147,7 +158,11 @@ theorem leaf (big : j+1 < s.card) {L : ℝ} (one : 1 ≤ L) (o : Option Panel) :
     have f : score s topQ (.leaf (some x)) = 0 := by
       have no : ¬Solves s topQ (some x) := fun h => h.2.1 trivial
       simp [score,play,no]
-    rw [z,f]
+    have extra : score s (base (j+1)) (.leaf (some x)) = 0 := by
+      have no : ¬Solves s (base (j+1)) (some x) := fun h =>
+        h.2.1 (by unfold base; omega)
+      simp [score,play,no]
+    rw [z,f,extra]
     linarith [mul_le_mul_of_nonneg_left a (show 0 ≤ L by linarith),
       (limits s (base j) (.leaf (some x))).1]
   have z : layer s j (.leaf o) = 0 := by
@@ -191,7 +206,9 @@ theorem highBound (big : j+1 < s.card) {L : ℝ} (one : 1 ≤ L)
       by_cases ok : a.card ≤ j
       · have g : score s (base j) (.ask a l t) = score s (base j) l := by
           simp only [score,play,if_pos (show base j a from ok)]
-        rw [g,left big (by omega)]
+        have extra : score s (base (j+1)) (.ask a l t) = score s (base (j+1)) l := by
+          simp only [score,play,if_pos (show base (j+1) a from ok.step)]
+        rw [g,extra,left big (by omega)]
         rcases ok.eq_or_lt with eq|less
         · have u := cut (show j < s.card by omega) eq sub l t
           linarith [mul_le_mul_of_nonneg_left u nn,
@@ -204,9 +221,14 @@ theorem highBound (big : j+1 < s.card) {L : ℝ} (one : 1 ≤ L)
       by_cases eq : a.card = j+1
       · have u := single (show j < s.card by omega) _ (altSafe s a eq) t lt dt
         have b := single (show j < s.card by omega) (base j) (fun _ _ h => h) t lt dt
-        linarith [cut big eq sub l t,pure big l ll dl,u,
+        have extra : score s (base (j+1)) (.ask a l t) = score s (base (j+1)) l := by
+          simp only [score,play,if_pos (show base (j+1) a from eq.le)]
+        rw [extra]
+        linarith [cut big eq sub l t,triple big l dl,u,
           mul_le_mul_of_nonneg_left b (sub_nonneg.mpr one)]
-      rw [right big (by omega)]
+      have extra : score s (base (j+1)) (.ask a l t) = score s (base (j+1)) t := by
+        simp only [score,play,if_neg (show ¬base (j+1) a by unfold base; omega)]
+      rw [extra,right big (by omega)]
       linarith [(limits s topQ l).2,(limits s topQ t).1]
 
 def full (s : Panel) (d : ℕ) (L : ℝ) (T : Tree) :=
@@ -232,7 +254,7 @@ theorem leafFull (big : d+1+1 < s.card) {L : ℝ} (one : 1 ≤ L) (o : Option Pa
       simp [score,play,no]
     unfold high
     rw [z (d+1) (by omega) (by omega),z (d+1+1) (by omega) big,
-      f (base (d+1)) (by unfold base; omega),f topQ trivial]
+      f (base (d+1)) (by unfold base; omega),f (base (d+1+1)) (by unfold base; omega),f topQ trivial]
     have a := pure (show d < s.card by omega) (.leaf (some x)) trivial (le_refl 0)
     rw [f topQ trivial,Nat.cast_zero] at a
     linarith [mul_le_mul_of_nonneg_left a (show 0 ≤ L by linarith)]
@@ -276,7 +298,9 @@ theorem fullBound (big : d+1+1 < s.card) {L : ℝ} (one : 1 ≤ L)
       by_cases ok : a.card ≤ d+1
       · have g : score s (base (d+1)) (.ask a l t) = score s (base (d+1)) l := by
           simp only [score,play,if_pos (show base (d+1) a from ok)]
-        rw [g,left big (by omega)]
+        have extra : score s (base (d+1+1)) (.ask a l t) = score s (base (d+1+1)) l := by
+          simp only [score,play,if_pos (show base (d+1+1) a from ok.step)]
+        rw [g,extra,left big (by omega)]
         rcases ok.eq_or_lt with eq|less
         · rw [right bd (by omega)]
           have low := single bd _ (altSafe s a eq) t lt dt
@@ -299,15 +323,19 @@ theorem fullBound (big : d+1+1 < s.card) {L : ℝ} (one : 1 ≤ L)
       have g : score s (base (d+1)) (.ask a l t) = score s (base (d+1)) t := by
         simp only [score,play,if_neg (show ¬base (d+1) a from ok)]
       rw [g,right bd (by omega),right bh (by omega)]
-      have cost : layer s (d+1+1) (.ask a l t) + score s topQ l ≤
-          layer s (d+1+1) t + score s topQ t + ((k : ℝ)+1) := by
+      have cost : layer s (d+1+1) (.ask a l t) + score s (base (d+1+1)) (.ask a l t) + score s topQ l ≤
+          layer s (d+1+1) t + score s (base (d+1+1)) t + score s topQ t + ((k : ℝ)+1) := by
         by_cases eq : a.card = d+1+1
         · have u := cut big eq sub l t
           have m : a ∈ s.powersetCard (d+1+1) := mem_powersetCard.mpr ⟨sub,eq⟩
           have le : score s (alt s (d+1+1) a) t ≤ layer s (d+1+1) t :=
             single_le_sum (fun x _ => (limits s (alt s (d+1+1) x) t).1) m
-          linarith [pure big l ll dl,(limits s topQ t).1]
-        rw [right big (by omega)]
+          simp only [show score s (base (d+1+1)) (.ask a l t) = score s (base (d+1+1)) l by
+            simp only [score,play,if_pos (show base (d+1+1) a from eq.le)]]
+          linarith [triple big l dl,(limits s topQ t).1,(limits s (base (d+1+1)) t).1]
+        have extra : score s (base (d+1+1)) (.ask a l t) = score s (base (d+1+1)) t := by
+          simp only [score,play,if_neg (show ¬base (d+1+1) a by unfold base; omega)]
+        rw [extra,right big (by omega)]
         linarith [(limits s topQ l).2,(limits s topQ t).1,(Nat.cast_nonneg k : (0 : ℝ) ≤ k)]
       rcases v with v|⟨z,v⟩
       · linarith
@@ -318,7 +346,7 @@ theorem fullBound (big : d+1+1 < s.card) {L : ℝ} (one : 1 ≤ L)
 set_option maxHeartbeats 2400000 in
 theorem obstruction (odd : s.card = 2*d+1) (pos : 2 ≤ d) (rank : d+1+1 ≤ r)
     (hk : 2 ≤ k) (p : ℝ) (h : Capped s r k p) :
-    (((2*(s.card.choose d : ℝ)+1)*((k : ℝ)-1)) + s.card.choose (d+1+1))*p ≤
+    (((2*(s.card.choose d : ℝ)+1)*((k : ℝ)-1)) + s.card.choose (d+1+1)+1)*p ≤
       2*(k : ℝ)*((k : ℝ)-1) := by
   obtain ⟨I,inst,T,w,ok,nn,unit,good⟩ := h
   let L := (k : ℝ)-1
@@ -347,10 +375,10 @@ theorem obstruction (odd : s.card = 2*d+1) (pos : 2 ≤ d) (rank : d+1+1 ≤ r)
   have f := good topQ (show Valid s r topQ from
     ⟨fun _ _ _ _ => trivial,fun _ _ no => (no trivial).elim⟩)
   have g := good _ (baseValid s (by omega : d+1 ≤ r))
-  change ((2*(s.card.choose d : ℝ)+1)*L + s.card.choose (d+1+1))*p ≤ 2*(k : ℝ)*L
+  change ((2*(s.card.choose d : ℝ)+1)*L + s.card.choose (d+1+1)+1)*p ≤ 2*(k : ℝ)*L
   linarith [mul_le_mul_of_nonneg_left a non,
     mul_le_mul_of_nonneg_left (pay d (by omega)) non,
-    pay (d+1+1) rank,mul_le_mul_of_nonneg_left g (sub_nonneg.mpr one)]
+    pay (d+1+1) rank,good _ (baseValid s rank),mul_le_mul_of_nonneg_left g (sub_nonneg.mpr one)]
 
 end
 end VSA.Band
