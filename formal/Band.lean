@@ -87,8 +87,8 @@ theorem single (big : j < s.card) (q : Oracle) (safe : Safe s j q)
     have nn : (0 : ℝ) ≤ k := Nat.cast_nonneg _
     by_cases h : Solves s q o
     · have z : F = ∅ := by
-        apply eq_empty_of_forall_notMem
-        intro x m
+        by_contra ne
+        obtain ⟨x,m⟩ := nonempty_iff_ne_empty.mpr ne
         obtain ⟨sub,sz⟩ := mem_powersetCard.mp (mem_filter.mp m).1
         rw [only x m] at h
         exact h.2.1 (safe x sub sz.le)

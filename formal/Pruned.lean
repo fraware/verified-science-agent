@@ -54,7 +54,7 @@ theorem sound (P : Program) (L : Family) (b k : ℕ) (inc : Option Panel)
     have pass (u : Panel) (sub : u ⊆ s) (lt : u.card < b) : q u := by
       by_contra no
       obtain ⟨x,sol,le⟩ := least sub no
-      exact notMem_empty x (z ▸ cover x sol (lt_of_le_of_lt le lt))
+      exact not_mem_empty x (z ▸ cover x sol (lt_of_le_of_lt le lt))
     rw [compile,play]
     cases inc with
     | none => exact pass s (Finset.Subset.refl _) (by change b = s.card+1 at hold; omega)

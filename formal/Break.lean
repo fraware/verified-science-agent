@@ -200,8 +200,8 @@ theorem paid (odd : s.card = 2*d+1) (pos : 2 ≤ d) (rank : d+1 ≤ r)
     have nb : ¬base (d-1) b := by
       intro h
       have z : branch s d C b False = ∅ := by
-        apply eq_empty_of_forall_notMem
-        intro i mi
+        by_contra ne
+        obtain ⟨i,mi⟩ := nonempty_iff_ne_empty.mpr ne
         exact (branchMem mi).2.mp (accepts (sub' False mi)
           (by unfold base at h; omega))
       rw [z,tally,sum_empty] at hit
@@ -289,7 +289,7 @@ theorem necessary (odd : s.card = 2*d+1) (pos : 2 ≤ d) (rank : d+1 ≤ r)
     refine pin w (fun j => score s q (T j)) E nn ?_ (upper.trans (good q v)) i hi
     intro j hj
     have ex := tight j hj
-    unfold E
+    change score s q (T j) ≤ score s emptyQ (T j)
     cases ht : T j with
     | leaf a =>
       rw [ht] at ex
