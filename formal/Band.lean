@@ -69,6 +69,7 @@ theorem cut {a : Panel} (big : j < s.card) (eq : a.card = j) (sub : a ⊆ s) (l 
     rw [alt,if_neg (show x ≠ s by intro e; subst x; omega)]
     exact ⟨eq.le,Ne.symm (mem_erase.mp mx).1⟩
   simp only [score,play,if_pos pass]
+  exact le_rfl
 
 theorem single (big : j < s.card) (q : Oracle) (safe : Safe s j q)
     (T : Tree) (leg : legal s T) (cap : depth T ≤ k) :
@@ -230,7 +231,7 @@ theorem leafFull (big : d+1+1 < s.card) {L : ℝ} (one : 1 ≤ L) (o : Option Pa
       have no : ¬Solves s q (some x) := fun h => h.2.1 ok
       simp [score,play,no]
     unfold high
-    rw [z _ (by omega) (by omega),z _ (by omega) big,
+    rw [z (d+1) (by omega) (by omega),z (d+1+1) (by omega) big,
       f (base (d+1)) (by unfold base; omega),f topQ trivial]
     have a := pure (show d < s.card by omega) (.leaf (some x)) trivial (le_refl 0)
     rw [f topQ trivial,Nat.cast_zero] at a
