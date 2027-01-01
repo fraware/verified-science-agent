@@ -43,6 +43,8 @@ Each mode is averaged over the same number of deterministic variants and an inde
 | 7 | ≥5 | 10–34 | 10–22 | 23–34 |
 | 9 | ≥6 | 39–125 | 39–85 | 86–125 |
 
+Five additional eleven-label trials passed at k = 168, 200, 330, 331 and 332. Reproduce each with Band(5).check(k, 1). These are isolated checks, with no interpolation across untested caps.
+
 The existing near-cap result supplies the last two caps. The linear matches also apply at r = d+1 by restriction and the existing sharp cap bound. At nine labels the rational formula is 2k(k−1)/(253k−168). The construction gives no proof that every d admits the requisite pool orderings for U+3 ≤ k < W.
 
 ## Expected cost

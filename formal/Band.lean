@@ -126,7 +126,7 @@ theorem triple (big : j < s.card) (T : Tree) (cap : depth T ≤ k) :
     layer s j T + score s (base j) T + score s topQ T ≤ (k : ℝ)+1 := by
   have a := VSA.Mix.charge big T
   have out : s ∉ s.powersetCard j := by simp [mem_powersetCard,big.ne']
-  have eq : alt s j s = topQ := by simp [alt,topQ]
+  have eq : alt s j s = topQ := by unfold topQ; rw [alt,if_pos rfl]
   rw [indices,sum_insert out,eq] at a
   have h : ((path (base j) T).card : ℝ) ≤ k := by
     exact_mod_cast (charges (base j) T).1.trans ((charges (base j) T).2.trans cap)
