@@ -17,11 +17,11 @@ theorem execution (q : Panel → Bool) (p : Oracle) (s : Panel)
   | leaf => exact ⟨rfl,le_rfl⟩
   | ask a l r il ir =>
     obtain ⟨sub,hl,hr⟩ := ok
-    simp only [execute,play,depth,same a sub]
+    simp only [execute,play,depth]
     by_cases h : p a
-    · simp only [if_pos h]
+    · simp only [if_pos h,if_pos ((same a sub).mpr h)]
       exact ⟨(il hl).1,Nat.succ_le_succ ((il hl).2.trans (le_max_left _ _))⟩
-    · simp only [if_neg h]
+    · simp only [if_neg h,if_neg (mt (same a sub).mp h)]
       exact ⟨(ir hr).1,Nat.succ_le_succ ((ir hr).2.trans (le_max_right _ _))⟩
 
 /-- A scan of one layer, with an arbitrary fallback including a free guess. -/

@@ -86,3 +86,27 @@ def test_eight_slot_certificates():
 
 def test_seven_reference_witnesses():
     runpy.run_path(str(ROOT / "seven_check.py"))["audit"]()
+
+
+def test_seven_lotteries():
+    module = runpy.run_path(str(ROOT / "seven_plans.py"))
+    module["audit"]()
+    rng = Random(20270101)
+    for (r, k), group in module["plans"]().items():
+        for j in range(r+2):
+            layer = module["LAYERS"][j]
+            bad = set(rng.sample(layer, min(3, len(layer))))
+            out, count = module["run"](group, lambda x: all(x & a != a for a in bad), rng)
+            assert count <= k
+            assert out is None or 0 <= out < 128
+    seed = module["expected_seed"]()
+    selected = set(seed[4])
+    for pool in seed[-1]:
+        selected.update(module["members"](pool))
+    for a in selected:
+        # Two different completions with the same unique minimum.
+        for reply in (lambda x: x & a != a,
+                      lambda x: x.bit_count() <= a.bit_count() and x != a):
+            out, count = module["interpret"](seed, reply)
+            assert out == a and count <= 23
+    assert module["interpret"](seed, lambda x: True)[0] is None

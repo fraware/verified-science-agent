@@ -55,7 +55,7 @@ for result in attainable exact_radius fixed_shift_iff relaxed_shift_iff panel_ex
   Thin.balance Thin.expectedSharp Prefix.searchSpec Thin.surplus Thin.spare Middle.compensate Middle.holes Middle.reciprocalExpected Middle.twoSpare Middle.insureAll Middle.sharpExpected Middle.boundaryCap \
   Odd.proper Odd.pair Odd.lower Odd.couple Odd.upper Odd.three Odd.exactThree Odd.exactExpected Odd.threeCurve Odd.fixedBound \
   Odd.sharpCap Odd.doubleSkip Odd.third Odd.oddBoundary Tickets.reducedSpec Layered.price Layered.characterize Layered.mixed Layered.equality Odd.saturation Odd.capSaturation Outcomes.firstCaps Tickets.runSpec Outcomes.zeroPhase Tickets.legalDraw \
-  Grouped.helly Odd.crossSum Odd.sharpShadow Odd.deeper Odd.pairedHoles Odd.belowThird Odd.nearCap Outcomes.quartetCap Outcomes.leafRigidity Outcomes.chainCap Odd.forcedRoot Layered.supportIff Outcomes.firstRise Outcomes.uniformIncidence Outcomes.tiedLayer Outcomes.orbitCap Outcomes.pairCover Grouped.minimax \
+  Grouped.helly Odd.crossSum Odd.sharpShadow Odd.deeper Odd.pairedHoles Odd.belowThird Odd.nearCap Outcomes.quartetCap Outcomes.leafRigidity Outcomes.chainCap Odd.forcedRoot Layered.supportIff Outcomes.firstRise Outcomes.uniformIncidence Outcomes.tiedLayer Outcomes.orbitCap Outcomes.pairCover Outcomes.execution Outcomes.sweepHit Grouped.minimax \
   Faces.force Faces.lower \
   Faces.synthesize Faces.isFace Faces.leastFace Faces.gapRank \
   Faces.dimensionDrop Faces.facetEquiv Faces.minimum Faces.empty \

@@ -116,6 +116,8 @@ Each JSON tree is a leaf mask, null for feasibility, or [query, pass subtree, fa
 
 ### Seven labels
 
+[Seven](Seven.md) now gives matching full-game strategies and four sharper rank-four obstructions. It also derives the first departure from the expected-cost line.
+
 [seven_check.py](../research/uncertainty/seven_check.py) reprices 96 integer witnesses for ranks 4, 5 and 6 and depths 3 through 34. Rank 6 represents all larger ranks as well. This second calculation restricts to the positive support and uses sets of surviving threshold indices. For example, at rank 6 the success caps at depths 4, 5 and 6 are 30/301, 120/923 and 10/63. All three are strictly below both the leaf and two-reference bounds. These are upper bounds for the full input class. A matching strategy on the restricted game is insufficient for full-game equality. The discovery routine rejects numerical proposals unless it recovers a matching rational solution for the restricted game.
 
 ## Which deterministic trees appear?
