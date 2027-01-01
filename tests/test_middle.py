@@ -197,7 +197,7 @@ def test_staircase():
 
 def test_ladder():
     module = runpy.run_path(str(ROOT / "ladder.py"))
-    for d, k in ((5, 168), (5, 330), (5, 331), (6, 718)):
+    for d, k in ((5, 168), (5, 330), (5, 331), (5, 332), (5, 461), (6, 718)):
         game = module["Ladder"](d, k)
         rng = Random(437)
         for row in game.rows:

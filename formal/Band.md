@@ -1,6 +1,6 @@
 # A three-layer bound and a matching family of lotteries
 
-[Subsequent results](Frontier.md) cover the universal expected endpoint, rational band and nine-label budgets 4–38. The verification boundaries below describe the earlier construction.
+[Subsequent results](OddFrontier.md) cover the universal expected endpoint, rational band and nine-label budgets 4–38. The verification boundaries below describe the earlier construction.
 
 Write n = 2d+1, h = d+1, W = C(n,d), V = C(n,d−1), U = C(n,d−2). Assume d ≥ 2. A negative query means failure. The success value S(k) is the highest probability guaranteed on every valid oracle by a lottery of legal trees of depth at most k.
 

@@ -5,7 +5,6 @@ No optimizer, floating point, external data or network is needed for replay.
 """
 from fractions import Fraction
 from functools import cache
-from itertools import combinations
 from math import ceil, comb, lcm
 from pathlib import Path
 from random import Random
@@ -309,7 +308,7 @@ def audit_small(k):
     """Check all ticket profiles, then stress actual labelled branches.
 
     One realization per ticket checks implementation invariants. The general
-    argument for label choices is by containment, as given in Frontier.md.
+    argument for label choices is by containment, as given in OddFrontier.md.
     """
     check_small(k)
     rng = Random(701)

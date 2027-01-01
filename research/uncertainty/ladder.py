@@ -1,4 +1,4 @@
-"""Odd rational band, d >= 5. Construct a tree implicitly and audit its depth."""
+"""Odd rational and linear bands, d >= 5. Construct a tree implicitly and audit its depth."""
 from fractions import Fraction
 from itertools import combinations
 from math import ceil, comb, lcm
@@ -11,9 +11,10 @@ Band = run_path(str(Path(__file__).with_name("band.py")))["Band"]
 
 def target(d, k):
     n = 2*d+1
-    if d < 5 or not comb(n, d-2)+3 <= k <= comb(n, d-1)+1:
-        raise ValueError("outside the rational ladder")
-    return Fraction(2*k*(k-1), (2*comb(n, d)+1)*(k-1)+comb(n, d-1)+1)
+    if d < 5 or not comb(n, d-2)+3 <= k < comb(n, d):
+        raise ValueError("outside the ladder range")
+    return min(Fraction(k, comb(n, d)+1),
+               Fraction(2*k*(k-1), (2*comb(n, d)+1)*(k-1)+comb(n, d-1)+1))
 
 
 def bits(x):
