@@ -233,9 +233,16 @@ class Band:
                 break
         else:
             raise ValueError("invalid ticket")
-        _, last, keep, _ = row
         order = list(range(self.n))
         rng.shuffle(order)
+        return self.execute(row, (roots, pools), oracle, order)
+
+    def execute(self, row, plan, oracle, order=None):
+        """Execute one checked deterministic ticket in the given label order."""
+        _, last, keep, _ = row
+        roots, pools = plan
+        if order is None:
+            order = range(self.n)
         calls = passed = 0
         answer = None
 
