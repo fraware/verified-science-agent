@@ -160,3 +160,48 @@ def test_minimum_uniform_band():
             results = [game.execute(row, plan, oracle) for row, plan in plans]
             assert max(calls for _, calls in results) <= k
             assert sum(answer in minima for answer, _ in results) >= p.numerator
+
+
+def test_nine_frontier():
+    from fractions import Fraction
+
+    module = runpy.run_path(str(ROOT / "frontier.py"))
+    for k in range(4, 39):
+        assert module["upper"](k) == module["parameters"](k)[0]
+    for k, expected in [(4, Fraction(43, 1608)), (5, Fraction(156, 4337))]:
+        assert module["upper"](k) == expected
+        module["audit_small"](k)
+    for k in (6, 12, 13, 38):
+        plans = module["band"](k)
+        assert module["G"].run(plans, lambda x: True, Random(43))[1] <= k
+
+
+def test_staircase():
+    module = runpy.run_path(str(ROOT / "stair.py"))
+    for d, tickets in ((3, 27), (4, 83), (5, 263), (6, 857)):
+        game = module["Endpoint"](d)
+        game.audit()
+        assert game.tickets == tickets
+        assert game.draw(0, lambda x: True)[0] is None
+        for i, hole in enumerate(game.holes):
+            assert game.draw(i+1, lambda x: False) == (hole, 0)
+        for j in range(game.n+1):
+            answer, calls = game.draw(0, lambda x: x.bit_count() < j)
+            assert calls <= game.fuel and answer.bit_count() == j
+        if d <= 4:
+            for layer in game.layers:
+                for a in layer:
+                    answer, calls = game.draw(0, lambda x: x & a != a)
+                    assert answer == a and calls <= game.fuel
+
+
+def test_ladder():
+    module = runpy.run_path(str(ROOT / "ladder.py"))
+    for d, k in ((5, 168), (5, 330), (5, 331), (5, 332), (5, 461), (6, 718)):
+        game = module["Ladder"](d, k)
+        rng = Random(437)
+        for row in game.rows:
+            game.audit(row, game.build(row, rng))
+        for j in range(game.n+2):
+            _, calls = game.draw(lambda x: x.bit_count() < j, rng)
+            assert calls <= k
