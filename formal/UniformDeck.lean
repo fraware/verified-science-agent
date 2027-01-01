@@ -72,6 +72,7 @@ theorem quota (f : Ticket → Bool) (ts : List Ticket)
       simp only [if_neg e,Nat.cast_zero]
       exact (VSA.Band.limits _ _ _).1
     rw [count,Nat.cast_add]
+    change _ ≤ ∑ i : Fin (us.length+1), score s q ((u::us).get i).tree
     rw [Fin.sum_univ_succ]
     exact add_le_add head tail
 
@@ -87,7 +88,7 @@ theorem checkCases (v : Valid s r q) (ok : ∀ u ∈ D, validTicket s k u = true
     apply quota
     intro u m good
     obtain ⟨leg,_,rules⟩ := facts (ok u m)
-    simp only [List.any_eq_true] at good
+    simp only [marked,List.any_eq_true] at good
     obtain ⟨⟨a,b⟩,mc,e⟩ := good
     simp only [Bool.and_eq_true] at e
     have ma : a ∈ no := of_decide_eq_true e.1

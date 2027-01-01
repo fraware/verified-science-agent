@@ -133,3 +133,7 @@ def test_general_band():
             bad = set(rng.sample(layer, min(2, len(layer))))
             _, calls = game.run(entries, lambda x: all(x & a != a for a in bad), rng)
             assert calls <= k
+
+
+def test_uniform_decks():
+    runpy.run_path(str(ROOT / "deck_replay.py"))["replay"](ROOT.parents[1] / "formal")
