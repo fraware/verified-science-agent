@@ -27,7 +27,7 @@ theorem growth (pos : 2 ≤ i) (le : i ≤ t) :
       rw [show a+1-1 = a by omega,Nat.choose_one_right] at g
       exact g
     rw [e] at u
-    rw [Nat.choose_succ_succ]
+    rw [Nat.choose_succ_succ, Nat.succ_eq_add_one a]
     omega
 
 theorem gaps (odd : n = 2*d+1) (pos : 3 ≤ d) :
@@ -38,8 +38,9 @@ theorem gaps (odd : n = 2*d+1) (pos : 3 ≤ d) :
   rw [show d-2+1 = d-1 by omega,show n-(d-2) = d+3 by omega] at u
   constructor
   · have a := growth (i := d-1) (t := n) (by omega) (by omega)
+    have big : d < 2*n.choose (d-1) := by omega
     by_contra! h
-    nlinarith
+    nlinarith only [big,v,Nat.mul_le_mul_right d h]
   by_cases small : d = 3
   · subst d
     subst n
@@ -95,11 +96,24 @@ theorem counts (odd : n = 2*d+1) (pos : 3 ≤ d) : Counts n d := by
     exact rising (by omega) (by omega)
   omega
 
-theorem universal (odd : n = 2*d+1) (pos : 3 ≤ d) {r : ℕ} (rank : d+1 ≤ r)
+theorem universal (odd : n = 2*d+1) (pos : 2 ≤ d) {r : ℕ} (rank : d+1 ≤ r)
     (p : ℝ) (hi : p ≤ 1) :
     Executable (range n) r p (((n.choose d : ℝ)+3/2)*p-1/2) ↔
       1 ≤ (2*(n.choose d : ℝ)-2*(n.choose (d-1) : ℝ)-1)*p :=
-  exactLine odd (by omega) rank (gaps odd pos).1 (counts odd pos) p hi
+  by
+    by_cases small : d = 2
+    · subst d
+      subst n
+      rw [expected]
+      have h := VSA.Pruned.Five.breakpoint rank p hi
+      change VSA.Risk.Expected (range 5) r p ((10+3/2)*p-1/2) ↔ 1 ≤ 9*p at h
+      change VSA.Risk.Expected (range 5) r p (((Nat.choose 5 2 : ℝ)+3/2)*p-1/2) ↔
+        1 ≤ (2*(Nat.choose 5 2 : ℝ)-2*(Nat.choose 5 1 : ℝ)-1)*p
+      rw [show Nat.choose 5 2 = 10 by decide,show Nat.choose 5 1 = 5 by decide]
+      norm_num at h ⊢
+      exact h
+    have big : 3 ≤ d := by omega
+    exact exactLine odd pos rank (gaps odd big).1 (counts odd big) p hi
 
 end VSA.Stair
 #print axioms VSA.Stair.gaps
