@@ -15,7 +15,7 @@ def Chain (F : ℕ → Family) (j : ℕ) :=
 
 theorem liftPath (chain : Chain F j) (ij : i ≤ j) {a : Panel} (ha : a ∈ F i) :
     ∃ b ∈ F j, a ⊆ b ∧ ∀ t, i ≤ t → t ≤ j → ∃ x ∈ F t, a ⊆ x ∧ x ⊆ b := by
-  induction ij using Nat.le_induction with
+  induction j, ij using Nat.le_induction with
   | base =>
     refine ⟨a,ha,Finset.Subset.refl _,?_⟩
     intro t l h
@@ -224,7 +224,7 @@ theorem ascend (dn : d < n) (cnt : Counts n d)
     have lt : t < n := by omega
     have chk (i : ℕ) (l : i ≤ t) :
         sizeAt n d i + t + (t-d) ≤ n.choose (d-1)+1+i+removed d t i :=
-      cnt ⟨t,lt⟩ dt ⟨i,by omega⟩
+      cnt ⟨t,lt⟩ dt ⟨i,Nat.lt_succ_of_le l⟩
     have cap := chk 0 (Nat.zero_le _)
     have z : removed d t 0 ≤ sizeAt n d 0 := by
       by_cases e : t = d
@@ -325,18 +325,16 @@ theorem exactLine (odd : n = 2*d+1) (pos : 2 ≤ d) (rank : d+1 ≤ r)
   have pl : Win s (fun q => Valid s r q ∧ ∀ x ∈ holes, ¬Solves s q (some x)) (m+1) := by
     refine ascend (d := d) (t := d) (by omega) cnt sub ch sz (fun t l h =>
       starCredit pos l h df hf) le_rfl (by omega) (by unfold m; omega)
-      (fun q h => h.1) (by intro h; omega) ?_
+      (fun q h => h.1) (fun u => ((Nat.lt_irrefl d) u).elim) ?_
     intro q h x g
     have a : x ∈ s.powersetCard x.card := mem_powersetCard.mpr ⟨g.1,rfl⟩
     unfold F Pools
     split
     next e =>
-      by_contra no
-      exact h.2 x (mem_union_left _ (mem_sdiff.mpr ⟨mem_powersetCard.mpr ⟨g.1,e⟩,no⟩)) g
+      exact Classical.byContradiction fun lost => h.2 x (mem_union_left _ (mem_sdiff.mpr ⟨mem_powersetCard.mpr ⟨g.1,e⟩,lost⟩)) g
     split
     next e =>
-      by_contra no
-      exact h.2 x (mem_union_right _ (mem_sdiff.mpr ⟨mem_powersetCard.mpr ⟨g.1,e⟩,no⟩)) g
+      exact Classical.byContradiction fun lost => h.2 x (mem_union_right _ (mem_sdiff.mpr ⟨mem_powersetCard.mpr ⟨g.1,e⟩,lost⟩)) g
     exact a
   have eq : 2*m+holes.card = 2*n.choose d := by unfold m at he ⊢; omega
   have a := interval (s := s) (d := d) (by omega) pos rank holes
