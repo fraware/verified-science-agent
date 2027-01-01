@@ -137,3 +137,26 @@ def test_general_band():
 
 def test_uniform_decks():
     runpy.run_path(str(ROOT / "deck_replay.py"))["replay"](ROOT.parents[1] / "formal")
+
+
+def test_minimum_uniform_band():
+    from fractions import Fraction
+
+    module = runpy.run_path(str(ROOT / "uniform_band.py"))
+    game = module["Band"](3)
+    for k in range(23, 36):
+        plans = module["edge"](game) if k == 35 else module["build"](game, k)
+        p = Fraction(k, 36)
+        assert len(plans) == p.denominator
+        cases = [[None]]
+        for layer in game.layer[1:]:
+            cases.extend([[y] for y in layer])
+            cases.append(layer)
+            cases.extend([[layer[0], y] for y in layer[1:]])
+        for minima in cases:
+            def oracle(x, minima=minima):
+                return all(y is None or x & y != y for y in minima)
+
+            results = [game.execute(row, plan, oracle) for row, plan in plans]
+            assert max(calls for _, calls in results) <= k
+            assert sum(answer in minima for answer, _ in results) >= p.numerator
