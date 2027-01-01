@@ -13,7 +13,7 @@ For per-input success probability p in (0,1] the following two equalities hold.
 | Worst-input expected number of queries | M ≤ W+1−1/p | (W+2)p−1 |
 | Maximum depth over all seeds | M+1 ≤ k ≤ W−1, where k = ⌈(W+2)p−1⌉ | k |
 
-The lower bounds are [the path inequality](Mix.lean), which counts the extra success from a possible guess. The upper bounds below match it including the constant and the integer rounding. In particular, at every fixed p strictly between zero and one both equalities eventually hold whenever r = o(√n). Indeed, for r ≥ 2 the fraction M/W is bounded by r(r+1)/n by a union bound, and for r = 1 it tends to zero as well. This improves the previously known first-order limit in that regime. See [Middle.md](Middle.md) for the extension to middle layers, the boundary k = W and the five-row game. Small probabilities remain open in general. At p = 1 the original deterministic result applies.
+The lower bounds are [the path inequality](Mix.lean), which counts the extra success from a possible guess. The upper bounds below match it including the constant and the integer rounding. In particular, at every fixed p strictly between zero and one both equalities eventually hold whenever r = o(√n). Indeed, for r ≥ 2 the fraction M/W is bounded by r(r+1)/n by a union bound, and for r = 1 it tends to zero as well. This improves the previously known first-order limit in that regime. For 2 ≤ r ≤ n/2 the expected formula now holds throughout 1/(n−r) ≤ p ≤ 1. See [Middle.md](Middle.md) for the extension to middle layers, the boundary k = W and the five-row game. Small probabilities remain open in general. At p = 1 the original deterministic result applies.
 
 ### Protecting a prescribed family
 

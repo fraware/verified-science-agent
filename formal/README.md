@@ -1,7 +1,7 @@
 # A certificate for paired aggregates
 
 See [Sharp.md](Sharp.md) for executable direct search, exact randomized costs, the uniqueness promise and single affine inequalities.
-See [Middle.md](Middle.md) for the wider exact regime, the two-reference argument and the five-label affine games.
+See [Frontier.md](Frontier.md) for positive-depth pricing, the exact odd width cap, the one-third expected threshold and executable tickets. See [Middle.md](Middle.md) for the wider exact regime, the two-reference argument and the five-label affine games.
 
 [When pair checks suffice and where they fail](Pairwise.md) covers the general results and the run 4 timing analysis.
 

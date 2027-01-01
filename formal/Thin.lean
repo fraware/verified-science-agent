@@ -33,19 +33,95 @@ theorem shrink (d : Dense s (j+1) E) (v : Down w) :
 def Covers (s : Panel) (r : ℕ) (E : Family) (p : Oracle) :=
   Safe s (r-1) p → (∀ t ∈ E, p t) → Safe s r p
 
-theorem restricted (d : Dense s (j+1) E) (mid : 2*(j+1) ≤ s.card) (n : ℕ)
+/-- Strict expansion after every downward-closed transcript. -/
+def Expands (s : Panel) (r : ℕ) (E : Family) :=
+  E ⊆ s.powersetCard r ∧ ∀ w, Down w → (live s w (r-1)).Nonempty →
+    (live s w (r-1)).card < (remaining s w r E).card
+
+theorem Dense.expands (d : Dense s (j+1) E) : Expands s (j+1) E := by
+  refine ⟨d.1,fun w v ne => ?_⟩
+  change (live s w j).card < _
+  exact lt_of_mul_lt_mul_right ((Nat.mul_lt_mul_of_pos_left
+    (by omega : j+1 < j+2) (card_pos.mpr ne)).trans_le (shrink d v)) (Nat.zero_le _)
+
+/-- Reserve all extensions of a single live panel. Every other panel
+loses at most one extension, leaving enough for weak double counting. -/
+theorem surplus (v : Down w) (mid : 2*(j+1) ≤ s.card) (ne : (live s w j).Nonempty) :
+    (live s w j).card + (s.card - j - 1) ≤ (live s w (j+1)).card := by
+  obtain ⟨a,ha⟩ := ne
+  let D := (live s w j).erase a
+  let F := live s w (j+1)
+  let A := F.bipartiteAbove (· ⊆ ·) a
+  have sub : A ⊆ F := fun _ h => ((mem_bipartiteAbove _).mp h).1
+  have deg : s.card-j ≤ A.card := incidence v ha
+  have weak' : D.card ≤ (F \ A).card := by
+    apply le_of_mul_le_mul_right _ (show 0 < j+1 by omega)
+    apply card_mul_le_card_mul (· ⊆ ·)
+    · intro b hb
+      obtain ⟨ba,bl⟩ := mem_erase.mp hb
+      let U := F.bipartiteAbove (· ⊆ ·) b
+      have inc : s.card-j ≤ U.card := incidence v bl
+      have uniq (t : Panel) (h : t ∈ U ∩ A) : b ∪ a = t := by
+        obtain ⟨hu,ht⟩ := mem_inter.mp h
+        obtain ⟨tf,bt⟩ := (mem_bipartiteAbove _).mp hu
+        have at' := ((mem_bipartiteAbove _).mp ht).2
+        have lt : b.card < (b ∪ a).card := by
+          apply card_lt_card
+          refine ⟨subset_union_left,fun rev => ba ?_⟩
+          exact (eq_of_subset_of_card_le (subset_union_right.trans rev)
+            (by rw [(VSA.Width.mem.mp bl).2.1,(VSA.Width.mem.mp ha).2.1])).symm
+        exact eq_of_subset_of_card_le (union_subset bt at')
+          (by rw [(VSA.Width.mem.mp tf).2.1]; rw [(VSA.Width.mem.mp bl).2.1] at lt; omega)
+      have small : (U ∩ A).card ≤ 1 :=
+        card_le_one.mpr fun x hx y hy => (uniq x hx).symm.trans (uniq y hy)
+      have part : U ⊆ ((F \ A).bipartiteAbove (· ⊆ ·) b) ∪ (U ∩ A) := by
+        intro t ht
+        by_cases h : t ∈ A
+        · exact mem_union_right _ (mem_inter.mpr ⟨ht,h⟩)
+        obtain ⟨tf,bt⟩ := (mem_bipartiteAbove _).mp ht
+        exact mem_union_left _ ((mem_bipartiteAbove _).mpr ⟨mem_sdiff.mpr ⟨tf,h⟩,bt⟩)
+      have := (card_le_card part).trans (card_union_le _ _)
+      omega
+    intro b hb
+    have eq := (VSA.Width.mem.mp (mem_sdiff.mp hb).1).2.1
+    apply (card_le_card (below (show D ⊆ s.powersetCard j from
+      (erase_subset _ _).trans (filter_subset _ _)) eq)).trans
+    simp [eq]
+  have total := card_sdiff_add_card_eq_card sub
+  have size : D.card = (live s w j).card - 1 := card_erase_of_mem ha
+  change _ ≤ F.card
+  omega
+
+theorem spare (mid : 2*(j+1) ≤ s.card) (sub : E ⊆ s.powersetCard (j+1))
+    (loss : (s.powersetCard (j+1) \ E).card < s.card-j-1) :
+    Expands s (j+1) E := by
+  refine ⟨sub,fun w v ne => ?_⟩
+  change (live s w j).card < _
+  have bound := surplus v mid ne
+  have part : live s w (j+1) ⊆ remaining s w (j+1) E ∪ (s.powersetCard (j+1) \ E) := by
+    intro t ht
+    by_cases h : t ∈ E
+    · exact mem_union_left _ (mem_inter.mpr ⟨ht,h⟩)
+    exact mem_union_right _ (mem_sdiff.mpr ⟨(mem_filter.mp ht).1,h⟩)
+  have := (card_le_card part).trans (card_union_le _ _)
+  omega
+
+theorem scan (d : Expands s (j+1) E) (mid : 2*(j+1) ≤ s.card) (n : ℕ)
     (v : Down w) (cost : (remaining s w (j+1) E).card ≤ n)
     (fin : ∃ ans, ∀ p, w p → Safe s j p → (∀ t ∈ E, p t) → Solves s p ans) :
     Win s w n := by
   induction n using Nat.strong_induction_on generalizing w with
   | h n ih =>
-    have inc := shrink d v
+    have inc : (live s w j).Nonempty → (live s w j).card < (remaining s w (j+1) E).card :=
+      d.2 w v
     rcases (remaining s w (j+1) E).eq_empty_or_nonempty with z|ne
     · obtain ⟨ans,g⟩ := fin
-      rw [z,card_empty,zero_mul] at inc
-      have empty : live s w j = ∅ := card_eq_zero.mp (by
-        have := Nat.le_of_mul_le_mul_right (show (live s w j).card * (j+2) ≤ 0 * (j+2) by simpa using inc) (by omega : 0 < j+2)
-        simpa using this)
+      have empty : live s w j = ∅ := by
+        rcases (live s w j).eq_empty_or_nonempty with h|h
+        · exact h
+        have := inc h
+        rw [z,card_empty] at this
+        omega
       apply done ans
       intro p hp
       apply g p hp (clear v (by omega) empty p hp)
@@ -55,8 +131,9 @@ theorem restricted (d : Dense s (j+1) E) (mid : 2*(j+1) ≤ s.card) (n : ℕ)
       exact not_mem_empty t (z ▸ (mem_inter.mpr
         ⟨VSA.Width.mem.mpr ⟨ts,te,p,hp,bad⟩,ht⟩ : t ∈ remaining s w (j+1) E))
     have less : (live s w j).card < (remaining s w (j+1) E).card := by
-      exact lt_of_mul_lt_mul_right (inc.trans_lt (Nat.mul_lt_mul_of_pos_left
-        (by omega : j+1 < j+2) (card_pos.mpr ne))) (Nat.zero_le _)
+      rcases (live s w j).eq_empty_or_nonempty with h|h
+      · rw [h,card_empty]; exact card_pos.mpr ne
+      exact inc h
     obtain ⟨a,m⟩ := ne
     obtain ⟨sa,sz⟩ := mem_powersetCard.mp (d.1 (mem_inter.mp m).2)
     cases n with
@@ -85,6 +162,12 @@ theorem restricted (d : Dense s (j+1) E) (mid : 2*(j+1) ≤ s.card) (n : ℕ)
       intro b hb
       obtain ⟨bs,be,p,h,bad⟩ := VSA.Width.mem.mp hb
       exact VSA.Width.mem.mpr ⟨bs,be,p,h.1,bad⟩
+
+theorem restricted (d : Dense s (j+1) E) (mid : 2*(j+1) ≤ s.card) (n : ℕ)
+    (v : Down w) (cost : (remaining s w (j+1) E).card ≤ n)
+    (fin : ∃ ans, ∀ p, w p → Safe s j p → (∀ t ∈ E, p t) → Solves s p ans) :
+    Win s w n := by
+  exact scan d.expands mid n v cost fin
 
 theorem guess (d : Dense s (j+1) E) (mid : 2*(j+1) ≤ s.card)
     (a : Panel) (sa : a ⊆ s) (sz : a.card = j+1) :
@@ -248,6 +331,8 @@ theorem insured (B : Panel) (bs : B ⊆ s) (sz : B.card = r) (star : Star s B r 
     ⟨ans,fun p h safe ok => g p h ((val p h).2 safe ok)⟩
 end
 end VSA.Thin
+#print axioms VSA.Thin.surplus
+#print axioms VSA.Thin.spare
 #print axioms VSA.Thin.insured
 #print axioms VSA.Thin.guess
 #print axioms VSA.Thin.anchors

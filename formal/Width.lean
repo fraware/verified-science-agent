@@ -370,7 +370,7 @@ theorem sweepBudget {P : Panel} {h : ℕ} {f : Panel → Panel}
     (hs : h ≤ s.card) (pos : 0 < h) (n j : ℕ) (C : Family)
     (v : Down w) (passed : ∀ p, w p → p P)
     (tr : track s w h j f C) (le : h ≤ j)
-    (save : ℕ) (one : save ≤ 1) (room : save = 0 ∨ 2*h ≤ s.card)
+    (save : ℕ) (one : save ≤ 1) (room : save = 0 ∨ 2*h ≤ s.card ∨ (P ⊆ s ∧ h ≤ P.card))
     (cost : C.card + (j+1-h) ≤ n+save) (finish : Finish s w j) : Win s w n := by
   induction n generalizing j C w with
   | zero =>
@@ -443,7 +443,16 @@ theorem sweepBudget {P : Panel} {h : ℕ} {f : Panel → Panel}
           · omega
           have m : a ∈ live s w (h-1+1) :=
             mem.mpr ⟨sa,by omega,p,hp,fail⟩
-          have lt := strict v (by omega : 2*(h-1)+1 ≤ s.card) ⟨a,m⟩ (Or.inl (by omega))
+          have slack : 2*(h-1)+1 < s.card ∨
+              ∃ t ∈ s.powersetCard (h-1+1), t ∉ live s w (h-1+1) := by
+            rcases even with e|⟨subP,sizeP⟩
+            · exact Or.inl (by omega)
+            obtain ⟨t,ts,te⟩ := exists_subset_card_eq sizeP
+            refine Or.inr ⟨t,mem_powersetCard.mpr ⟨ts.trans subP,by omega⟩,?_⟩
+            intro ht
+            obtain ⟨_,_,q,hq,bad⟩ := mem.mp ht
+            exact bad (v q hq t P ts (passed q hq))
+          have lt := strict v (by omega : 2*(h-1)+1 ≤ s.card) ⟨a,m⟩ slack
           rw [Nat.sub_add_cancel pos] at lt
           omega
         apply le_trans _ enough
