@@ -31,6 +31,8 @@ def test_export_tracks_history(tmp_path):
     p.unlink()
     git("commit", "-am", "remove")
     report = api["export"](tmp_path)
+    verify = runpy.run_path(str(ROOT / "scripts" / "verify_history.py"))["verify"]
+    assert verify(report) == (5, 1)
     rows = report["history"]
     assert len(rows) == 5 and rows[-1]["commit"] == report["head"]
     assert rows[0]["diffs"][0]["parent"] is None
@@ -42,6 +44,9 @@ def test_export_tracks_history(tmp_path):
     assert deletion["old_object"] == rows[-2]["diffs"][0]["changes"][0]["new_object"]
     (tmp_path / "added").write_text("uncommitted")
     assert report == api["export"](tmp_path)
+    rows[-2]["diffs"][1]["changes"][0]["new_object"] = "1" * len(report["head"])
+    with pytest.raises(ValueError, match="tree mismatch"):
+        verify(report)
     with pytest.raises(ValueError):
         list(api["records"](b"truncated"))
 

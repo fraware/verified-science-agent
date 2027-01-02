@@ -190,7 +190,9 @@ jobs:
           python -m build
           bash scripts/release_assets.sh
       - name: Export all committed file changes through the tested checkout
-        run: python -I scripts/research_history.py > reports/research_history.json
+        run: |
+          python -I scripts/research_history.py > reports/research_history.json
+          python -I scripts/verify_history.py reports/research_history.json
       - name: Preserve acceptance evidence
         if: always()
         uses: actions/upload-artifact@v4

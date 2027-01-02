@@ -16,6 +16,7 @@ git log --all --graph --oneline --decorate
 git diff --stat 4480dc8..ef0eb38
 git log --follow -p -- formal/Universal.lean
 python -I scripts/research_history.py > ../vsa-history.json
+python -I scripts/verify_history.py ../vsa-history.json
 ```
 
 The exporter reads the committed tree at HEAD and all its ancestors.
@@ -26,6 +27,13 @@ is compared with an empty tree. Empty changes are retained. Working
 copies, ignored files and unmerged branches are outside the export.
 The exporter refuses a shallow history. On pull requests GitHub's tested
 merge commit can differ from the branch tip.
+
+The verifier replays every parent transition and reconstructs every Git
+tree ID from the paths, modes and object IDs. For independent validation
+compare the head with `git rev-parse HEAD` and the commit/tree pairs with
+`git log --format="%H %T"` in a trusted clone. The report does not include
+file contents, authenticate its own origin or replace a repository backup.
+The verifier holds historical path maps in memory.
 
 CI exports this record as research_history.json in offline-acceptance
 and the Lean dependency report in lean-dependencies. GitHub artifacts
