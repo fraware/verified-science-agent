@@ -20,8 +20,15 @@ jobs:
           curl -fsSL --retry 3 https://github.com/leanprover/elan/releases/download/v4.1.2/elan-x86_64-unknown-linux-gnu.tar.gz | tar -xz
           ./elan-init -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Check real-weight theorem, concrete bound and attainment
+      - name: Verify Lean proofs and axiom inventory
         run: bash formal/check.sh
+      - name: Preserve Lean dependency reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lean-dependencies
+          path: formal/axioms.log
+          if-no-files-found: warn
 
   test:
     runs-on: ubuntu-latest
@@ -167,6 +174,9 @@ jobs:
     needs: test
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -179,6 +189,8 @@ jobs:
           python -m pip install build
           python -m build
           bash scripts/release_assets.sh
+      - name: Export all committed file changes through the tested checkout
+        run: python -I scripts/research_history.py > reports/research_history.json
       - name: Preserve acceptance evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -188,6 +200,7 @@ jobs:
             release-assets/
             reports/acceptance_baseline.json
             reports/replay_manifest.json
+            reports/research_history.json
             reports/benchmark_summary.json
             reports/benchmark_repeat.json
             reports/brca1_report.json

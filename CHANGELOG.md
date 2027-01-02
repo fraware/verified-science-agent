@@ -13,6 +13,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **ScientificReport schema 1.0.0** — initial canonical artifact model
 - **Companion schemas 1.0.0** — `integration_envelope`, `decision_time_evidence_bundle`, `akta_action_context`, `scientific_outcome_link` (additive; do not mutate ScientificReport)
 
+## Unreleased research since candidate preparation
+
+- Added the joint timing and minimum-conflict results, including the distinction between pairwise and shared compatibility.
+- Verified direct subset search, the uniqueness result and one-dimensional affine cost. Documented the remaining low-rank sampling arguments.
+- Proved the odd expected high-success endpoint in Lean for d≥2. Added a uniform lottery interpreter, five kernel-checked optima and the finite-mixture execution theorem.
+- Added the mathematical fixed-budget construction, nine-label prices and executable audits. See the [verification boundaries](docs/research-status.md).
+- Preserved the [revision index](research/history/revisions.md), exploratory records and review briefs. CI exports file history and Lean dependencies. No release approval, schema change or independent replication is implied.
+
 ## 0.9.0rc1 · unreleased
 
 - Verify the joint tolerance and reweighting boundary and both four-row KL mappings.

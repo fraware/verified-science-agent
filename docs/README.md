@@ -1,11 +1,14 @@
 # Documentation
 
-User guide for **Verified Science Agent** (VSA) v0.7.2.
+User guide for **Verified Science Agent** (VSA) 0.9.0rc1 (release candidate).
 
 ## Guides
 
 | Document | Description |
 |----------|-------------|
+| [Research status](research-status.md) | North Star, evidence, limitations and priorities |
+| [Change tracking](../research/history/README.md) | Commit index, replay, manifests and review materials |
+| [Candidate review](candidate.md) | Independent release checks |
 | [../README.md](../README.md) | Install, quick start, CLI overview |
 | [decision-time-quickstart.md](decision-time-quickstart.md) | Cutoff freeze, verify, AKTA export |
 | [operator-decision-time.md](operator-decision-time.md) | Decision-time operator commands and reconstruction |
@@ -44,7 +47,7 @@ vsa export-akta-context --bundle reports/decision_time_bundle.json --out reports
 
 | Component | Version |
 |-----------|---------|
-| Package | 0.7.2 |
+| Package | 0.9.0rc1 |
 | ScientificReport schema | 1.3.0 |
 | Companion schemas | 1.0.0 (`integration_envelope`, `decision_time_evidence_bundle`, `akta_action_context`, `scientific_outcome_link`) |
 
