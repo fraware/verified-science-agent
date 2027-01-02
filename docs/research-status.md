@@ -8,9 +8,13 @@ The package is a release candidate. This is a research assessment, separate from
 
 ## North Star
 
-Find a previously unreported numerical incompatibility in fresh scientific
-work, show the smallest set of claims that exposes it, and give someone
-outside the project enough evidence to reproduce or overturn the finding.
+Build a trusted open-source instrument for independent investigation of
+scientific claims, including claims produced by AI systems. The decisive
+test is whether a researcher outside the development team uses VSA on an
+unfamiliar paper, discovers a previously undocumented inconsistency and
+produces a mathematically checkable certificate that another researcher
+reproduces from the original evidence.
+
 A useful result identifies the source, the assumptions that matter and the
 smallest change that would resolve the discrepancy. When the evidence does
 not determine the answer, preserve that uncertainty.
@@ -97,6 +101,20 @@ For r≥d+1 and 0≤p≤1, the minimum worst-input expected count equals
 criterion, and [Frontier.expected](../formal/Frontier.lean) connects
 executed results to the mathematical definition. No priority claim
 follows from the kernel check.
+
+## Evidence needed for the first independently reproduced discovery
+
+| Stage | Record | Current status |
+|---|---|---|
+| Independent use | Researcher, prior exposure, date, exact revision and unfamiliar source selected under documented rules | No qualifying case recorded |
+| Discovery | Original claim and location, source digests, inclusion log, prior-report search and alternative mappings | Retrospective examples only |
+| Certificate | Exact inputs, assumptions, minimal conflict, executable check and machine-readable witness | Methods available on archived examples |
+| Reproduction | Second researcher's sealed reconstruction, disagreements, reconciliation and disclosure permissions | Pending |
+| Usefulness | Review time, false positives and unresolved cases against the same manual workload | Unmeasured |
+
+Track this record separately from the study outcome. A developer-operated
+study with independent adjudication would still leave independent use
+unproven. Retain protected answers under independent custody.
 
 ## Next decision
 
