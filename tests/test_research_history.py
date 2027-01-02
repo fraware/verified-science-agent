@@ -44,3 +44,28 @@ def test_export_tracks_history(tmp_path):
     assert report == api["export"](tmp_path)
     with pytest.raises(ValueError):
         list(api["records"](b"truncated"))
+
+
+def test_research_inventory():
+    """Catch missing build registrations, stale versions and altered review sheets."""
+    from hashlib import sha256
+    import json
+    import re
+
+    formal = ROOT / "formal"
+    check = (formal / "check.sh").read_text(encoding="utf-8")
+    build = (formal / "lakefile.toml").read_text(encoding="utf-8")
+    modules = check.split("files=(", 1)[1].split(")", 1)[0].split()
+    targets = json.loads(build.split("defaultTargets = ", 1)[1].splitlines()[0])
+    assert len(modules) == len(set(modules))
+    assert sorted(modules) == sorted(p.name for p in formal.glob("*.lean"))
+    assert sorted(modules) == sorted(f"{target}.lean" for target in targets)
+    version = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(), re.M)
+    assert version and f"| Package | {version[1]} |" in (ROOT / "docs/README.md").read_text()
+    history = ROOT / "research/history"
+    notes = (history / "README.md").read_text(encoding="utf-8")
+    for name in ("VSA-Blind-Review.md", "VSA-Search-Blind-Supplement.md"):
+        assert sha256((ROOT / "docs/review" / name).read_bytes()).hexdigest() in notes
+    drafts = json.loads((history / "experiments.json").read_text(encoding="utf-8"))
+    for item in drafts.values():
+        assert sha256("".join(item["lines"]).encode()).hexdigest() == item["sha256"]

@@ -1,5 +1,9 @@
 # A certificate for paired aggregates
 
+[Current research status](../docs/research-status.md) · [Odd-dimensional results](OddFrontier.md) · [Kernel-checked lotteries](Deck.md) · [Seven labels](Seven.md) · [Intermediate bounds](Band.md)
+
+For the universal expected breakpoint read [Universal](Universal.lean) with [Stair](Stair.lean) and [Frontier](Frontier.lean). The older Frontier.md concerns earlier bounds. The general fixed-budget matching construction and the nine-label rational replay still have proof obligations outside Lean.
+
 See [Sharp.md](Sharp.md) for executable direct search, exact randomized costs, the uniqueness promise and single affine inequalities.
 See [Frontier.md](Frontier.md) for positive-depth pricing, the exact odd width cap, the one-third expected threshold and executable tickets. See [Middle.md](Middle.md) for the wider exact regime, the two-reference argument and the five-label affine games.
 

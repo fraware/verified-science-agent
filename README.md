@@ -11,7 +11,7 @@ Check numerical claims against cited evidence, inspect the source and replay the
 
 <br>
 
-[Documentation](docs/README.md) · [Decision-time quick start](docs/decision-time-quickstart.md) · [API](docs/api.md) · [Benchmark](docs/benchmark.md) · [Signing](docs/signing.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)
+[Research status](docs/research-status.md) · [Change history](research/history/README.md) · [Documentation](docs/README.md) · [Decision-time quick start](docs/decision-time-quickstart.md) · [API](docs/api.md) · [Benchmark](docs/benchmark.md) · [Signing](docs/signing.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)
 
 ## Release candidate · 0.9.0rc1
 
