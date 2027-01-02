@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Verified direct subset search, the uniqueness result and one-dimensional affine cost. Documented the remaining low-rank sampling arguments.
 - Proved the odd expected high-success endpoint in Lean for d≥2. Added a uniform lottery interpreter, five kernel-checked optima and the finite-mixture execution theorem.
 - Added the mathematical fixed-budget construction, nine-label prices and executable audits. See the [verification boundaries](docs/research-status.md).
-- Preserved the [revision index](research/history/revisions.md), exploratory records and review briefs. CI exports file history and Lean dependencies. No release approval, schema change or independent replication is implied.
+- Preserved the [revision index](research/history/revisions.md), exploratory records and review briefs. CI reconstructs Git trees from every parent, then preserves file history and Lean dependency reports. No release approval, schema change or independent replication is implied.
 
 ## 0.9.0rc1 · unreleased
 
